@@ -23,7 +23,7 @@ import (
 func TestLiquibaseSearchPathBlobStagesOnlyBoundClosure(t *testing.T) {
 	for _, rootName := range []string{"db", "\u2003"} {
 		t.Run(rootName, func(t *testing.T) {
-			root := t.TempDir()
+			root := issue173CanonicalTempDir(t)
 			namespace := issue89StageTemp(t)
 			files := map[string]string{
 				"config/lb.properties":           "liquibase.command.contextFilter=dev\n",
@@ -115,7 +115,7 @@ func TestLiquibaseSearchPathBlobStagesOnlyBoundClosure(t *testing.T) {
 func TestLiquibaseSearchPathBlobCaptureRejectsChangedInputs(t *testing.T) {
 	for _, mutation := range []string{"changed", "missing"} {
 		t.Run(mutation, func(t *testing.T) {
-			root := t.TempDir()
+			root := issue173CanonicalTempDir(t)
 			namespace := issue89StageTemp(t)
 			const main = `<databaseChangeLog><include file="child.xml" relativeToChangelogFile="true"/></databaseChangeLog>`
 			writeTestFile(t, root, "master.xml", main)
@@ -166,7 +166,7 @@ func TestLiquibaseSearchPathBlobCaptureRejectsChangedInputs(t *testing.T) {
 // boundary: an empty selected input closure cannot borrow dirty live defaults.
 // It tests source projection, without claiming a valid native migration.
 func TestLiquibaseSearchPathBlobStagesEmptySelectedView(t *testing.T) {
-	root := t.TempDir()
+	root := issue173CanonicalTempDir(t)
 	namespace := issue89StageTemp(t)
 	searchRevisionGit(t, root, "init", "-q")
 	searchRevisionGit(t, root, "config", "user.name", "sqlrs test")

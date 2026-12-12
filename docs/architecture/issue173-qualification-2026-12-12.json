@@ -219,7 +219,9 @@
       "sourceCount": 903,
       "sourceManifestSHA256": "12d3f5851cbe69cf5db681719ecd9f623d0292011d71d8f9cd0db41228bcd50e",
       "currentSourceDifferences": [
-        "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go"
+        "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go",
+        "backend/local-engine-go/internal/managedstore/issue173_startup_fixture_test.go",
+        "backend/local-engine-go/internal/prepare/issue174_projection_owner_windows_test.go"
       ],
       "skipComparison": {
         "baseline": "issue173-full-engine-windows-rop-v1-20261208",
@@ -433,7 +435,9 @@
       "sourceCount": 903,
       "sourceManifestSHA256": "a73e56419966399f563f5435966a7da56ebe3829316821de7ad827a3cb34769d",
       "currentSourceDifferences": [
-        "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go"
+        "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go",
+        "backend/local-engine-go/internal/managedstore/issue173_startup_fixture_test.go",
+        "backend/local-engine-go/internal/prepare/issue174_projection_owner_windows_test.go"
       ],
       "skipComparison": {
         "baseline": "issue173-full-engine-linux-rop-v1-20261208",
@@ -599,7 +603,12 @@
       "sourceCount": 591,
       "sourceManifestSHA256": "b8a4c37fb19092a6082430bf782c087daaad945099eb09a72466c69b3539ed25",
       "currentSourceDifferences": [
-        "frontend/cli-go/internal/inputset/inputset.go"
+        "frontend/cli-go/internal/inputset/inputset.go",
+        "frontend/cli-go/internal/app/issue173_stage_helpers_test.go",
+        "frontend/cli-go/internal/app/issue89_cn_cache_requirements_test.go",
+        "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go",
+        "frontend/cli-go/internal/app/liquibase_search_path_revision_requirements_test.go",
+        "frontend/cli-go/internal/app/liquibase_search_path_stage_closure_requirements_test.go"
       ],
       "skipComparison": {
         "baseline": "issue173-cli-windows-rop-v1-20261208",
@@ -765,7 +774,12 @@
       "sourceCount": 591,
       "sourceManifestSHA256": "a165d8b826f95b4e8356f4dc865aeb1ecd91a1dec45c22d2931f7b5bcd48542a",
       "currentSourceDifferences": [
-        "frontend/cli-go/internal/inputset/inputset.go"
+        "frontend/cli-go/internal/inputset/inputset.go",
+        "frontend/cli-go/internal/app/issue173_stage_helpers_test.go",
+        "frontend/cli-go/internal/app/issue89_cn_cache_requirements_test.go",
+        "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go",
+        "frontend/cli-go/internal/app/liquibase_search_path_revision_requirements_test.go",
+        "frontend/cli-go/internal/app/liquibase_search_path_stage_closure_requirements_test.go"
       ],
       "skipComparison": {
         "baseline": "issue173-cli-linux-rop-v1-20261208",
@@ -2740,6 +2754,120 @@
       "qualifiedSHA256": "ab8b3393dd59b243b2a09622e53a1ef834a789ae614abb4f6acb796081ed96c7",
       "currentSHA256": "c0df53949e397705bdda8f8196bcaf4578017a4b2eda199a0ec9fa4227de0290",
       "onlyExtraNewlinesAtEOFRemoved": true
+    },
+    {
+      "path": "backend/local-engine-go/internal/managedstore/issue173_startup_fixture_test.go",
+      "qualifiedSHA256": "0e843d689bdbf7f49d9453022ecd79baed41e92192fa685e2f99fef460ebcda8",
+      "currentSHA256": "764dc928c6df8bb902704a9b670ce40c14cf42459768afb1a6e03109609c8cb6",
+      "classification": "test fixture path construction only; canonical physical temp root, unchanged scenarios and assertions"
+    },
+    {
+      "path": "backend/local-engine-go/internal/prepare/issue174_projection_owner_windows_test.go",
+      "qualifiedSHA256": "82a7834c7513a2b547cd0caade2dbbe246341862674f454c555675f1724b1e31",
+      "currentSHA256": "ca22c2db2aaad2c626011f9b31f53626569f9740bc1c43412b63f814f2987d09",
+      "classification": "native Windows sharing-denial fixture independently verifies os.Open refusal before the product call; all existing scenarios/assertions retained"
     }
-  ]
+  ],
+  "ciFixtureCorrections": {
+    "date": "2026-12-12",
+    "initialRun": 48929601900,
+    "initialHead": "a302077844f30116f6af167db1c496fd3afc55ea",
+    "cause": "macOS /var alias and Windows short temp path spellings differ from physical cwd/source paths",
+    "files": [
+      {
+        "path": "backend/local-engine-go/internal/managedstore/issue173_startup_fixture_test.go",
+        "qualifiedSHA256": "0e843d689bdbf7f49d9453022ecd79baed41e92192fa685e2f99fef460ebcda8",
+        "currentSHA256": "764dc928c6df8bb902704a9b670ce40c14cf42459768afb1a6e03109609c8cb6",
+        "classification": "test fixture path construction only; canonical physical temp root, unchanged scenarios and assertions"
+      },
+      {
+        "path": "backend/local-engine-go/internal/prepare/issue174_projection_owner_windows_test.go",
+        "qualifiedSHA256": "82a7834c7513a2b547cd0caade2dbbe246341862674f454c555675f1724b1e31",
+        "currentSHA256": "ca22c2db2aaad2c626011f9b31f53626569f9740bc1c43412b63f814f2987d09",
+        "classification": "native Windows sharing-denial fixture independently verifies os.Open refusal before the product call; all existing scenarios/assertions retained"
+      },
+      {
+        "path": "frontend/cli-go/internal/app/issue173_stage_helpers_test.go",
+        "qualifiedSHA256": "f52187c2468ef8a8205dc02eff4a6aca063a5f36d4bb250d3cde8be978b375eb",
+        "currentSHA256": "6adaf35fc6c201ee7b3d633b8f8606967ce2d7e9854e08bc2d6cc792146fcddd",
+        "classification": "test fixture path construction only; canonical physical temp root, unchanged scenarios and assertions"
+      },
+      {
+        "path": "frontend/cli-go/internal/app/issue89_cn_cache_requirements_test.go",
+        "qualifiedSHA256": "b19df6d34587d0d47f85489773cc0231a3ead83adb927464201c7b6c530a2d17",
+        "currentSHA256": "33af52e5cd12d7ea38b09471a72ed508980216a9dfd5e782a7573f3e9e56b4a9",
+        "classification": "test fixture path construction only; canonical physical temp root, unchanged scenarios and assertions"
+      },
+      {
+        "path": "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go",
+        "qualifiedSHA256": "e54e2d7f67af4de1b97ca76d7e09a103c19ccbf004d8ef6795435847ff67d42a",
+        "currentSHA256": "313aef52b47f83859cf6d105943d67e738bead2538b2eac114e9298993685fcd",
+        "classification": "test fixture path construction only; canonical physical temp root, unchanged scenarios and assertions"
+      },
+      {
+        "path": "frontend/cli-go/internal/app/liquibase_search_path_revision_requirements_test.go",
+        "qualifiedSHA256": "6fb9640304c4dbcf3a89c5c149155d26f8810661fd92e5be47aeafa6decfadca",
+        "currentSHA256": "0da456aedcbcdf0d42ae6d7ea0607b1579b42aeef578be7d07fb5d7ce2fcd95c",
+        "classification": "test fixture path construction only; canonical physical temp root, unchanged scenarios and assertions"
+      },
+      {
+        "path": "frontend/cli-go/internal/app/liquibase_search_path_stage_closure_requirements_test.go",
+        "qualifiedSHA256": "7f1bb9cd3f93f55615220f4ed68a5059769e0c9b9ced938d41f9e26cc22a78ca",
+        "currentSHA256": "bfd998008d4d88cf17078e42243aa81487359cfa97cdc7a15ab3ac2975c0d405",
+        "classification": "test fixture path construction only; canonical physical temp root, unchanged scenarios and assertions"
+      }
+    ],
+    "preserved": "product code, source-root/symlink defenses, all existing scenarios and assertions; additional independent native sharing-denial prerequisite",
+    "coverageApplicability": "ordinary percentages above belong to their exact historical snapshots; these test fixture edits require current-head CI and do not manufacture a new local profile",
+    "focusedLocalChecks": [
+      {
+        "rawEvents": "issue173-ci-fixtures-windows-20261212-v1.jsonl",
+        "rawEventsSHA256": "59ad2a4820da001b95ce1d9e9faf5d43dc4f8487f7af66f82bae0e08697fc399",
+        "goVersion": "go1.25.5",
+        "pass": 112,
+        "skip": 0,
+        "fail": 0
+      },
+      {
+        "rawEvents": "issue173-ci-startup-fixtures-windows-20261212-v1.jsonl",
+        "rawEventsSHA256": "87d6571e56edf0db43078682333303410b456144dcea26f1dea2597160db359a",
+        "goVersion": "go1.25.5",
+        "pass": 62,
+        "skip": 0,
+        "fail": 0
+      },
+      {
+        "rawEvents": "issue173-ci-native-sharing-windows-20261212-v1.jsonl",
+        "rawEventsSHA256": "9c76f62fae2425313ae9a6499f3d2a4098ca211ff810a39e02b0401dea2fd0ea",
+        "goVersion": "go1.25.5",
+        "pass": 6,
+        "skip": 0,
+        "fail": 0
+      },
+      {
+        "rawEvents": "issue173-ci-native-sharing-go1250-windows-20261212-v1.jsonl",
+        "rawEventsSHA256": "dee1d31c06d514ede662bf5fbefe5b85715bd8796269433bfd5625b8f2aa481c",
+        "goVersion": "go1.25.0",
+        "pass": 6,
+        "skip": 0,
+        "fail": 0
+      },
+      {
+        "rawEvents": "issue173-ci-native-sharing-go1250-short-windows-20261212-v1.jsonl",
+        "rawEventsSHA256": "d30da4c9b60f3b027924c3db374451198222c321f7cd4ab372390a59223e013d",
+        "goVersion": "go1.25.0",
+        "pass": 6,
+        "skip": 0,
+        "fail": 0
+      },
+      {
+        "rawEvents": "issue173-ci-native-sharing-precondition-windows-20261212-v1.jsonl",
+        "rawEventsSHA256": "7333b5b6147bf44bb3c367699860bd51f89a5d87dc63f1bf5a66ec7c7cb9a6b5",
+        "goVersion": "go1.25.0",
+        "pass": 13,
+        "skip": 0,
+        "fail": 0
+      }
+    ]
+  }
 }

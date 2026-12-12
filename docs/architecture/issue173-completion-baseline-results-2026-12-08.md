@@ -959,3 +959,30 @@ all four ordinary results, separate package totals, raw-event/profile hashes,
 toolchain/image pins and the accepted cross-delivery ownership. Its local-archive
 reference is historical; old CLI results in that archive do not replace these
 new final CLI receipts. Documentation pairing and whitespace checks pass.
+
+## CI fixture correction, December 12
+
+The first PR run (`48929601900`, head `a302077`) found physical-path alias
+mismatches in CLI fixtures on macOS and Windows and in the macOS managed-store
+startup fixture. macOS `/var` and Windows short temp names differed from the
+canonical cwd/source paths. Fixture temp roots and the isolated staging namespace
+now use `filepath.EvalSymlinks` before source construction. Scenarios, assertions,
+explicit symlink negatives and product security checks are unchanged. The portable
+record lists all changed test-source hashes; the local percentages above still
+belong to their exact historical source snapshots. Current-head CI is required.
+
+The unchanged runtime module also failed its Ubuntu fuzz check with
+`context deadline exceeded` after the two-second mutation budget, without a
+reported failing input. No runtime test, budget or workflow is changed; the next
+full run must independently verify it.
+
+The Windows slow engine group also reported F06/F08 sharing-denial failures.
+Both original tests pass unchanged locally on Go 1.25.5 and 1.25.0, including
+short TEMP paths with count coverage enabled. Their CI cause is not yet proven.
+The existing exclusive-handle fixture now independently checks that `os.Open`
+receives `ERROR_SHARING_VIOLATION` before returning control to the product call;
+all original assertions remain. No runtime, product IO or CI budget is changed.
+
+Focused local fixture checks passed: CLI 112 events and startup 62 events,
+without skips or failures. These are regression checks, not replacement module
+coverage profiles. The actual published head still requires full CI.

@@ -185,7 +185,7 @@ func TestIssue89CNLiquibaseBlobArtifacts(t *testing.T) {
 	for _, equals := range []bool{false, true} {
 		for _, searchFlag := range []string{"--searchPath", "--search-path"} {
 			t.Run(searchFlag+map[bool]string{false: "/split-defaults", true: "/equals-defaults"}[equals], func(t *testing.T) {
-				root := t.TempDir()
+				root := issue173CanonicalTempDir(t)
 				namespace := issue89StageTemp(t)
 				for name, data := range map[string]string{
 					"master.xml":          "<databaseChangeLog><changeSet id=\"cn05\" author=\"sqlrs\"><loadData tableName=\"cn05\" file=\"data.csv\"/></changeSet></databaseChangeLog>\n",

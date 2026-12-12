@@ -29,7 +29,12 @@ var searchPreflightDriverSequence atomic.Uint64
 func searchPreflightCurrentStore(t *testing.T, admitGuard bool) *sql.DB {
 	t.Helper()
 	ctx := context.Background()
-	root := t.TempDir()
+	// Publishing source roots rejects symlink ancestors. Resolve the host temp
+	// alias before constructing the real source fixture (E13 / SP16).
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	db, err := sql.Open("sqlite", filepath.Join(root, "seed.db"))
 	if err != nil {
 		t.Fatal(err)

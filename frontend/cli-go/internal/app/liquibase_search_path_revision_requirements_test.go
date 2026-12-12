@@ -57,7 +57,7 @@ func TestLiquibaseSearchPathSelectedRevision(t *testing.T) {
 				if _, err := exec.LookPath("git"); err != nil {
 					t.Fatal("Git is required for SP09", err)
 				}
-				repo, template := t.TempDir(), t.TempDir()
+				repo, template := issue173CanonicalTempDir(t), issue173CanonicalTempDir(t)
 				searchRevisionGit(t, repo, "init", "--template", template, "--object-format=sha1")
 				for _, setting := range [][2]string{{"user.name", "sqlrs-test"}, {"user.email", "sqlrs-test@example.invalid"}, {"core.autocrlf", "false"}, {"core.hooksPath", template}, {"commit.gpgsign", "false"}} {
 					searchRevisionGit(t, repo, "config", setting[0], setting[1])

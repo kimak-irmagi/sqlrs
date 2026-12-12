@@ -53,7 +53,7 @@ func TestLiquibaseSearchPathCommandConsumers(t *testing.T) {
 		{"alias_plan_empty_inherits_alias_defaults", "plan", "", "master.xml", true, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			temp := t.TempDir()
+			temp := issue173CanonicalTempDir(t)
 			setTestDirs(t, temp)
 			workspace := writeAliasWorkspace(t, temp, "http://example.invalid")
 			base := filepath.Join(workspace, "nested", "invocation")
@@ -178,14 +178,14 @@ func TestLiquibaseSearchPathCommandConsumers(t *testing.T) {
 func TestLiquibaseSearchPathDiffSides(t *testing.T) {
 	for _, search := range []string{"db,,shared", ","} {
 		t.Run(search, func(t *testing.T) {
-			left, right := t.TempDir(), t.TempDir()
+			left, right := issue173CanonicalTempDir(t), issue173CanonicalTempDir(t)
 			for i, root := range []string{left, right} {
 				writeTestFile(t, root, "db/unrelated.xml", `<databaseChangeLog/>`)
 				writeTestFile(t, root, "shared/unrelated.xml", `<databaseChangeLog/>`)
 				writeTestFile(t, root, "master.sql", "--liquibase formatted sql\n--changeset sqlrs:side\nselect "+[]string{"801", "802"}[i]+";\n")
 			}
 			var out bytes.Buffer
-			err := runDiff(&out, nil, t.TempDir(), []string{"--from-path", left, "--to-path", right, "plan:lb", "--", "update", "--changelog-file", "master.sql", "--search-path", search}, "json", false)
+			err := runDiff(&out, nil, issue173CanonicalTempDir(t), []string{"--from-path", left, "--to-path", right, "plan:lb", "--", "update", "--changelog-file", "master.sql", "--search-path", search}, "json", false)
 			if search == "," {
 				if err == nil || out.Len() != 0 || strings.Contains(strings.ToLower(err.Error()), "searchpath is empty") {
 					t.Fatalf("zero-root diff accepted or emitted partial result: %q %v", out.String(), err)
@@ -225,7 +225,7 @@ func TestLiquibaseSearchPathCommandRefusesInvalidShape(t *testing.T) {
 			{"duplicate_empty_last", []string{"--searchPath", "db", "--search-path="}},
 		} {
 			t.Run(command+"/"+shape.name, func(t *testing.T) {
-				temp := t.TempDir()
+				temp := issue173CanonicalTempDir(t)
 				setTestDirs(t, temp)
 				workspace := writeAliasWorkspace(t, temp, "http://example.invalid")
 				writeTestFile(t, workspace, "db/master.xml", `<databaseChangeLog/>`)
@@ -279,7 +279,7 @@ func TestLiquibaseSearchPathAliasCheckAndCreate(t *testing.T) {
 	} {
 		for _, action := range []string{"check", "create"} {
 			t.Run(action+"/"+shape.name, func(t *testing.T) {
-				temp := t.TempDir()
+				temp := issue173CanonicalTempDir(t)
 				setTestDirs(t, temp)
 				workspace := writeAliasWorkspace(t, temp, "http://example.invalid")
 				base := filepath.Join(workspace, "aliases")

@@ -34,6 +34,17 @@ func issue174ProjectionExclusive(t *testing.T, path string) func() {
 		})
 	}
 	t.Cleanup(close)
+	// Establish the native read-denial prerequisite independently of the
+	// product reader. A valid handle alone does not prove the intended fault.
+	probe, probeErr := os.Open(path)
+	if probe != nil {
+		if err := probe.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !errors.Is(probeErr, windows.ERROR_SHARING_VIOLATION) {
+		t.Fatalf("native sharing-denial prerequisite not established: %v", probeErr)
+	}
 	return close
 }
 
