@@ -2,7 +2,6 @@ package queue_test
 
 import (
 	"crypto/sha256"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"reflect"
@@ -13,7 +12,7 @@ import (
 )
 
 // RF01–RF03: constructed consumer state, explicitly authorized by
-// issue174-consumer-fixture-proposal-2026-11-24.md. Normal builders provide all
+// issue173-coverage-boundary-amendment-2026-12-08.md. Normal builders provide all
 // available history. Only missing producer transitions use the recorded SQL.
 // These are current-schema metadata fixtures, not released/native histories.
 type issue174ConsumerFixture struct {
@@ -258,24 +257,6 @@ func TestIssue174ConsumerPositiveControls(t *testing.T) {
 			handoffCheck(t, f.q.SaveLiquibaseSessionFailureDisposal(t.Context(), f.intent, f.session, issue174Later))
 			issue174ConsumerUnchanged(t, f.peer, after)
 		})
-	}
-}
-
-// Include SQLite's AUTOINCREMENT state as well as every application table.
-// Independent peers must see no consumed evidence IDs after a refused writer.
-func issue174ConsumerInventory(t *testing.T, db *sql.DB) map[string]string {
-	t.Helper()
-	result := mainPathJournalRows(t, db)
-	var sequence string
-	handoffCheck(t, db.QueryRow(`SELECT coalesce(group_concat(row,char(10)),'') FROM (SELECT json_array(name,seq) AS row FROM sqlite_sequence ORDER BY name)`).Scan(&sequence))
-	result["sqlite_sequence"] = sequence
-	return result
-}
-
-func issue174ConsumerUnchanged(t *testing.T, db *sql.DB, before map[string]string) {
-	t.Helper()
-	if !reflect.DeepEqual(issue174ConsumerInventory(t, db), before) {
-		t.Fatal("consumer changed complete independent inventory")
 	}
 }
 

@@ -9,7 +9,7 @@ import (
 // ManagedAccess owns the native credential boundary consumed by prepare.
 // Connections and passwords are ephemeral; implementations must not persist or
 // expose them in diagnostics. A returned proof is bound to one exact runtime,
-// not reusable publication authority. See issue174-coverage-program-2026-11-18.md.
+// not reusable publication authority. See issue173-completion-program-2026-12-07.md.
 type ManagedAccess interface {
 	Verify(context.Context, dbms.ManagedConnection) (dbms.ManagedAccessProof, error)
 	EnsurePassword(context.Context, dbms.ManagedConnection, string) error

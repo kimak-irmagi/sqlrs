@@ -200,6 +200,11 @@ func (c *jobCoordinator) runObservedContainerLiquibase(ctx context.Context, runn
 	var working *normalLiquibaseWorking
 	workerCtx := ctx
 	ordinal := 0
+	// SP13/SP14 bind generic execution to the same canonical logical argv as
+	// the adapter fingerprint. Raw spelling remains job provenance; including
+	// it here would split one cached state's authority on an equivalent hit.
+	// JSON preserves argument boundaries (search-path amendment, section 5).
+	stepCommand, _ := json.Marshal(canonicalLiquibaseDeclarationArgs(p.normalizedArgs))
 	for position, task := range taskStatesFromPlan(tasks) {
 		if task.Type == "plan" {
 			continue
@@ -225,7 +230,7 @@ func (c *jobCoordinator) runObservedContainerLiquibase(ctx context.Context, runn
 		}
 		ordinal++
 		ctx = preparecost.WithPhase(workerCtx, preparecost.PhaseStep, ordinal)
-		binding, err := queue.ProjectLiquibaseStepBinding(record, p.argsNormalized, task.TaskHash, task.ChangesetID, task.ChangesetAuthor, task.ChangesetPath, task.OutputStateID)
+		binding, err := queue.ProjectLiquibaseStepBinding(record, string(stepCommand), task.TaskHash, task.ChangesetID, task.ChangesetAuthor, task.ChangesetPath, task.OutputStateID)
 		if err == nil {
 			err = preparecost.ObserveCall(ctx, preparecost.StepBind, func(child context.Context) error {
 				return q.BindStep(child, jobID, task.TaskID, binding, m.normalTimestamp())
@@ -324,9 +329,11 @@ func (m *PrepareService) finishNormalLiquibaseCancellation(ctx context.Context, 
 		return err
 	}
 	stopped, found, err := q.ReadLiquibaseSession(cleanup, w.session.SessionID)
-	if err != nil || !found {
+	if err != nil || !found || stopped.RetiredAt != nil || !sameLiquibaseSessionIdentity(stopped, w.session) {
 		return queue.ErrCommonAttempt
 	}
+	// F05: a stopped observation must preserve the exact owner before it can
+	// replace the local cleanup locator or grant disposal authority.
 	w.session = stopped
 	if err := q.SaveLiquibaseSessionCancellationDisposal(cleanup, w.session, w.invocation, m.normalTimestamp()); err != nil {
 		return err
@@ -360,7 +367,7 @@ func (m *PrepareService) finishNormalLiquibaseFailure(ctx context.Context, q nor
 		return err
 	}
 	stopped, found, err := q.ReadLiquibaseSession(ctx, w.session.SessionID)
-	if err != nil || !found {
+	if err != nil || !found || stopped.RetiredAt != nil || !sameLiquibaseSessionIdentity(stopped, w.session) {
 		return queue.ErrCommonAttempt
 	}
 	w.session = stopped
@@ -753,10 +760,9 @@ func (m *PrepareService) executeNormalLiquibaseStep(ctx context.Context, q norma
 }
 
 func (m *PrepareService) observeExecuteNormalLiquibaseStep(ctx context.Context, q normalLiquibaseJournal, runtime normalLiquibaseRuntime, p preparedRequest, task taskState, binding queue.ExecutionBinding, w *normalLiquibaseWorking) error {
-	// Preserve the last exact cleanup locator when the saved session is absent
-	// or has changed, while retaining the reached journal error (CT08).
-	// Identity requirements match the coordinator's execution gate; see
-	// issue89 working-instance handoff and issue174 NW06.
+	// Retain the last exact cleanup locator until a current, matching session
+	// has been read successfully. F05 in issue173-completion-program-2026-12-07.md
+	// requires the original journal cause and no effects on missing/foreign reads.
 	readSession := func() error {
 		saved, found, err := q.ReadLiquibaseSession(ctx, w.session.SessionID)
 		if err != nil {
@@ -953,11 +959,18 @@ func (m *PrepareService) publishNormalLiquibaseWorkingInstance(ctx context.Conte
 	if err := w.coordinator.stopRunner(ctx, w.session); err != nil {
 		return err
 	}
-	var found bool
-	var err error
-	w.session, found, err = q.ReadLiquibaseSession(ctx, w.session.SessionID)
-	if err != nil || !found || w.session.CursorKind != "state" || w.session.CursorID != stateID {
-		return queue.ErrLiquibaseFinalization
+	// F05: both publication reads validate the saved owner and selected state
+	// before replacing the last exact cleanup locator or activating credentials.
+	readSession := func() error {
+		saved, found, err := q.ReadLiquibaseSession(ctx, w.session.SessionID)
+		if err != nil || !found || saved.RetiredAt != nil || !sameLiquibaseSessionIdentity(saved, w.session) || saved.CursorKind != "state" || saved.CursorID != stateID {
+			return queue.ErrLiquibaseFinalization
+		}
+		w.session = saved
+		return nil
+	}
+	if err := readSession(); err != nil {
+		return err
 	}
 	if w.session.DBPhase == "stopped" {
 		if err := q.RequestLiquibaseSessionDBRestart(ctx, w.session); err != nil {
@@ -974,9 +987,8 @@ func (m *PrepareService) publishNormalLiquibaseWorkingInstance(ctx context.Conte
 		if err := q.MarkLiquibaseSessionDBReady(ctx, w.session, w.clone.PlannedRuntimeName, w.rt.instance.ID); err != nil {
 			return err
 		}
-		w.session, found, err = q.ReadLiquibaseSession(ctx, w.session.SessionID)
-		if err != nil || !found {
-			return queue.ErrLiquibaseFinalization
+		if err := readSession(); err != nil {
+			return err
 		}
 	}
 	if w.session.DBPhase != "running" {

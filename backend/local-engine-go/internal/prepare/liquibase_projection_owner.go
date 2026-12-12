@@ -63,29 +63,9 @@ func projectionJobKey(jobID string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func newLiquibaseProjectionOwner(root string, authority projectionAuthority) (*liquibaseProjectionOwner, error) {
-	return newLiquibaseProjectionOwnerWithIO(root, authority, ownedArtifactIO{})
-}
-
-// newLiquibaseProjectionOwnerWithIO retains the selected pair before inspecting
-// the root. It grants no SQLite allocation authority (OA01).
-func newLiquibaseProjectionOwnerWithIO(root string, authority projectionAuthority, io ownedArtifactIO) (*liquibaseProjectionOwner, error) {
-	if !filepath.IsAbs(root) || authority == nil {
-		return nil, errLiquibaseProjection
-	}
-	owner := &liquibaseProjectionOwner{root: filepath.Clean(root), authority: authority, io: io.withDefaults()}
-	if err := owner.directory(owner.root, true); err != nil {
-		return nil, err
-	}
-	return owner, nil
-}
-
-// projectionDirectory checks every ancestor without adopting links/reparse
+// projectionDirectoryWithOps checks every ancestor without adopting links/reparse
 // points. A missing directory is created only when explicitly requested; cleanup
 // never creates missing parents to make an ambiguous target look owned.
-func projectionDirectory(path string, create bool) error {
-	return projectionDirectoryWithOps(path, create, fileops.Native{})
-}
 func projectionDirectoryWithOps(path string, create bool, ops fileops.Ops) error {
 	if !filepath.IsAbs(path) {
 		return errLiquibaseProjection
@@ -252,9 +232,8 @@ func (j *liquibaseProjectionJob) AllocateCopy(ctx context.Context) (*liquibasePr
 		return nil, err
 	}
 	var nonce [16]byte
-	if _, err := rand.Read(nonce[:]); err != nil {
-		return nil, errLiquibaseProjection
-	}
+	// Go 1.25 crypto/rand.Read fills nonce or terminates; it never returns an error (UC11).
+	_, _ = rand.Read(nonce[:])
 	root := filepath.Join(parent, "copy-"+hex.EncodeToString(nonce[:]))
 	if err := j.owner.files().Mkdir(root, 0700); err != nil {
 		// Never return ownership of a pre-existing copy on collision.
@@ -342,9 +321,6 @@ func (j *liquibaseProjectionJob) validate() (bool, []string, error) {
 	return marked, paths, nil
 }
 
-func validateProjectionCopy(root string) ([]string, error) {
-	return validateProjectionCopyWithOps(root, fileops.Native{})
-}
 func validateProjectionCopyWithOps(root string, ops fileops.Ops) ([]string, error) {
 	if err := projectionDirectoryWithOps(root, false, ops); err != nil {
 		return nil, err

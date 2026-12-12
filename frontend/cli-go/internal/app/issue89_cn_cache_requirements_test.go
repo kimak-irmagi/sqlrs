@@ -1,3 +1,4 @@
+// Audited reuse: issue173-completion-program-2026-12-07.md F12.
 package app
 
 import (
@@ -184,9 +185,13 @@ func TestIssue89CNLiquibaseBlobArtifacts(t *testing.T) {
 	for _, equals := range []bool{false, true} {
 		for _, searchFlag := range []string{"--searchPath", "--search-path"} {
 			t.Run(searchFlag+map[bool]string{false: "/split-defaults", true: "/equals-defaults"}[equals], func(t *testing.T) {
-				root := t.TempDir()
+				root := issue173CanonicalTempDir(t)
 				namespace := issue89StageTemp(t)
-				for name, data := range map[string]string{"master.xml": "<databaseChangeLog/>\n", "defaults.properties": "x=y\n", "search/data.csv": "a,b\n", "unrelated": "preserved"} {
+				for name, data := range map[string]string{
+					"master.xml":          "<databaseChangeLog><changeSet id=\"cn05\" author=\"sqlrs\"><loadData tableName=\"cn05\" file=\"data.csv\"/></changeSet></databaseChangeLog>\n",
+					"defaults.properties": "x=y\n", "search/data.csv": "a,b\n",
+					"search/unreferenced.csv": "excluded\n", "unrelated": "preserved",
+				} {
 					writeTestFile(t, root, name, data)
 				}
 				args := []string{"update", "--changelog-file", "master.xml"}
@@ -217,6 +222,9 @@ func TestIssue89CNLiquibaseBlobArtifacts(t *testing.T) {
 					}
 				}
 				resource, found := searchConsumerOperand(bound.LiquibaseArgs, "--changelog-file")
+				if _, err := os.Stat(filepath.Join(stage, "search", "unreferenced.csv")); !errors.Is(err, os.ErrNotExist) {
+					t.Fatal("unreferenced search-root file entered exact capture", err)
+				}
 				if !found || resource != "master.xml" {
 					t.Fatal("relative resource name lost", bound.LiquibaseArgs)
 				}
@@ -234,6 +242,9 @@ func TestIssue89CNLiquibaseBlobArtifacts(t *testing.T) {
 				issue89AssertEmptyStageNamespace(t, namespace)
 				if got, err := os.ReadFile(filepath.Join(root, "unrelated")); err != nil || string(got) != "preserved" {
 					t.Fatal("cleanup damaged unrelated data", err)
+				}
+				if got, err := os.ReadFile(filepath.Join(root, "search", "unreferenced.csv")); err != nil || string(got) != "excluded\n" {
+					t.Fatal("cleanup damaged unreferenced search-root file", err)
 				}
 			})
 		}

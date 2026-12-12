@@ -30,6 +30,14 @@ type File struct {
 	Source string
 }
 
+// SelectedFile binds a logical file to the SHA-256 observed by the invocation
+// collector. PublishView refuses any disagreement before manifest publication.
+// See issue173-engine-source-capture-proposal-2026-12-06.md.
+type SelectedFile struct {
+	File
+	ExpectedDigest string
+}
+
 // MemoryFile captures bytes already admitted in the request, such as psql
 // stdin. Its Data is copied to the content-addressed store before return.
 type MemoryFile struct {
@@ -69,14 +77,12 @@ type Store struct {
 	ops  fileops.Ops
 }
 
-// NewWithFileOps retains one trusted per-provider capability, including nested
-// driver publication. Nil preserves native operations. S01 defines ownership;
-// the capability never supplies path or durable namespace authority.
-func NewWithFileOps(root string, ops fileops.Ops) Store {
-	return Store{Root: root, ops: ops}
-}
+// NewWithFileOps retains the provider capability through publication, restore
+// and nested driver operations. It grants no source or namespace authority.
+// See issue173-completion-program-2026-12-07.md F07.
+func NewWithFileOps(root string, ops fileops.Ops) Store { return Store{Root: root, ops: ops} }
 
-// fileOps preserves keyed Store literals and stateless native defaults.
+// fileOps preserves native behavior for existing keyed Store literals.
 func (s Store) fileOps() fileops.Ops {
 	if s.ops == nil {
 		return fileops.Native{}
@@ -174,7 +180,55 @@ func (s Store) listMountedRoots(ctx context.Context, roots []MountedRoot) ([]Fil
 	return files, directories, nil
 }
 
+// PublishView captures exactly the selected files and logical directories.
+// It never enumerates a host directory. Failure can leave unleased CAS blobs,
+// but cannot return a published manifest whose bytes differ from collection.
+func (s Store) PublishView(ctx context.Context, selected []SelectedFile, directories []string) (BundleRef, error) {
+	files := make([]File, 0, len(selected))
+	expected := make(map[string]string, len(selected))
+	for _, file := range selected {
+		if !digestPattern.MatchString(file.ExpectedDigest) {
+			return BundleRef{}, fmt.Errorf("invalid selected input digest")
+		}
+		files = append(files, file.File)
+		expected[file.Path] = file.ExpectedDigest
+	}
+	// Check ancestor collisions in path-component time, rather than comparing
+	// every pair in a potentially large includeAll closure.
+	selectedPaths := make(map[string]bool, len(files))
+	for _, file := range files {
+		selectedPaths[strings.ToLower(file.Path)] = true
+	}
+	checkParents := func(value string) error {
+		for parent := path.Dir(strings.ToLower(value)); parent != "." && parent != "/"; parent = path.Dir(parent) {
+			if selectedPaths[parent] {
+				return fmt.Errorf("bundle file is a directory ancestor")
+			}
+		}
+		return nil
+	}
+	for _, file := range files {
+		if err := checkParents(file.Path); err != nil {
+			return BundleRef{}, err
+		}
+	}
+	for _, dir := range directories {
+		if err := checkParents(dir); err != nil {
+			return BundleRef{}, err
+		}
+	}
+
+	return s.publishExpected(ctx, files, nil, append([]string(nil), directories...), expected)
+}
+
 func (s Store) publish(ctx context.Context, files []File, memory []MemoryFile, directories []string) (BundleRef, error) {
+	return s.publishExpected(ctx, files, memory, directories, nil)
+}
+
+func (s Store) publishExpected(ctx context.Context, files []File, memory []MemoryFile, directories []string, expected map[string]string) (BundleRef, error) {
+	if err := ctx.Err(); err != nil {
+		return BundleRef{}, err
+	}
 	if strings.TrimSpace(s.Root) == "" || len(files)+len(memory)+len(directories) == 0 {
 		return BundleRef{}, fmt.Errorf("bundle store and at least one file are required")
 	}
@@ -204,6 +258,9 @@ func (s Store) publish(ctx context.Context, files []File, memory []MemoryFile, d
 		if err != nil {
 			return BundleRef{}, err
 		}
+		if expected != nil && expected[file.Path] != entry.Digest {
+			return BundleRef{}, fmt.Errorf("selected bundle source changed before capture")
+		}
 		manifest.Files = append(manifest.Files, entry)
 	}
 	for _, file := range memory {
@@ -220,8 +277,11 @@ func (s Store) publish(ctx context.Context, files []File, memory []MemoryFile, d
 		}
 		manifest.Files = append(manifest.Files, Entry{Path: file.Path, Digest: digest, Size: int64(len(file.Data))})
 	}
-	// Manifest is a closed strings/integers/slices DTO with no custom marshaler
-	// or cycles; encoding cannot fail. Approved S01 closed-encoding ADR.
+	if err := ctx.Err(); err != nil {
+		return BundleRef{}, err
+	}
+	// Manifest is a closed strings/integers/slices DTO, without custom
+	// marshalers or cycles; encoding cannot fail (approved F07/F08).
 	bytes, _ := json.Marshal(manifest)
 	digest := hash(bytes)
 	if err := s.publishBytes(filepath.Join(s.Root, "manifests", digest[7:]+".json"), bytes); err != nil {

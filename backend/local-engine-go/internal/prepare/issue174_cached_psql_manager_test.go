@@ -1,3 +1,4 @@
+// Audited reuse: issue173-completion-program-2026-12-07.md F05 shared orchestration.
 package prepare
 
 import (

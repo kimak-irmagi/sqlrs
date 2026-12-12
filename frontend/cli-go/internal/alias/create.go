@@ -1,10 +1,12 @@
 package alias
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/sqlrs/cli/internal/cli/runkind"
@@ -226,10 +228,14 @@ func rewriteCreateArgs(class Class, kind string, args []string, workspaceRoot st
 			}
 			return relativizePsqlCreateArgs(args, workspaceRoot, cwd, aliasDir)
 		case "lb":
-			if issues := inputliquibase.ValidateArgs(args, inputset.NewWorkspaceResolver(workspaceRoot, cwd, nil), inputset.OSFileSystem{}); len(issues) > 0 {
-				return nil, fmt.Errorf("%s", issues[0].Message)
+			rewritten, err := relativizeLiquibaseCreateArgs(args, workspaceRoot, cwd, aliasDir)
+			var inputErr *inputset.UserError
+			if errors.As(err, &inputErr) && inputErr.Code == "missing_path_arg" {
+				// Preserve alias validation diagnostics while using the shared
+				// binder for selection and collection exactly once.
+				return nil, fmt.Errorf("%s", strings.Replace(inputErr.Message, "Missing value", "missing value", 1))
 			}
-			return relativizeLiquibaseCreateArgs(args, workspaceRoot, cwd, aliasDir)
+			return rewritten, err
 		default:
 			return nil, fmt.Errorf("unknown prepare alias kind: %s", kind)
 		}
@@ -387,7 +393,29 @@ func relativizePsqlCreateArgs(args []string, workspaceRoot string, cwd string, a
 }
 
 func relativizeLiquibaseCreateArgs(args []string, workspaceRoot string, cwd string, aliasDir string) ([]string, error) {
+	binding, err := inputliquibase.BindInvocationInputs(args, inputset.NewWorkspaceResolver(workspaceRoot, cwd, nil), inputset.OSFileSystem{})
+	if err != nil {
+		return nil, err
+	}
+	searchValue := ""
+	if binding.Search.Mode == "explicit_none" {
+		searchValue = ","
+	} else if binding.Search.Mode == "explicit_roots" {
+		searchValue, err = relativizeCreateLiquibaseSearchPath(strings.Join(binding.Search.Roots, ","), workspaceRoot, cwd, aliasDir)
+		if err != nil {
+			return nil, err
+		}
+	}
+	defaultsValue := ""
+	if binding.DefaultsFile != "" {
+		defaultsValue, err = relativizeCreateLiquibaseValue(binding.DefaultsFile, workspaceRoot, cwd, aliasDir)
+		if err != nil {
+			return nil, err
+		}
+	}
 	rewritten := make([]string, 0, len(args))
+	resourceIndex := 0
+	hadSearch, hadDefaults := false, false
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
@@ -396,50 +424,56 @@ func relativizeLiquibaseCreateArgs(args []string, workspaceRoot string, cwd stri
 			if i+1 >= len(args) {
 				continue
 			}
-			value, err := relativizeCreateLiquibaseValue(args[i+1], workspaceRoot, cwd, aliasDir)
-			if err != nil {
-				return nil, err
+			value := defaultsValue
+			if arg == "--changelog-file" {
+				value = binding.Resources[resourceIndex].ResourceName
+				resourceIndex++
+			} else {
+				hadDefaults = true
 			}
 			rewritten = append(rewritten, value)
 			i++
 		case strings.HasPrefix(arg, "--changelog-file="):
-			value, err := relativizeCreateLiquibaseValue(strings.TrimPrefix(arg, "--changelog-file="), workspaceRoot, cwd, aliasDir)
-			if err != nil {
-				return nil, err
-			}
+			value := binding.Resources[resourceIndex].ResourceName
+			resourceIndex++
 			rewritten = append(rewritten, "--changelog-file="+value)
 		case strings.HasPrefix(arg, "--defaults-file="):
-			value, err := relativizeCreateLiquibaseValue(strings.TrimPrefix(arg, "--defaults-file="), workspaceRoot, cwd, aliasDir)
-			if err != nil {
-				return nil, err
-			}
-			rewritten = append(rewritten, "--defaults-file="+value)
+			hadDefaults = true
+			rewritten = append(rewritten, "--defaults-file="+defaultsValue)
 		case arg == "--searchPath" || arg == "--search-path":
 			rewritten = append(rewritten, arg)
 			if i+1 >= len(args) {
 				continue
 			}
-			value, err := relativizeCreateLiquibaseSearchPath(args[i+1], workspaceRoot, cwd, aliasDir)
-			if err != nil {
-				return nil, err
-			}
-			rewritten = append(rewritten, value)
+			hadSearch = true
+			rewritten = append(rewritten, searchValue)
 			i++
 		case strings.HasPrefix(arg, "--searchPath="):
-			value, err := relativizeCreateLiquibaseSearchPath(strings.TrimPrefix(arg, "--searchPath="), workspaceRoot, cwd, aliasDir)
-			if err != nil {
-				return nil, err
-			}
-			rewritten = append(rewritten, "--searchPath="+value)
+			hadSearch = true
+			rewritten = append(rewritten, "--searchPath="+searchValue)
 		case strings.HasPrefix(arg, "--search-path="):
-			value, err := relativizeCreateLiquibaseSearchPath(strings.TrimPrefix(arg, "--search-path="), workspaceRoot, cwd, aliasDir)
-			if err != nil {
-				return nil, err
-			}
-			rewritten = append(rewritten, "--search-path="+value)
+			hadSearch = true
+			rewritten = append(rewritten, "--search-path="+searchValue)
 		default:
 			rewritten = append(rewritten, arg)
 		}
+	}
+	if !hadDefaults && defaultsValue != "" {
+		// Automatic settings selected at creation remain the same file when
+		// the recipe is loaded from another alias directory.
+		rewritten = append([]string{"--defaults-file=" + defaultsValue}, rewritten...)
+	}
+	if !hadSearch && binding.Search.Mode != "inherit" {
+		rewritten = append([]string{"--searchPath=" + searchValue}, rewritten...)
+	}
+	// Validate the projected recipe before writing it. A changed alias base
+	// must not select different source bytes or introduce new default roots.
+	projected, err := inputliquibase.BindInvocationInputs(rewritten, inputset.NewWorkspaceResolver(workspaceRoot, aliasDir, nil), inputset.OSFileSystem{})
+	if err != nil {
+		return nil, err
+	}
+	if projected.Search.Mode != binding.Search.Mode || !slices.Equal(projected.Search.Roots, binding.Search.Roots) || !slices.Equal(projected.Inputs.Entries, binding.Inputs.Entries) {
+		return nil, fmt.Errorf("Liquibase alias base changes the selected inputs; declare explicit eligible search roots")
 	}
 	return rewritten, nil
 }
@@ -504,19 +538,28 @@ func relativizeCreateLiquibaseValue(value string, workspaceRoot string, cwd stri
 }
 
 func relativizeCreateLiquibaseSearchPath(value string, workspaceRoot string, cwd string, aliasDir string) (string, error) {
-	parts := strings.Split(value, ",")
-	out := make([]string, 0, len(parts))
-	for _, part := range parts {
-		item := strings.TrimSpace(part)
-		if item == "" || looksLikeLiquibaseRemoteRef(item) {
-			out = append(out, item)
+	normalized, err := inputliquibase.NormalizeArgs([]string{"--searchPath", value}, inputset.NewWorkspaceResolver(workspaceRoot, cwd, nil), true)
+	if err != nil {
+		return "", err
+	}
+	selection := inputliquibase.ParseSearchSelection(normalized[1])
+	if selection.Mode == "inherit" {
+		return "", nil
+	}
+	if selection.Mode == "explicit_none" {
+		return ",", nil
+	}
+	out := make([]string, 0, len(selection.Roots))
+	for _, root := range selection.Roots {
+		if looksLikeLiquibaseRemoteRef(root) {
+			out = append(out, root)
 			continue
 		}
-		rel, err := relativizeCreatePathArg(item, workspaceRoot, cwd, aliasDir)
+		rel, err := filepath.Rel(aliasDir, root)
 		if err != nil {
 			return "", err
 		}
-		out = append(out, rel)
+		out = append(out, filepath.ToSlash(rel))
 	}
 	return strings.Join(out, ","), nil
 }

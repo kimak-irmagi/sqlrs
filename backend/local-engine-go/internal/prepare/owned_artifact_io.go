@@ -9,7 +9,7 @@ import (
 
 // ownedArtifactIO is an immutable per-service capability. It owns no durable
 // authority. Handles retain its value; requests/configuration cannot supply it.
-// See issue174-owned-artifact-io-proposal-2026-11-25.md, structure and OA01.
+// See issue173-coverage-boundary-amendment-2026-12-08.md, structure and OA01.
 type ownedArtifactIO struct {
 	ops    fileops.Ops
 	marker projectionMarkerIO

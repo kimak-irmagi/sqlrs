@@ -231,6 +231,10 @@ func liquibaseDiscoverArgs(fileRef string) []string {
 	args := []string{"update"}
 	if hint := liquibaseRootHint(fileRef); hint != "" {
 		args = append(args, "--searchPath", hint)
+		// The changelog operand is a resource name within the selected root;
+		// prefixing it with the root again makes the generated alias invalid.
+		// See liquibase-search-path-component-amendment.md §3.
+		fileRef = strings.TrimPrefix(filepath.ToSlash(fileRef), hint+"/")
 	}
 	args = append(args, "--changelog-file", fileRef)
 	return args

@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-28",
+  "stage": "approved_test_preparation_before_product_changes",
+  "qualification": false,
+  "coverage_measured": false,
+  "toolchain": "go1.25.5",
+  "module": "backend/local-engine-go",
+  "command": "go test ./internal/managedstore -run '^TestLiquibaseSearchPathStartupBindingCorruption$' -v -count=1 -timeout=8m",
+  "linux_command": "managedstore.test '-test.run=^TestLiquibaseSearchPathStartupBindingCorruption$' '-test.v' '-test.count=1' '-test.timeout=8m'",
+  "windows": {"pass": 0, "fail": 30, "skip": 0, "exit": 1, "package_seconds": 427.509},
+  "linux_wsl": {"pass": 0, "fail": 30, "skip": 0, "exit": 1, "test_seconds": 398.28},
+  "counting": "Leaf cases only; ten mutations times three statuses, two physical reopens per leaf.",
+  "statuses": ["queued", "running", "recovery_required"],
+  "mutations": [
+    "missing_binding", "null_binding", "missing_mode", "unknown_mode",
+    "roots_mode_without_roots", "missing_resources", "empty_resources",
+    "resource_path_traversal", "resource_name_disagrees_with_argv",
+    "projected_argv_disagrees_with_selection"
+  ],
+  "positive_control": {
+    "selector": "^TestLiquibaseSearchPathStartupRevision$/current_revision$",
+    "count": 1,
+    "timeout": "2m",
+    "windows": {"pass": 1, "fail": 0, "skip": 0, "exit": 0, "package_seconds": 25.087},
+    "linux_wsl": {"pass": 1, "fail": 0, "skip": 0, "exit": 0, "test_seconds": 21.64},
+    "scope": "Same literal revision-1 inheritance snapshot, two reopens with exact semantic catalog/row preservation."
+  },
+  "observations": [
+    "All damaged snapshots are currently accepted on both reopens; three schema-install write statements observed per reopen, inventory calls zero.",
+    "No semantic catalog, row or ownership changes were reported by the assertions.",
+    "These are expected missing-startup-gate failures, not accepted product behavior or successful coverage."
+  ],
+  "source_sha256": {
+    "internal/managedstore/liquibase_search_path_binding_corruption_requirements_test.go": "d88321d65dad583c67bcf288d5db9777175ca3a2691cb6f37b200a5f1fbeaae3",
+    "internal/managedstore/liquibase_search_path_preflight_requirements_test.go": "0fcd16fc9141fabd857bc55e3548bd72bc821fa0b30fc55febdc30728e04abaf"
+  },
+  "linux_binary_sha256": "9282d1721645c2cfa9e8160e854d0b02d604bf28b4c9274455c5b2ac07372d57",
+  "linux_build": "Process-local GOOS=linux GOARCH=amd64; go test -c ./internal/managedstore; standard caches; environment restored afterward.",
+  "limitations": [
+    "Focused initializer checks only; no worker/container/SQL execution observation.",
+    "F8/F9 remain partial: source existence, explicit_none with roots, root-index range, chosen-root containment and effective fingerprint require bundle-backed controls.",
+    "No production code or existing tests amended in this step. No full regression, coverage measurement or #89 closure claimed.",
+    "Temporary Linux binary removed after completion; it can be rebuilt from the recorded sources."
+  ]
+}

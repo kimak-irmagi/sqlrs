@@ -1,0 +1,293 @@
+{
+  "classification": "read-only declaration syntax comparison before integration edits; not coverage evidence",
+  "original174Commit": "db6c233f880598094d3205270288bf8ffd9ab6b8",
+  "mainCommit": "1cee541ac253948fb680d5dbe3f28e1ef1a5f029",
+  "normalization": "AST without comments/positions, retaining presence of position-based syntax (variadic calls/type aliases); imports and execution checked separately",
+  "files": {
+    "backend/local-engine-go/internal/prepare/issue173_checksum_fallback_test.go": "92b4e642f4910a3107a1693c2d6e74dd53d351e23f0ff874c6f6622482cf21ae",
+    "backend/local-engine-go/internal/prepare/issue174_liquibase_input_forms_test.go": "c31ef3c69030b8ad9ecce57469430d193791b0546a39b17037416e7f699dfb59",
+    "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_cancellation_test.go": "c831a3997b5049f02f2a93b57e948a752fc54946914e5f1eac16dfa7f76a5b7d",
+    "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fields_test.go": "2955febafe6f6f831e26d803762ade27c14f09e9b77e800d8f5675fce653a109",
+    "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go": "1be6ee044f87bb2093a1ec896ceda1d6724481f52a53d867e43aa98206df8553",
+    "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_observation_test.go": "73174cd983ce6df76820e86f06b9cc4a431df2f5e64df89414d242093312e6e0",
+    "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_transaction_test.go": "ebbc90df6b0f2ee24949afd1882738686ed30adffd559b00b32cdcfc2ebf6d4f",
+    "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go": "c0df53949e397705bdda8f8196bcaf4578017a4b2eda199a0ec9fa4227de0290",
+    "backend/local-engine-go/internal/prepare/queue/issue173_independent_inventory_helpers_test.go": "c0651dda2203a904eda1cc530c86941f1c46aebe7db32220d1ba915b57513a5b",
+    "backend/local-engine-go/internal/prepare/queue/issue173_owner_association_test.go": "8a5156cbf9fb64fb68d72c539eac6336b15a13ed562a1a17c3688d9923edda98",
+    "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go": "68bf6bae7454595cb4bd9e647ce94300ae29492c37ec75111e3e10c40b39b9c9",
+    "backend/local-engine-go/internal/prepare/queue/issue174_consumer_cancellation_test.go": "6216fb2555251b3892cd8b3e25b2aaafdc973ee9820b996786ea487b6fd992e2",
+    "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go": "622ee7bbabbc1bc83e9c60e69f3ee514649b823bc045abae2f2684dd8a77d332",
+    "backend/local-engine-go/internal/prepare/queue/issue174_consumer_observation_test.go": "c20f536f6747313e91f6dc944d3390b8448088f454098f248d965d4c30d23dce",
+    "backend/local-engine-go/internal/prepare/queue/issue174_consumer_transaction_test.go": "7893a4dcb4c0b3cf602133b384f4b3b61322a9171bb72516b314666ea459b96a",
+    "backend/local-engine-go/internal/prepare/queue/issue174_disposal_observation_matrix_test.go": "7ae5dbe6928cd27d9c4b2524cb780f04931eb7920572b0aa53514ba4604e77c3",
+    "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go": "a9d72219432c10807fdbe21ae76156ed70953ef5a22a99903379a8735bc75305",
+    "frontend/cli-go/internal/app/issue174_search_operand_test.go": "7ffca1a4f007c4cce7ed3cb7564273c025b423be08b1bf209858c2e91063115b",
+    "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go": "bf480150d0d290f488e7a236e730660a6c205b7405ae68271ba482f2f5fcf83a"
+  },
+  "declarations": [
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174LiquibaseMalformedChecksumMetadata",
+      "path": "backend/local-engine-go/internal/prepare/issue174_liquibase_input_forms_test.go",
+      "target": "backend/local-engine-go/internal/prepare/issue173_checksum_fallback_test.go"
+    },
+    {
+      "comparison": "missing",
+      "declaration": "func TestIssue174LiquibaseArgumentForms",
+      "path": "backend/local-engine-go/internal/prepare/issue174_liquibase_input_forms_test.go",
+      "target": ""
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174ConsumerCancellation",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_cancellation_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_cancellation_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "type issue174ConsumerFixture",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func newIssue174Consumer",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func newIssue174ConsumerVariant",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func assertSaved receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"f\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174ConsumerFixture\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174ConsumerPositiveControls",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func issue174ConsumerUnchanged",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_independent_inventory_helpers_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174NonstartConsumerRefusesContradictoryHistory",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174UnknownConsumerRefusesAmbiguousStopAnchor",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func construct receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"f\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174ConsumerFixture\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "type issue174ConsumerVariant",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func issue174ConsumerPolicyLaunch",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func issue174ConsumerInventory",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_independent_inventory_helpers_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174UnknownConsumerRequiresPinnedUnknownPolicy",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174ConsumerAuthorityIsImmutable",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_fixture_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fixture_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174ConsumerMalformedObservations",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_observation_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_observation_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func issue174ConsumerSeed",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_transaction_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_transaction_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174ConsumerTransactionAuthority",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_transaction_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_transaction_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174ConsumerSettlement",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_transaction_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_transaction_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174ConsumerLostReplyReadback",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_consumer_transaction_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_transaction_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func QueryContext receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"c\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174FieldsConn\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_disposal_observation_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func Next receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"r\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174FieldsRows\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_disposal_observation_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func issue174ObserveFields",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_disposal_observation_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174ConsumerContradictoryObservation",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_disposal_observation_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_constructed_consumer_fields_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "type issue174FieldsObservation",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_disposal_observation_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func Connect receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"c\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174FieldsObservation\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_disposal_observation_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "type issue174FieldsConn",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_disposal_observation_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "type issue174FieldsRows",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_disposal_observation_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func TestIssue174FailureOwnerAssociationObservation",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_disposal_observation_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_owner_association_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func issue174ObservationReadLimit",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_disposal_observation_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_owner_association_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func Connect receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"s\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174SettlementSource\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func QueryContext receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"c\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174SettlementConn\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func Commit receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"tx\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174SettlementTx\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func Rollback receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"tx\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174SettlementTx\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "type issue174SettlementSource",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "type issue174SettlementConn",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func Close receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"c\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174SettlementConn\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func BeginTx receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"c\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174SettlementConn\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func ExecContext receiver      0  *ast.FieldList {\n     1  .  Opening: 1\n     2  .  List: []*ast.Field (len = 1) {\n     3  .  .  0: *ast.Field {\n     4  .  .  .  Doc: nil\n     5  .  .  .  Names: []*ast.Ident (len = 1) {\n     6  .  .  .  .  0: *ast.Ident {\n     7  .  .  .  .  .  NamePos: 1\n     8  .  .  .  .  .  Name: \"c\"\n     9  .  .  .  .  .  Obj: nil\n    10  .  .  .  .  }\n    11  .  .  .  }\n    12  .  .  .  Type: *ast.StarExpr {\n    13  .  .  .  .  Star: 1\n    14  .  .  .  .  X: *ast.Ident {\n    15  .  .  .  .  .  NamePos: 1\n    16  .  .  .  .  .  Name: \"issue174SettlementConn\"\n    17  .  .  .  .  .  Obj: nil\n    18  .  .  .  .  }\n    19  .  .  .  }\n    20  .  .  .  Tag: nil\n    21  .  .  .  Comment: nil\n    22  .  .  }\n    23  .  }\n    24  .  Closing: 1\n    25  }\n",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "type issue174SettlementTx",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go"
+    },
+    {
+      "comparison": "syntax differs",
+      "declaration": "func TestIssue174FinalizationReachedSettlementRefusals",
+      "path": "backend/local-engine-go/internal/prepare/queue/issue174_finalization_settlement_matrix_test.go",
+      "target": "backend/local-engine-go/internal/prepare/queue/issue173_reached_settlement_test.go"
+    },
+    {
+      "comparison": "same syntax",
+      "declaration": "func searchConsumerOperand",
+      "path": "frontend/cli-go/internal/app/issue174_search_operand_test.go",
+      "target": "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go"
+    }
+  ]
+}

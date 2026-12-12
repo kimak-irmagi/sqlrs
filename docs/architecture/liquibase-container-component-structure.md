@@ -202,3 +202,22 @@ Effectiveconfig's trusted factory retains the selected Ops through Close; normal
 worker helper removal and local state-build markers use the same capability.
 CAS providers keep their own selected capabilities; PGDATA/runtime and StateFS
 ownership are unchanged. See the approved [flow, structure and OA01–OA07](issue174-owned-artifact-io-proposal-2026-11-25.md).
+
+## Exact source capture amendment approved 2026-12-06 (#173)
+
+The [approved exact-capture boundary](issue173-engine-source-capture-proposal-2026-12-06.md)
+refines source ownership for the #173 adapter over the delivered #89 path.
+A private `prepare/liquibase_source_closure*.go` collector uses the frozen root
+and resource binding to select the supported changelog/SQL/data/defaults closure,
+required logical directories and lookup/includeAll witnesses. It grants no
+permission to enumerate a common host ancestor or an explicit defaults parent.
+
+The existing `inputbundle.Store` adds `SelectedFile{File, ExpectedDigest}` and
+`PublishView(ctx, files, directories)`: exact stable regular-file capture,
+expected-hash verification before manifest publication and existing directory
+metadata for empty roots/cwd. Existing publication methods retain their contracts.
+The collector rechecks witnesses before ordinary atomic queue admission. On
+owned materialization, recompute the closure from CAS bytes and compare it with
+the saved manifest/binding before image resolution. No public wire field, SQL
+schema, runtime API, durable owner, cleanup or #170 replay authority is added.
+

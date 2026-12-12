@@ -1,0 +1,154 @@
+{
+  "date": "2026-10-27",
+  "status": "Reference design experiment only; not product acceptance",
+  "platform": "Windows amd64, Temurin 21.0.2+13",
+  "harness": ".tmp/issue89-searchpath/ConfigurationReviewProbe.java",
+  "harness_sha256": "a216f334c5932e1ad1c554d252aaee2fce2e349b126e842f795f506ecef1b5c3",
+  "safety": "22 offline PostgreSQL CLI validations, owned temporary files only, no server or containers",
+  "versions": [
+    {
+      "version": "5.0.3",
+      "core_sha256": "3ccd4608829836b4c0f7fb1d23a4619bac16c68ca725d623aae0838bce734156",
+      "cases": [
+        {
+          "case": "comma-property",
+          "validated": false,
+          "log_sha256": "bc604378475d9a0cda157e6c49a9ef26568d7caf4c21dc1999c0086a01ad47d8",
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "duplicate-options-db-last",
+          "validated": false,
+          "log_sha256": "03f895ca19b885c3d7445c6b55a4770d310891c26dfcd657362ae2282f7f3790",
+          "reason": "duplicate_option"
+        },
+        {
+          "case": "duplicate-options-dot-last",
+          "validated": false,
+          "log_sha256": "03f895ca19b885c3d7445c6b55a4770d310891c26dfcd657362ae2282f7f3790",
+          "reason": "duplicate_option"
+        },
+        {
+          "case": "duplicate-resource",
+          "validated": false,
+          "log_sha256": "da3db5466ce5e5675a65272254ca794f371adb8e06845fbb66dcd05a03ea69d4",
+          "reason": "duplicate_resource"
+        },
+        {
+          "case": "empty-property",
+          "validated": true,
+          "log_sha256": "03c0b46a83b25ad6d29d5ba58cd73ae1b0ef383664ac8306db3c5f1ba69c373d",
+          "reason": "validated"
+        },
+        {
+          "case": "escaped-space",
+          "validated": true,
+          "log_sha256": "882b89bd9bedbde30ad061f5aa76895522662ab9eec3922be9c52fe039a74698",
+          "reason": "validated"
+        },
+        {
+          "case": "prefixed-first",
+          "validated": false,
+          "log_sha256": "d9becef8f156e75c24d00d5709389672a99a01973bf88d42b687838153132197",
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "prefixed-last",
+          "validated": false,
+          "log_sha256": "dc4f6cf8e7e86451b4417826452ea06ffa07fa0af72a3ed3335701cc5f2ad7b7",
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "same-key-last-db",
+          "validated": false,
+          "log_sha256": "be36ad573bba2850bf557625003922cf9c6092537c42aa2a68ab2a1ae0485889",
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "same-key-last-dot",
+          "validated": true,
+          "log_sha256": "e4a5a0689f8db000be3bbd149d6981669208eec9e509907dcd6bde0b29419582",
+          "reason": "validated"
+        },
+        {
+          "case": "trailing-space",
+          "validated": false,
+          "log_sha256": "d236bff75aebdb61dbaca275da45993645fd200cdbd5e1bb56470f6fb17a8af5",
+          "reason": "resource_not_found"
+        }
+      ]
+    },
+    {
+      "version": "5.0.4",
+      "core_sha256": "00d0a18af81a12583d03524b6e685b26e3734183d965a6d79c1e9479d5e1c115",
+      "cases": [
+        {
+          "case": "comma-property",
+          "validated": false,
+          "log_sha256": "5b1643fbf7932c80a71076d47799ad39d5c8fd5029040bf8c5f6006960799a65",
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "duplicate-options-db-last",
+          "validated": false,
+          "log_sha256": "03f895ca19b885c3d7445c6b55a4770d310891c26dfcd657362ae2282f7f3790",
+          "reason": "duplicate_option"
+        },
+        {
+          "case": "duplicate-options-dot-last",
+          "validated": false,
+          "log_sha256": "03f895ca19b885c3d7445c6b55a4770d310891c26dfcd657362ae2282f7f3790",
+          "reason": "duplicate_option"
+        },
+        {
+          "case": "duplicate-resource",
+          "validated": false,
+          "log_sha256": "e1c4d254002601531ec3abfd3e7a2a5119e4c0c0a480e3e9d995d2a0710e9df7",
+          "reason": "duplicate_resource"
+        },
+        {
+          "case": "empty-property",
+          "validated": true,
+          "log_sha256": "d28660f64ef360eaacb1fcaa6348797aa1ffe2f369a2e405ed0289ab6a23b3b4",
+          "reason": "validated"
+        },
+        {
+          "case": "escaped-space",
+          "validated": true,
+          "log_sha256": "abf0237af60b153a357f34b1d5047e694c80ba3a9d55942bd99dc65d867e8f41",
+          "reason": "validated"
+        },
+        {
+          "case": "prefixed-first",
+          "validated": false,
+          "log_sha256": "817959468ac5520a89d40cba44947823beed162a2af380501d91024db160a844",
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "prefixed-last",
+          "validated": false,
+          "log_sha256": "8cda342c6123bc17d69ed5a7f2b44c630c92cae7b43c43282c1b15bc6b36cab8",
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "same-key-last-db",
+          "validated": false,
+          "log_sha256": "9dde30c3b38b1cd3b8dc96e7fb6b41028ef50ae7a3b3b15761c86ab0c95afb18",
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "same-key-last-dot",
+          "validated": true,
+          "log_sha256": "7c0183b3bcb7ed4acdc10dba9c205a9b79482fccff871589e4960284173f9f08",
+          "reason": "validated"
+        },
+        {
+          "case": "trailing-space",
+          "validated": false,
+          "log_sha256": "ce26999f5b5ea61a69a402e84e5be7dff56c24e0aa041f1c55f7d7f742c3708e",
+          "reason": "resource_not_found"
+        }
+      ]
+    }
+  ]
+}

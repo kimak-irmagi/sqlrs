@@ -23,6 +23,4 @@ func syncProjectionDirectory(path string) error {
 	return file.Sync()
 }
 
-func prepareProjectionRemoval(string, os.FileInfo) error { return nil }
-
 func prepareProjectionRemovalWithOps(string, os.FileInfo, fileops.Ops) error { return nil }

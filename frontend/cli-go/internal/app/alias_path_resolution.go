@@ -5,12 +5,15 @@ import (
 	"strings"
 
 	"github.com/sqlrs/cli/internal/cli/runkind"
+	inputliquibase "github.com/sqlrs/cli/internal/inputset/liquibase"
 )
 
 // Alias path rebasing follows the accepted contract in
 // docs/adr/2026-03-19-alias-path-resolution-bases.md:
 // alias refs resolve from cwd, while file-bearing args inside alias files
 // resolve from the alias file directory.
+// Liquibase resource operands remain unchanged; its selected search roots and
+// defaults coordinates use that base (search-path component amendment §3).
 
 func rebasePrepareAliasArgs(kind string, args []string, aliasPath string) []string {
 	baseDir := filepath.Dir(aliasPath)
@@ -70,7 +73,7 @@ func rebaseLiquibasePathArgs(args []string, baseDir string) []string {
 				continue
 			}
 			value := args[i+1]
-			if looksLikeLiquibaseRemoteRef(value) {
+			if arg == "--changelog-file" || looksLikeLiquibaseRemoteRef(value) {
 				rebased = append(rebased, value)
 			} else {
 				rebased = append(rebased, rebaseAliasFilePath(value, baseDir))
@@ -84,12 +87,7 @@ func rebaseLiquibasePathArgs(args []string, baseDir string) []string {
 			rebased = append(rebased, rebaseLiquibaseSearchPath(args[i+1], baseDir))
 			i++
 		case strings.HasPrefix(arg, "--changelog-file="):
-			value := strings.TrimPrefix(arg, "--changelog-file=")
-			if looksLikeLiquibaseRemoteRef(value) {
-				rebased = append(rebased, arg)
-			} else {
-				rebased = append(rebased, "--changelog-file="+rebaseAliasFilePath(value, baseDir))
-			}
+			rebased = append(rebased, arg)
 		case strings.HasPrefix(arg, "--defaults-file="):
 			value := strings.TrimPrefix(arg, "--defaults-file=")
 			if looksLikeLiquibaseRemoteRef(value) {
@@ -111,20 +109,19 @@ func rebaseLiquibasePathArgs(args []string, baseDir string) []string {
 }
 
 func rebaseLiquibaseSearchPath(value string, baseDir string) string {
-	parts := strings.Split(value, ",")
-	out := make([]string, 0, len(parts))
-	for _, part := range parts {
-		item := strings.TrimSpace(part)
-		switch {
-		case item == "":
-			out = append(out, item)
-		case looksLikeLiquibaseRemoteRef(item):
-			out = append(out, item)
-		default:
-			out = append(out, rebaseAliasFilePath(item, baseDir))
+	selection := inputliquibase.ParseSearchSelection(value)
+	if selection.Mode == "inherit" {
+		return ""
+	}
+	if selection.Mode == "explicit_none" {
+		return ","
+	}
+	for i, root := range selection.Roots {
+		if !filepath.IsAbs(root) && !looksLikeLiquibaseRemoteRef(root) {
+			selection.Roots[i] = filepath.Join(baseDir, filepath.FromSlash(root))
 		}
 	}
-	return strings.Join(out, ",")
+	return strings.Join(selection.Roots, ",")
 }
 
 func rebaseAliasFilePath(value string, baseDir string) string {

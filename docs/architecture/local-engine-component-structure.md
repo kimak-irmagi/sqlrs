@@ -75,7 +75,7 @@ This document defines the current internal component layout of the local `sqlrs-
   - The [accepted #174 panic boundary](issue174-sqlite-driver-panic-boundary-2026-11-19.md)
     adds protected driver objects, quarantine and an independent first-panic
     owner record. Implementation/qualification is in progress; it retains
-    one shared connection and fail-fast locking, and cannot retrofit caller pools.
+    one shared connection and fail-fast locking, and cannot retrofit caller pools; external sources have an explicit `ProtectConnector` adapter.
 - `internal/stream`
   - List/NDJSON stream helpers for HTTP responses.
 
@@ -226,8 +226,6 @@ determinism, safety, or observable API behavior.
 
 These helper contracts must be documented and tested against expected behavior,
 not only against current implementation details.
-
-
 
 Owned local artifact IO: PrepareService freezes one private FileOps/projection-marker
 pair and retains it on projection/job/copy/config handles. Selection/cache uses

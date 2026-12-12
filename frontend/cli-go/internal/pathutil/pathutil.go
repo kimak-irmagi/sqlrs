@@ -5,7 +5,6 @@ package pathutil
 
 import (
 	"path/filepath"
-	"runtime"
 	"strings"
 )
 
@@ -13,9 +12,6 @@ import (
 // workspace-bound checks stay stable across symlinks and missing trailing paths.
 func CanonicalizeBoundaryPath(path string) string {
 	cleaned := filepath.Clean(strings.TrimSpace(path))
-	if cleaned == "" {
-		return cleaned
-	}
 	if resolved, err := filepath.EvalSymlinks(cleaned); err == nil {
 		return resolved
 	}
@@ -51,10 +47,7 @@ func IsWithin(base string, target string) bool {
 func SameLocalPath(left string, right string) bool {
 	left = normalizeLocalPath(left)
 	right = normalizeLocalPath(right)
-	if runtime.GOOS == "windows" {
-		return strings.EqualFold(left, right)
-	}
-	return left == right
+	return sameNormalizedLocalPath(left, right)
 }
 
 func normalizeLocalPath(path string) string {

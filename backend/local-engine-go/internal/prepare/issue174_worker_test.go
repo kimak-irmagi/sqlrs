@@ -1,3 +1,4 @@
+// Audited reuse: approved issue173-completion-program-2026-12-07.md F04/F05.
 package prepare
 
 import (
@@ -5,10 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -22,30 +21,6 @@ import (
 // J01 and NW01–NW03 implement issue174-worker-iteration-2026-11-14.md.
 // These doubles qualify worker order and identity, not SQL/native durability.
 var errIssue174Worker = errors.New("issue174 worker boundary refused")
-
-func TestIssue174LiquibaseRunErrorWSLMapping(t *testing.T) {
-	setWSLForTest(t, true)
-	old := execCommand
-	t.Cleanup(func() { execCommand = old })
-	conversions := 0
-	execCommand = func(ctx context.Context, name string, args ...string) *exec.Cmd {
-		if name != "wslpath" || !reflect.DeepEqual(args, []string{"-u", `C:\Java`}) {
-			t.Fatalf("unexpected conversion: %s %q", name, args)
-		}
-		conversions++
-		if runtime.GOOS == "windows" {
-			return exec.CommandContext(ctx, "cmd", "/c", "echo /mnt/c/Java")
-		}
-		return exec.CommandContext(ctx, "sh", "-c", "echo /mnt/c/Java")
-	}
-	lb := &fakeLiquibaseRunner{output: "boom", err: context.Canceled}
-	m := newManagerWithDeps(t, &fakeStore{}, newQueueStore(t), &testDeps{liquibase: lb})
-	p := preparedRequest{request: Request{PrepareKind: "lb", LiquibaseEnv: map[string]string{"JAVA_HOME": `C:\Java`}}}
-	problem := m.executeLiquibaseStep(t.Context(), "job-1", p, &jobRuntime{instance: engineRuntime.Instance{ID: "container-1", Host: "127.0.0.1", Port: 5432}}, taskState{})
-	if problem == nil || !strings.Contains(problem.Message, "liquibase execution failed") || conversions != 1 || len(lb.runs) != 1 || lb.runs[0].Env["JAVA_HOME"] != "/mnt/c/Java" {
-		t.Fatalf("mapped run-error contract: problem=%+v conversions=%d runs=%+v", problem, conversions, lb.runs)
-	}
-}
 
 // issue174WorkerTrace refuses exactly one observed boundary and checks cleanup
 // contexts. An absent capability remains nil so unexpected fallback calls fail.

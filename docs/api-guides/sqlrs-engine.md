@@ -8487,7 +8487,7 @@ workspace root.
 
 ```
 
-Client path context used to bind absolute arguments to the virtual workspace.
+Client path context used to bind client coordinates and relative resources to the virtual workspace.
 
 ### Properties
 
@@ -8611,7 +8611,7 @@ first-round handshake and may produce `source_inputs_missing`.
 
 |Name|Type|Required|Restrictions|Description|
 |---|---|---|---|---|
-|workspace_ref|[SourceWorkspaceRef](#schemasourceworkspaceref)|true|none|Client path context used to bind absolute arguments to the virtual workspace.|
+|workspace_ref|[SourceWorkspaceRef](#schemasourceworkspaceref)|true|none|Client path context used to bind client coordinates and relative resources to the virtual workspace.|
 |files|object|false|none|Map from workspace-relative source file path to verified client-side content hash.|
 |» **additionalProperties**|[SourceContentHash](#schemasourcecontenthash)|false|none|SHA-256 content hash with the `sha256:` prefix.|
 |directories|object|false|none|Map from workspace-relative directory path to complete directory listing.|
@@ -8902,7 +8902,7 @@ selector is user intent; only the engine resolves the trusted image.
 |---|---|---|---|---|
 |prepare_kind|string|true|none|Prepare adapter kind.|
 |image_id|string|true|none|Base Docker image id to use.|
-|liquibase_args|[string]|true|none|Arguments passed to Liquibase. Argument ordering is preserved and<br>path-bearing arguments must already reflect the absolute bound<br>client execution context. With `source_manifest`, they are logical<br>client coordinates and are not opened on the server filesystem.|
+|liquibase_args|[string]|true|none|Arguments passed to Liquibase. Preserve ordering, significant spaces<br>and existing empty operands. A relative changelog is a resource name<br>and remains relative; an absolute changelog coordinate must be inside<br>an eligible search root. Search roots and defaults-file coordinates<br>use the bound client context; `work_dir` binds logical cwd and must<br>not be replaced by the first search root. An exactly empty search<br>override inherits captured defaults; a comma-only value selects no<br>roots and never adds cwd. Repeated search-path aliases are refused.<br>With `source_manifest`, coordinates refer to the logical client<br>namespace and are not opened on the server filesystem.|
 |liquibase_version|[LiquibaseVersion](#schemaliquibaseversion)|false|none|Tag in the trusted `liquibase/liquibase` image repository. A pinned<br>release or `latest` is allowed. Omission selects `latest`; this is<br>equivalent to the untagged `liquibase/liquibase` image. Repository<br>names, digests, separators, and empty values are not accepted here.<br>`latest` is refreshed and resolved to a platform-specific digest<br>before planning; one job uses that digest throughout its lifetime.|
 |work_dir|string|false|none|Absolute bound client working directory for the Liquibase invocation.|
 |source_manifest|[SourceManifest](#schemasourcemanifest)|false|none|Optional remote-source manifest attached to file-bearing prepare and<br>cache-explain requests. The server uses this manifest with its scoped<br>content cache to build a virtual workspace for authoritative<br>format-specific input resolution. File-bearing request arguments retain<br>absolute client paths; `workspace_ref` binds those logical coordinates<br>to workspace-relative manifest keys. An empty manifest is a valid<br>first-round handshake and may produce `source_inputs_missing`.|
@@ -9198,7 +9198,7 @@ selector is user intent; only the engine resolves the trusted image.
 |---|---|---|---|---|
 |prepare_kind|string|true|none|Prepare adapter kind.|
 |image_id|string|true|none|Base Docker image id to use.|
-|liquibase_args|[string]|true|none|Arguments passed to Liquibase. Argument ordering is preserved and<br>path-bearing arguments must already be normalized for the absolute<br>bound client execution context. With `source_manifest`, they are<br>logical client coordinates and are not opened on the server<br>filesystem.|
+|liquibase_args|[string]|true|none|Arguments passed to Liquibase. Preserve ordering, significant spaces<br>and existing empty operands. A relative changelog is a resource name<br>and remains relative; an absolute changelog coordinate must be inside<br>an eligible search root. Search roots and defaults-file coordinates<br>use the bound client context; `work_dir` binds logical cwd and must<br>not be replaced by the first search root. An exactly empty search<br>override inherits captured defaults; a comma-only value selects no<br>roots and never adds cwd. Repeated search-path aliases are refused.<br>With `source_manifest`, coordinates refer to the logical client<br>namespace and are not opened on the server filesystem.|
 |liquibase_version|[LiquibaseVersion](#schemaliquibaseversion)|false|none|Tag in the trusted `liquibase/liquibase` image repository. A pinned<br>release or `latest` is allowed. Omission selects `latest`; this is<br>equivalent to the untagged `liquibase/liquibase` image. Repository<br>names, digests, separators, and empty values are not accepted here.<br>`latest` is refreshed and resolved to a platform-specific digest<br>before planning; one job uses that digest throughout its lifetime.|
 |work_dir|string|false|none|Absolute bound client working directory for the Liquibase invocation.|
 |source_manifest|[SourceManifest](#schemasourcemanifest)|false|none|Optional remote-source manifest attached to file-bearing prepare and<br>cache-explain requests. The server uses this manifest with its scoped<br>content cache to build a virtual workspace for authoritative<br>format-specific input resolution. File-bearing request arguments retain<br>absolute client paths; `workspace_ref` binds those logical coordinates<br>to workspace-relative manifest keys. An empty manifest is a valid<br>first-round handshake and may produce `source_inputs_missing`.|

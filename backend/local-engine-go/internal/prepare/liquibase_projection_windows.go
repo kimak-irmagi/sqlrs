@@ -33,9 +33,6 @@ func publishProjectionOwner(source, target string) error {
 
 func syncProjectionDirectory(string) error { return nil }
 
-func prepareProjectionRemoval(path string, info os.FileInfo) error {
-	return prepareProjectionRemovalWithOps(path, info, fileops.Native{})
-}
 func prepareProjectionRemovalWithOps(path string, info os.FileInfo, ops fileops.Ops) error {
 	if info.Mode().IsRegular() && info.Mode().Perm()&0200 == 0 {
 		return ops.Chmod(path, 0600)

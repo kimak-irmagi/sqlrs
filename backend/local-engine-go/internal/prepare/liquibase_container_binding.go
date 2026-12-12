@@ -7,15 +7,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/sqlrs/engine-local/internal/prepare/driverbundle"
-	"github.com/sqlrs/engine-local/internal/prepare/effectiveconfig"
 	"github.com/sqlrs/engine-local/internal/prepare/inputbundle"
 	"github.com/sqlrs/engine-local/internal/prepare/queue"
+	"github.com/sqlrs/engine-local/internal/prepare/searchbinding"
 	"github.com/sqlrs/engine-local/internal/preparecost"
 	engineRuntime "github.com/sqlrs/engine-local/internal/runtime"
 )
@@ -48,19 +47,16 @@ type liquibaseBindingQueue interface {
 	BindLiquibaseExecution(context.Context, string, queue.LiquibaseExecutionRecord) error
 }
 
-// containerAdmissionSnapshot retains the original portable coordinates. Expanded
-// search modes/revision negotiation remain #173; host locators grant no authority.
-type containerAdmissionSnapshot struct {
-	NormalizedArgs   []string `json:"normalized_args"`
-	Mounts           []string `json:"mounts"`
-	ContainerWorkDir string   `json:"container_work_dir"`
-}
+// containerAdmissionSnapshot shares the pure revisioned codec with recovery
+// and startup. It supplies search interpretation, not execution authority.
+type containerAdmissionSnapshot = searchbinding.Snapshot
+
 type persistedContainerRequest struct {
 	Request
 	Container *containerAdmissionSnapshot `json:"_sqlrs_container_admission,omitempty"`
 }
 
-// admitContainerLiquibase captures immutable directory views before atomically
+// admitContainerLiquibase captures the exact immutable source closure before atomically
 // saving the admitted job and its bundle lease. Failed replies require readback.
 func (m *PrepareService) admitContainerLiquibase(ctx context.Context, job queue.JobRecord, p preparedRequest) error {
 	q, ok := m.queue.(interface {
@@ -70,23 +66,32 @@ func (m *PrepareService) admitContainerLiquibase(ctx context.Context, job queue.
 	if !ok || m.containerLiquibase == nil {
 		return fmt.Errorf("container Liquibase admission unavailable")
 	}
-	snapshot := &containerAdmissionSnapshot{NormalizedArgs: append([]string(nil), p.normalizedArgs...), ContainerWorkDir: p.liquibaseContainerWorkDir}
-	var roots []inputbundle.MountedRoot
+	snapshot := &containerAdmissionSnapshot{SearchSemanticsRevision: searchbinding.Revision, SearchBinding: p.liquibaseSearchBinding, NormalizedArgs: append([]string(nil), p.normalizedArgs...), ContainerWorkDir: p.liquibaseContainerWorkDir}
 	for _, mount := range p.liquibaseMounts {
-		logical := strings.TrimPrefix(mount.ContainerPath, "/sqlrs/mnt/")
-		if logical == mount.ContainerPath || logical == "" || strings.ContainsAny(logical, "/\\") || !mount.ReadOnly {
+		logical := strings.TrimPrefix(mount.ContainerPath, "/sqlrs/view/")
+		if logical == mount.ContainerPath || logical == "" || strings.Contains(logical, "\\") || !mount.ReadOnly {
 			return fmt.Errorf("invalid admitted mount")
 		}
-		roots = append(roots, inputbundle.MountedRoot{Path: logical, Source: mount.HostPath})
 		snapshot.Mounts = append(snapshot.Mounts, mount.ContainerPath)
 	}
+	if err := snapshot.Validate(p.request.LiquibaseArgs); err != nil {
+		return err
+	}
+	closure, err := collectLiquibaseSourceClosure(ctx, p, "")
+	if err != nil {
+		return err
+	}
+	files, directories := closure.selected()
 	ref, err := preparecost.Observe(ctx, preparecost.InputPublish, func(child context.Context) (inputbundle.BundleRef, error) {
-		return m.containerLiquibase.Sources.PublishRoots(child, roots)
+		return m.containerLiquibase.Sources.PublishView(child, files, directories)
 	})
 	if err != nil {
 		return err
 	}
-	// The persisted request is a closed primitive DTO; see issue174-closed-dto-audit-2026-11-26.md.
+	if err := closure.recheck(); err != nil {
+		return err
+	}
+	// Request and the revisioned snapshot have closed scalar fields (UC02).
 	encoded, _ := json.Marshal(persistedContainerRequest{Request: p.request, Container: snapshot})
 	job.RequestJSON = strPtr(string(encoded))
 	if err := preparecost.ObserveCall(ctx, preparecost.AdmissionCommit, func(child context.Context) error {
@@ -157,12 +162,19 @@ func (m *PrepareService) bindFreshContainerLiquibase(ctx context.Context, jobID 
 	if err != nil {
 		return p, cleanup, err
 	}
+	manifest, err := deps.Sources.ReadManifest(inputbundle.BundleRef{ManifestDigest: admitted.BundleManifestDigest})
+	if err != nil {
+		return p, cleanup, err
+	}
+	if err := verifyCapturedLiquibaseSourceClosure(ctx, p, destination, manifest); err != nil {
+		return p, cleanup, err
+	}
 	p.liquibaseProperties = properties
 	platform, err := deps.Runtime.RunnerPlatform(ctx)
 	if err != nil {
 		return p, cleanup, err
 	}
-	declaration := digestLiquibaseValues(p.request.ImageID, admitted.RequestedTag, p.normalizedArgs)
+	declaration := digestLiquibaseValues(p.request.ImageID, admitted.RequestedTag, canonicalLiquibaseDeclarationArgs(p.normalizedArgs))
 	record, alreadyBound, err := q.GetLiquibaseExecutionForJob(ctx, jobID)
 	if err != nil {
 		return p, cleanup, err
@@ -229,7 +241,7 @@ func (m *PrepareService) bindFreshContainerLiquibase(ctx context.Context, jobID 
 		}
 	}
 	for i := range p.liquibaseMounts {
-		logical := strings.TrimPrefix(p.liquibaseMounts[i].ContainerPath, "/sqlrs/mnt/")
+		logical := strings.TrimPrefix(p.liquibaseMounts[i].ContainerPath, "/sqlrs/view/")
 		p.liquibaseMounts[i].HostPath = filepath.Join(destination, logical)
 	}
 	if record.DriverMode == "mounted" {
@@ -253,41 +265,4 @@ func digestLiquibaseValues(values ...any) string {
 	bytes, _ := json.Marshal(values)
 	sum := sha256.Sum256(bytes)
 	return "sha256:" + hex.EncodeToString(sum[:])
-}
-
-// Settings are read from the admitted view only. Connection/classpath overrides
-// are rejected by the same protected-properties parser used at execution.
-func readAdmittedLiquibaseSettings(root string, p preparedRequest) (map[string]string, string, error) {
-	file := p.liquibaseContainerWorkDir + "/liquibase.properties"
-	explicit := false
-	for i, arg := range p.normalizedArgs {
-		if arg == "--defaults-file" && i+1 < len(p.normalizedArgs) {
-			file = p.normalizedArgs[i+1]
-			explicit = true
-		}
-		if strings.HasPrefix(arg, "--defaults-file=") {
-			file = strings.TrimPrefix(arg, "--defaults-file=")
-			explicit = true
-		}
-	}
-	if !strings.HasPrefix(file, "/sqlrs/mnt/") {
-		return nil, "", fmt.Errorf("defaults are outside admitted inputs")
-	}
-	rel := strings.TrimPrefix(file, "/sqlrs/mnt/")
-	if strings.Contains(rel, "..") || strings.Contains(rel, "\\") {
-		return nil, "", fmt.Errorf("invalid admitted defaults path")
-	}
-	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
-	if os.IsNotExist(err) && !explicit {
-		properties := map[string]string{}
-		return properties, digestLiquibaseValues(properties), nil
-	}
-	if err != nil {
-		return nil, "", err
-	}
-	properties, err := effectiveconfig.ParseProperties(strings.NewReader(string(data)))
-	if err != nil {
-		return nil, "", err
-	}
-	return properties, digestLiquibaseValues(properties), nil
 }

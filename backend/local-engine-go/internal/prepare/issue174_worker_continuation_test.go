@@ -1,3 +1,4 @@
+// Audited reuse: approved issue173-completion-program-2026-12-07.md F04/F05.
 package prepare
 
 import (

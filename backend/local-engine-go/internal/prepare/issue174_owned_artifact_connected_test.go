@@ -14,7 +14,7 @@ import (
 // OA06/OA07: real local operations through the service's immutable capability.
 // Connected metadata fixtures preserve their real SQLite/StateFS ownership;
 // they do not substitute for native Docker qualification.
-// See issue174-owned-artifact-io-proposal-2026-11-25.md.
+// See issue173-coverage-boundary-amendment-2026-12-08.md.
 type oaConnectedOps struct {
 	fileops.Native
 	fail           string

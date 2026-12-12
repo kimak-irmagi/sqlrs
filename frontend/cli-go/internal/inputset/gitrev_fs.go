@@ -56,7 +56,8 @@ func normalizeGitRel(rel string) string {
 	return rel
 }
 
-// BlobOID returns the Git blob object id (40 hex chars) for a file at this ref.
+// BlobOID returns the Git blob object ID (40 or 64 hex digits, according to
+// the repository object format) for a file at this ref.
 // It implements BlobOIDer and avoids hashing file bytes in-process.
 func (g *GitRevFileSystem) BlobOID(abs string) (string, error) {
 	rel, err := g.absToRel(abs)
@@ -227,7 +228,7 @@ type gitFileInfo struct {
 
 func (i *gitFileInfo) Name() string       { return i.name }
 func (i *gitFileInfo) Size() int64        { return i.size }
-func (i *gitFileInfo) Mode() fs.FileMode   { return i.fileMode() }
+func (i *gitFileInfo) Mode() fs.FileMode  { return i.fileMode() }
 func (i *gitFileInfo) ModTime() time.Time { return time.Time{} }
 func (i *gitFileInfo) IsDir() bool        { return i.isDir }
 func (i *gitFileInfo) Sys() any           { return nil }

@@ -16,7 +16,7 @@ import (
 	"github.com/sqlrs/engine-local/internal/prepare/queue"
 )
 
-// OA01–OA05 in issue174-owned-artifact-io-proposal-2026-11-25.md.
+// OA01–OA05 in issue173-coverage-boundary-amendment-2026-12-08.md.
 // All filesystem successes are native; one reached boundary may refuse.
 var errOA = errors.New("owned artifact IO refused")
 

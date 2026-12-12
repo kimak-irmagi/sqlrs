@@ -1,3 +1,4 @@
+// Audited F05/F07 reuse: existing native OS/provider capabilities only.
 package prepare
 
 import (

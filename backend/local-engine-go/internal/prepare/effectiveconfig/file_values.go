@@ -29,3 +29,15 @@ func SelectedSearchPath(properties map[string]string) string {
 	}
 	return properties["searchPath"]
 }
+
+// SelectedChangelogFile applies the approved first-nonempty main-file aliases
+// after source decoding. Explicit CLI operands take precedence at the caller.
+// See liquibase-search-path-component-amendment.md §2 and SP02/SP03.
+func SelectedChangelogFile(properties map[string]string) string {
+	for _, key := range []string{"liquibase.command.changelogFile", "liquibase.command.changeLogFile", "liquibase.changelogFile", "liquibase.changeLogFile", "changelogFile", "changeLogFile"} {
+		if value := properties[key]; value != "" {
+			return value
+		}
+	}
+	return ""
+}

@@ -1,3 +1,4 @@
+// Audited normal-history reuse: issue173-completion-program-2026-12-07.md F01/F02/F03.
 package queue_test
 
 import (

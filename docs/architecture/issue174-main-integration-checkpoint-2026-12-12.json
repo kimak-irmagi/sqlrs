@@ -1,0 +1,167 @@
+{
+  "createdAt": "2026-12-12T11:00:47.142765+00:00",
+  "classification": "intermediate independent package checks; not full module acceptance or merge approval",
+  "original174Commit": "db6c233f880598094d3205270288bf8ffd9ab6b8",
+  "integratedMain": "1cee541ac253948fb680d5dbe3f28e1ef1a5f029",
+  "records": [
+    {
+      "package": "internal/sqliteconn",
+      "platform": "windows",
+      "label": "issue174-sqliteconn-integrated-windows-20261212-v1",
+      "receipt": {
+        "exit": 0,
+        "testEvents": {
+          "pass": 205
+        },
+        "sourcesUnchanged": true,
+        "failed": []
+      },
+      "covered": 505,
+      "total": 519,
+      "percent": 97.30250481695569,
+      "command": [
+        "go",
+        "test",
+        "./internal/sqliteconn",
+        "-count=1",
+        "-timeout=5m",
+        "-json",
+        "-covermode=count",
+        "-coverprofile=C:\\Users\\Zlygo\\source\\repos\\taidon-issue174\\coverage\\issue174-sqliteconn-integrated-windows-20261212-v1.out"
+      ],
+      "goVersion": "go version go1.25.5 windows/amd64",
+      "sourceCount": 22,
+      "artifacts": {
+        ".inputs.json": "dc33eefb502ce7ca27356811541ec3f5da7e64e5c5485cc53faab815010f7adc",
+        ".summary.json": "fcf42d14d179061d44179bccf40aea298f3de3f03829c068dc7f7f924df194cc",
+        ".jsonl": "bc2216a3c6a1728c5ec79ee363ea5d0bc3ed0473bbf3d68a068fec39439a6be2",
+        ".stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".out": "0d76004e30131e5c599c8d7534a266209654ee739c76e6c9c00d382f12f29900"
+      }
+    },
+    {
+      "package": "internal/store/sqlite",
+      "platform": "windows",
+      "label": "issue174-store-integrated-windows-20261212-v1",
+      "receipt": {
+        "exit": 0,
+        "testEvents": {
+          "pass": 263
+        },
+        "sourcesUnchanged": true,
+        "failed": []
+      },
+      "covered": 915,
+      "total": 955,
+      "percent": 95.81151832460733,
+      "command": [
+        "go",
+        "test",
+        "./internal/store/sqlite",
+        "-count=1",
+        "-timeout=15m",
+        "-json",
+        "-covermode=count",
+        "-coverprofile=C:\\Users\\Zlygo\\source\\repos\\taidon-issue174\\coverage\\issue174-store-integrated-windows-20261212-v1.out"
+      ],
+      "goVersion": "go version go1.25.5 windows/amd64",
+      "sourceCount": 1368,
+      "artifacts": {
+        ".inputs.json": "93bda9afd3c1d4265387e14580c1940fc4fa95380497030a5a13ae6c3d1ea6d6",
+        ".summary.json": "64647ce243ca9e3887fa97173d56a60df5be054d605819a1e52764b190a305f2",
+        ".jsonl": "3890d1fe3cd7795a6bd49c3569ace7372403329cf24e12d90a74961e7d1f1edb",
+        ".stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".out": "e3412945898a6343f3f25f65754ab28dcc2a3c8d6d26e4ac8bb76000a70280f9"
+      }
+    }
+  ],
+  "pending": [
+    "full integrated engine checks on Windows/Linux",
+    "applicability audit of unchanged CLI qualifications",
+    "current required native/race controls",
+    "RF01/RF02 prerequisites and explicit acceptance decision"
+  ],
+  "raceControls": [
+    {
+      "package": "internal/sqliteconn",
+      "platform": "linux",
+      "classification": "complete package race control only, not queue/full-engine race acceptance",
+      "label": "issue174-sqliteconn-linux-race-v1-20261212",
+      "receipt": {
+        "classification": "complete sqliteconn race check on frozen non-root Linux inputs; not full module coverage",
+        "uid": 1000,
+        "exit": 0,
+        "testEventCounts": {
+          "pass": 205
+        },
+        "failedTests": [],
+        "buildOutput": [],
+        "sourceHashesUnchanged": true,
+        "sourceCount": 931,
+        "finishedAt": "2026-12-12T11:00:52.348998+00:00"
+      },
+      "command": {
+        "args": [
+          "/home/sinclair/.local/share/taidon-test-tools/issue173-go1.25.5/go/bin/go",
+          "test",
+          "./internal/sqliteconn",
+          "-p=1",
+          "-count=1",
+          "-timeout=10m",
+          "-race",
+          "-json",
+          "-coverprofile=/tmp/taidon-issue174-sqliteconn-20261212-7wjkld4f/.issue174-evidence/all.out"
+        ],
+        "cwd": "/tmp/taidon-issue174-sqliteconn-20261212-7wjkld4f/backend/local-engine-go",
+        "sourceCount": 931,
+        "toolchain": "go version go1.25.5 linux/amd64",
+        "toolchainSHA256": "d29b19f04e57fa2f35d4725a8743b663289ac29832128a235c4a3f76f885b150",
+        "environment": {
+          "CGO_ENABLED": "1",
+          "GOARCH": "amd64",
+          "GOCACHE": "/home/sinclair/.cache/go-build",
+          "GOFLAGS": "",
+          "GOMODCACHE": "/home/sinclair/go/pkg/mod",
+          "GOOS": "linux",
+          "GOTOOLCHAIN": "auto",
+          "GOWORK": "/tmp/taidon-issue174-sqliteconn-20261212-7wjkld4f/go.work"
+        },
+        "uid": 1000,
+        "startedAt": "2026-12-12T10:57:30.592012+00:00"
+      },
+      "hostVerification": {
+        "hostInventoryAndHashesUnchanged": true,
+        "wslRunnerExit": 0
+      },
+      "artifacts": {
+        ".snapshot.json": "a55a069f74a0b0142f068dd1444da2ca1968e3ef1efbcb6f8a0892c310b7ed6e",
+        ".summary.json": "3003070e28445768dceaa32301c4a80c6ef66088386044b842c2adc1625c0dfb",
+        ".jsonl": "9f448fb653c4abb6c4c6792c728f62ebb74d0e3380d29bd09d8eee45f27d3bcf",
+        ".stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".out": "4ba00b36227db7d1dee4adc446c31d51bcb0c57e69383af413cf09efdd906f99",
+        ".command.json": "19602a9103654776e4be7813a7f96885f759688854a27c382270af03b0dc4158",
+        ".host-verification.json": "8e442282c315f6f62554a83e235cbf9378cc9a8097dc2e382167c0f7045eb984"
+      }
+    }
+  ],
+  "alignment": {
+    "acceptedByUser": "\u0423\u0442\u0432\u0435\u0440\u0436\u0434\u0430\u044e RA01\u2013RA05",
+    "receipt": {
+      "exit": 0,
+      "testEvents": {
+        "pass": 619
+      },
+      "sourcesUnchanged": true,
+      "sourceCount": 1363,
+      "failed": [],
+      "finishedAt": "2026-12-12T12:35:25.033763+00:00"
+    },
+    "artifacts": {
+      ".inputs.json": "8754b326d134a56be16294409edac2143e1e2a77cb79da6fdaacccb804998656",
+      ".summary.json": "f4843191b36d6cab402b4a3f4433f7ec75b8c1ce2a6acfdf81f9b787fcc7c91b",
+      ".jsonl": "6b0f033a27daa445f5505c70e0f8baa54dbad731393c07b106f02658b6d9a296",
+      ".stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      ".out": "9dffe32cd5e9999cafc6c111e67f9c7b02490fed468b91402227ca8293c9af50"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+// Audited reuse: issue173-completion-program-2026-12-07.md F05 shared orchestration.
 package prepare
 
 import (
@@ -6,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"reflect"
-	"syscall"
 	"testing"
 
 	"github.com/sqlrs/engine-local/internal/dbms"
@@ -18,10 +18,6 @@ import (
 // O03/W02/W03 from issue174-coverage-program-2026-11-18.md: capacity failures
 // and publication refusal retain their classification and cannot publish an
 // instance. Each adapter forwards the real successful SQLite/filesystem call.
-type issue174ExecutionNoSpace struct{}
-
-func (issue174ExecutionNoSpace) Error() string        { return "private storage operation refused" }
-func (issue174ExecutionNoSpace) Is(target error) bool { return target == syscall.ENOSPC }
 
 type issue174ExecutionPublicationStore struct {
 	store.Store

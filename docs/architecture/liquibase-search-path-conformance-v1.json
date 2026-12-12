@@ -1,0 +1,162 @@
+{
+  "revision": 1,
+  "reference_versions": [
+    "5.0.3",
+    "5.0.4"
+  ],
+  "cases": [
+    {
+      "name": "omitted",
+      "present": false,
+      "value": "",
+      "mode": "inherit",
+      "roots": []
+    },
+    {
+      "name": "empty",
+      "present": true,
+      "value": "",
+      "mode": "inherit",
+      "roots": []
+    },
+    {
+      "name": "spaces",
+      "present": true,
+      "value": "   ",
+      "mode": "explicit_roots",
+      "roots": [
+        "."
+      ]
+    },
+    {
+      "name": "dot",
+      "present": true,
+      "value": ".",
+      "mode": "explicit_roots",
+      "roots": [
+        "."
+      ]
+    },
+    {
+      "name": "db",
+      "present": true,
+      "value": "db",
+      "mode": "explicit_roots",
+      "roots": [
+        "db"
+      ]
+    },
+    {
+      "name": "middle",
+      "present": true,
+      "value": "db,,shared",
+      "mode": "explicit_roots",
+      "roots": [
+        "db",
+        ".",
+        "shared"
+      ]
+    },
+    {
+      "name": "middle_spaces",
+      "present": true,
+      "value": "db, ,shared",
+      "mode": "explicit_roots",
+      "roots": [
+        "db",
+        ".",
+        "shared"
+      ]
+    },
+    {
+      "name": "leading",
+      "present": true,
+      "value": ",db",
+      "mode": "explicit_roots",
+      "roots": [
+        ".",
+        "db"
+      ]
+    },
+    {
+      "name": "trailing",
+      "present": true,
+      "value": "db,",
+      "mode": "explicit_roots",
+      "roots": [
+        "db"
+      ]
+    },
+    {
+      "name": "multiple_trailing",
+      "present": true,
+      "value": "db,,,",
+      "mode": "explicit_roots",
+      "roots": [
+        "db"
+      ]
+    },
+    {
+      "name": "trailing_spaces",
+      "present": true,
+      "value": "db, ",
+      "mode": "explicit_roots",
+      "roots": [
+        "db",
+        "."
+      ]
+    },
+    {
+      "name": "comma",
+      "present": true,
+      "value": ",",
+      "mode": "explicit_none",
+      "roots": []
+    },
+    {
+      "name": "multiple_commas",
+      "present": true,
+      "value": ",,",
+      "mode": "explicit_none",
+      "roots": []
+    },
+    {
+      "name": "comma_space",
+      "present": true,
+      "value": ", ",
+      "mode": "explicit_roots",
+      "roots": [
+        ".",
+        "."
+      ]
+    },
+    {
+      "name": "repeated",
+      "present": true,
+      "value": "db,db",
+      "mode": "explicit_roots",
+      "roots": [
+        "db",
+        "db"
+      ]
+    },
+    {
+      "name": "non_ascii_space",
+      "present": true,
+      "value": " db ",
+      "mode": "explicit_roots",
+      "roots": [
+        " db "
+      ]
+    },
+    {
+      "name": "ascii_controls",
+      "present": true,
+      "value": "\tdb\f",
+      "mode": "explicit_roots",
+      "roots": [
+        "db"
+      ]
+    }
+  ]
+}

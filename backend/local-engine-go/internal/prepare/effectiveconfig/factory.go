@@ -4,7 +4,7 @@ import "github.com/sqlrs/engine-local/internal/prepare/fileops"
 
 // Factory binds the trusted local artifact owner to the existing S01 provider
 // capability. The value and every returned ProtectedConfig retain that choice.
-// See issue174-owned-artifact-io-proposal-2026-11-25.md, OA06.
+// See issue173-coverage-boundary-amendment-2026-12-08.md, OA06.
 type Factory struct{ ops fileops.Ops }
 
 // NewFactory selects a capability once; nil selects native filesystem operations.

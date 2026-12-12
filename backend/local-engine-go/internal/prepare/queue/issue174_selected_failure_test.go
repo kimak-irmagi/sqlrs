@@ -1,3 +1,5 @@
+// Audited reuse for approved issue173-completion-program-2026-12-07.md F01.
+// Historical identifiers preserve original assertions and provenance.
 package queue_test
 
 import (

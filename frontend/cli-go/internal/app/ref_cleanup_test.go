@@ -195,6 +195,9 @@ func TestBindPrepareLiquibaseInputsBlobStagesAdditionalLocalAssets(t *testing.T)
 	if changelogPath == "" {
 		t.Fatalf("expected staged changelog path, got %+v", bound.LiquibaseArgs)
 	}
+	if !filepath.IsAbs(changelogPath) {
+		changelogPath = filepath.Join(bound.WorkDir, changelogPath)
+	}
 	assetPath := filepath.Join(filepath.Dir(changelogPath), "seed.csv")
 	data, err := os.ReadFile(assetPath)
 	if err != nil {

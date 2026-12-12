@@ -74,6 +74,49 @@ gantt
 
 ---
 
+## #173 search-path delivery (updated 2026-12-12)
+
+Search-path selection, exact dependency capture, resource names, persisted
+bindings and semantic cache identities are implemented. The approved coverage
+programme and supplement passed separate Windows/Linux engine runs: 95.4883%
+and 95.5582%, every one of 31 packages at least 95%. Fresh complete CLI
+receipts after the boundary review meet 95% in every package on both OSes. No new skips were introduced.
+Normal/reference native checks and all twelve full public-project variants passed.
+
+Final review corrected missing-candidate checks across physical path aliases.
+Workspace and selected-root boundaries do not depend on project-controlled
+synthetic child names.
+
+On December 12 the user approved closing #173 after PR review, required CI and
+merge. K2–K4/D04–D06 remain mandatory unpassed recovery cases in #170 with #171
+lifecycle authority; they no longer block this search-path delivery. A live
+external source_manifest gateway is outside the public delivery scope. No new
+comparative performance budget or successful recovery is claimed. Implementation
+and local qualification are complete. [PR #176](https://github.com/kimak-irmagi/sqlrs/pull/176) merged into main
+as `1cee541`; [CI passed all 18 jobs](https://github.com/kimak-irmagi/sqlrs/actions/runs/48944318641),
+including the aggregate coverage gates: engine 95.1%, CLI 96.0%. #173 closed
+on December 12, 2026.
+See the [acceptance index](architecture/issue173-acceptance-checkpoint-2026-12-09.md)
+and [approved boundary](architecture/issue173-closure-boundary-2026-12-12.md).
+
+## #174 continuation after #173 (2026-12-12)
+
+The original tree is preserved as commit `db6c233`; integration uses main after
+PR #176. Most of the earlier programme already shipped in #173. The remainder
+includes the SQLite driver panic boundary, additional tests and approved dead-code
+removals. Separate complete Windows package checks passed for sqliteconn
+(205 events, 97.30%) and the SQLite store (263 events, 95.81%), without failures
+or skips. The complete Linux sqliteconn package also passed 205 events with
+`-race`, without failures, skips or detected races. These are package results,
+not full-engine acceptance.
+[RA01–RA05](architecture/issue174-main-test-alignment-2026-12-12.md)
+were approved and applied: focused checks passed 619 events without failures
+or skips. Conflicting old expectations and duplicate declarations are resolved;
+both settlement configurations remain.
+Complete integrated engine commands, unchanged CLI applicability, current native
+and race controls, and RF01/RF02 prerequisites remain open.
+[Exact checkpoint](architecture/issue174-main-integration-checkpoint-2026-12-12.json).
+
 ## #89 O5–O7 delivery acceptance (2026-11-14)
 
 The [approved overhead reduction](architecture/issue89-measured-overhead-reduction.md)

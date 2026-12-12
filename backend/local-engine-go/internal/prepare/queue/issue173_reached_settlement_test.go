@@ -12,9 +12,10 @@ import (
 	"github.com/sqlrs/engine-local/internal/sqliteconn"
 )
 
-// T01-T04: all transactions and committed effects belong to real SQLite.
-// Forwarding driver refusals/lost replies never substitute a successful native
-// operation. The protected connector observes physical retirement explicitly.
+// F02/T01-T03: all transactions and committed effects belong to real SQLite.
+// Both caller-owned and explicitly protected connectors observe exact physical
+// Close calls. RA05 retains all original cases/assertions for both configurations;
+// see issue174-main-test-alignment-2026-12-12.md.
 type issue174SettlementSource struct {
 	handoffReplyConnector
 	mode                                              string
@@ -104,6 +105,17 @@ func (tx *issue174SettlementTx) Rollback() error {
 }
 
 func TestIssue174FinalizationReachedSettlementRefusals(t *testing.T) {
+	issue174ReachedSettlementRefusals(t, false)
+}
+
+func TestIssue174ProtectedFinalizationReachedSettlementRefusals(t *testing.T) {
+	issue174ReachedSettlementRefusals(t, true)
+}
+
+// issue174ReachedSettlementRefusals shares literal outcomes and SQLite observers,
+// changing only the connector wiring so neither original configuration is lost.
+func issue174ReachedSettlementRefusals(t *testing.T, protect bool) {
+	t.Helper()
 	seed := newIssue174PlanningMatrix(t, "complete")
 	for _, mode := range []string{"control", "acquire-closed-pool", "acquire-setting", "acquire-begin", "probe-begin", "probe-rollback", "read-begin", "matched-rollback", "unreadable-rollback", "rollback-probe"} {
 		t.Run(mode, func(t *testing.T) {
@@ -112,9 +124,13 @@ func TestIssue174FinalizationReachedSettlementRefusals(t *testing.T) {
 			var file string
 			handoffCheck(t, f.db.QueryRow("SELECT file FROM pragma_database_list WHERE name='main'").Scan(&file))
 			s := &issue174SettlementSource{handoffReplyConnector: handoffReplyConnector{path: file, native: base.native}, mode: mode}
-			protected, err := sqliteconn.ProtectConnector(s)
-			handoffCheck(t, err)
-			db := sql.OpenDB(protected)
+			var connector driver.Connector = s
+			if protect {
+				var err error
+				connector, err = sqliteconn.ProtectConnector(s)
+				handoffCheck(t, err)
+			}
+			db := sql.OpenDB(connector)
 			db.SetMaxOpenConns(1)
 			t.Cleanup(func() { s.armed = false; _ = db.Close() })
 			q, err := queue.New(db)

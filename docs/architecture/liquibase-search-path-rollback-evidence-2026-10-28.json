@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-28",
+  "stage": "approved_test_preparation_before_product_changes",
+  "qualification": false,
+  "coverage_measured": false,
+  "toolchain": "go1.25.5",
+  "module": "backend/local-engine-go",
+  "windows_command": "go test ./internal/prepare -run '^TestLiquibaseSearchPathAdmissionRollbackDiagnostics$' -v -count=1 -timeout=4m",
+  "linux_command": "prepare.test '-test.run=^TestLiquibaseSearchPathAdmissionRollbackDiagnostics$' '-test.v' '-test.count=1' '-test.timeout=4m' in Ubuntu WSL",
+  "windows": {"pass": 3, "fail": 3, "skip": 0, "exit": 1, "package_seconds": 38.005},
+  "linux_wsl": {"pass": 3, "fail": 3, "skip": 0, "exit": 1, "test_seconds": 20.54},
+  "counting": "Leaf cases only, three primary cuts times successful/lost rollback response.",
+  "primary_cuts": ["after_job_write", "lease_authority_read", "after_lease_write"],
+  "rollback_variants": ["rollback_ok", "rollback_reply_lost"],
+  "boundary": "Test-only connector composes the existing semantic SQLite adapter and delegates actual Rollback before independently losing its response. No production hook or existing test helper changed.",
+  "observations": [
+    "All primary cuts and real successful rollbacks were observed on both platforms.",
+    "Original admission failure survives; rollback-response diagnostic is lost in all three compound cases.",
+    "No partial job, source selector, source lease, task or execution attempt remains after the observed physical rollback.",
+    "Actual published bundle locator is captured at the admission interface. Its manifest remains readable and its immutable bytes materialize successfully with the exact original changelog contents.",
+    "An unrelated owned sentinel is unchanged. No user files or Docker containers are created/removed by the test."
+  ],
+  "source_sha256": {
+    "internal/prepare/liquibase_search_path_rollback_requirements_test.go": "3bbdb2b820098960ac8c656d05dafbef3472181d01bb836a23eaf2373d5b3110"
+  },
+  "linux_binary_sha256": "522252fa90ff9437d62ba19540333f23e28303e21b23ea6aeccbd5eed1abd6fa",
+  "linux_build": "Process-local GOOS=linux GOARCH=amd64; go test -c ./internal/prepare using standard caches; environment restored afterward.",
+  "limitations": [
+    "Focused development evidence, not full release/source-manifest qualification or accepted coverage.",
+    "F6 subset only: rollback performed but response lost. Rollback refusal before effect, uncertain physical rollback, and independent stage-removal failure are not covered here.",
+    "Published bundle bytes remain available without a job lease after proved rollback; this test does not invent a committed job owner or a new public locator/error representation.",
+    "No worker restart, Docker executor or database migration command is observed. SQLite, source publication and verification are real.",
+    "No production or existing test changes in this step. Owned temporary Linux test binary removed after completion; rebuildable.",
+    "Remaining approved H/C, functional, regression, performance and coverage gates for #89 remain open."
+  ]
+}

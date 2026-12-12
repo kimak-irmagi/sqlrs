@@ -1,5 +1,5 @@
 // Package fileops provides the provider-owned filesystem capability approved in
-// docs/architecture/issue174-s01-residual-plan-2026-11-18.md. It owns no paths,
+// docs/architecture/issue173-completion-program-2026-12-07.md. It owns no paths,
 // credentials or persistent authority; providers retain validation and ownership.
 package fileops
 

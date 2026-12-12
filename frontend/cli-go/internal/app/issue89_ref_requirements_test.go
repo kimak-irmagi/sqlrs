@@ -1,3 +1,4 @@
+// Audited reuse: issue173-completion-program-2026-12-07.md F12.
 package app
 
 import (
@@ -15,22 +16,6 @@ import (
 
 // issue89StageTemp isolates the actual staging namespace, making leaked stages
 // observable without inspecting or deleting another test's temporary files.
-func issue89StageTemp(t *testing.T) string {
-	t.Helper()
-	root := t.TempDir()
-	for _, key := range []string{"TMPDIR", "TMP", "TEMP"} {
-		t.Setenv(key, root)
-	}
-	return root
-}
-
-func issue89AssertEmptyStageNamespace(t *testing.T, root string) {
-	t.Helper()
-	entries, err := os.ReadDir(root)
-	if err != nil || len(entries) != 0 {
-		t.Fatalf("owned staging namespace leaked: %v %v", entries, err)
-	}
-}
 
 // CR01/02/04: rejected binding returns no partial arguments and removes only
 // its owned stage. The original input and cleanup problems remain observable.
@@ -161,6 +146,13 @@ func TestIssue89RefBlobCleanupOwnsOnlyItsStage(t *testing.T) {
 				bound = binding.LiquibaseArgs
 			}
 			staged := bound[len(bound)-1]
+			if tool == "liquibase" {
+				resource, found := searchConsumerOperand(bound, "--changelog-file")
+				if !found || resource != "master.xml" || !filepath.IsAbs(binding.WorkDir) {
+					t.Fatal("relative resource name or staged workdir lost", bound, binding.WorkDir)
+				}
+				staged = filepath.Join(binding.WorkDir, resource)
+			}
 			rel, err := filepath.Rel(stage, staged)
 			if err != nil || filepath.IsAbs(rel) || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 				t.Fatal("bound input is not in its owned stage", err)
@@ -299,7 +291,7 @@ func TestIssue89LiquibaseRebaseResourceKinds(t *testing.T) {
 	}
 	for _, flag := range []string{"--searchPath", "--search-path"} {
 		value := local + ", ,classpath:db,https://example.invalid/db,relative"
-		wantValue := mapped + ",,classpath:db,https://example.invalid/db,relative"
+		wantValue := mapped + ", ,classpath:db,https://example.invalid/db,relative"
 		if got := rewriteLiquibaseArgsToRoot([]string{flag, value, "update"}, root, stage); !reflect.DeepEqual(got, []string{flag, wantValue, "update"}) {
 			t.Fatal("split search path lost resource kinds/order", got)
 		}

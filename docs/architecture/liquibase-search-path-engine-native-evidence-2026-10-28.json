@@ -1,0 +1,54 @@
+{
+  "date":"2026-10-28",
+  "stage":"approved_test_preparation_before_product_changes",
+  "qualification":false,
+  "coverage_measured":false,
+  "toolchain":"go1.25.5",
+  "module":"backend/local-engine-go",
+  "native_reference_final":{
+    "selector":"^TestLiquibaseSearchPathEngineNative$/native_reference$",
+    "windows":{"pass":1,"fail":0,"skip":0,"exit":0,"package_seconds":16.458},
+    "linux_wsl":{"pass":1,"fail":0,"skip":0,"exit":0,"test_seconds":5.93},
+    "scope":"Actual separate PostgreSQL and pinned Liquibase update. Assert fixed ordered filename/id/author identities, real checksum format and exact schema/data; product compares real checksum values with this reference, not fabricated checksums."
+  },
+  "engine_development_runs":{
+    "windows":{"selector":"^TestLiquibaseSearchPathEngineNative$","pass":1,"fail":3,"skip":0,"package_seconds":254.215,"scope":"Before capture-observer instrumentation and stricter independent-reference identity assertions. Go output FAIL; environment-restoration PowerShell wrapper returned 0. Not qualified as a final-source full run."},
+    "linux_diagnostic":{"selector":"^TestLiquibaseSearchPathEngineNative$","pass":1,"fail":3,"skip":0,"exit":1,"test_seconds":43.01,"binary_sha256":"3cb86d6c199f7219c1482ad75817caf23ae70f5a9cd03b0e0af7286876918689","scope":"Before an import-alias-only cleanup and stricter independent-reference identity assertions. Engine UID 1000; real verifier error matches os.ErrPermission."}
+  },
+  "recovery_preparation":{
+    "selector":"^TestLiquibaseSearchPathRecoveryNative$",
+    "windows":{"pass":1,"fail":3,"skip":0,"exit":1,"package_seconds":27.434},
+    "linux_wsl":{"pass":1,"fail":3,"skip":0,"exit":1,"test_seconds":13.59},
+    "binary_sha256":"63aeba59caf667b9ff78dc7e8d7fd21dde7a345e47b1829a1768c0898aaaecc9",
+    "scope":"Native reference passes; D04/K2, D05/K3 and D06/K4 stop BEFORE their named cuts at current relative-changelog admission. Cuts are prepared in code, NOT exercised or qualified. These runs predate stricter reference identity assertions; final reference is checked separately."
+  },
+  "commands":{
+    "windows":"go test -tags liquibase_search_path_native ./internal/prepare -run '<selector>' -v -count=1 -timeout=25m (5m for reference-only)",
+    "linux":"cross-compiled tagged prepare.test '-test.run=<selector>' '-test.v' '-test.count=1' '-test.timeout=25m' (5m for reference-only), Ubuntu WSL, cwd backend/local-engine-go/internal/prepare",
+    "environment":"Full engine fixtures require no inherited PG-prefixed variables. Initial precondition failures are excluded. Launch commands remove PG variables only in their own process and restore afterward; no values printed. Final launchers preserve the native exit code."
+  },
+  "observations":[
+    "Windows D01 fails relative resource admission. D02 actually applies three nested changes using the same Liquibase/DB containers, and warm cache adds no SQL, but actual journal filename path1/master.xml differs from native master.xml.",
+    "Windows D03 actually applies the owned fixture's outside.xml despite roots db/shared; no user data outside test-owned databases is touched.",
+    "Linux D02 stops at capture verification: planner exits 0, files exist mode 0600, verifier reports permission denial. No application/journal parity is credited. D03 likewise does not establish the required input refusal.",
+    "A common-runtime bounded private-capture read amendment is proposed separately; no permission loosening, root-engine requirement, SQL replay or owner release was implemented."
+  ],
+  "pins":{
+    "postgres_reference_image":"sha256:1268669160cb477cc6136f5daf10e30285a08ddf142ecadc689269db0763f1b2",
+    "liquibase":"liquibase/liquibase@sha256:89efc0141afc7c7afe8df1b8fecf30a755da2e29a55e259c3dadd24adc9aea11",
+    "jdbc":"sha256:6e0e4cc2d8cae902084f8a2b18728b073a6fd9d1f87c9d8bff8f298c18185b93"
+  },
+  "current_source_sha256":{
+    "internal/prepare/liquibase_search_path_engine_native_test.go":"39afb33a6fd9021e88a9e221c0fe87b0ad0582bdbb3cb840f730459dba3fdaf5",
+    "internal/prepare/liquibase_search_path_reference_database_test.go":"c5f4fb77e23c00cff588b0a534340dd50847e876cac1f80a2befc15a3ce07040",
+    "internal/prepare/liquibase_search_path_recovery_native_test.go":"5512c006f5db1abbaedb6981cd8f4a36fd5763c2b9c3ce1829759af50823bd72"
+  },
+  "final_reference_binary_sha256":"1016fe5d0e249b765a9b50748230cee96632a48ef2c2e5d200781802fe93a55d",
+  "cleanup":"Exact labelled reference containers/anonymous volumes and engine fixture-owned containers cleaned. Subsequent inventory found no reference/comparison labels and no sqlrs containers mounted from these native test roots. Owned cross-compiled binaries removed after completion; rebuildable.",
+  "limitations":[
+    "Focused development/diagnostic evidence, not a final-source full package run, complete immutable release manifest or accepted coverage.",
+    "Native DB reference is ready; D01 mount/UID/private-parent observations, qualified D04-D06 cuts and D07/D08 public native comparisons remain open.",
+    "Capture access proposal requires component/interface approval and a separately approved test matrix before implementation.",
+    "No production or existing test changes in this step; #89 is not closed."
+  ]
+}

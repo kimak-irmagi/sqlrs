@@ -186,8 +186,8 @@ func TestNormalizeLiquibaseArgsAdditionalBranchesCoverage(t *testing.T) {
 	if _, err := normalizeLiquibaseArgs([]string{"--searchPath=../outside"}, root, cwd, nil); err == nil {
 		t.Fatalf("expected searchPath path validation error")
 	}
-	if _, err := normalizeLiquibaseArgs([]string{"--search-path= "}, root, cwd, nil); err == nil {
-		t.Fatalf("expected empty search-path value error")
+	if got, err := normalizeLiquibaseArgs([]string{"--search-path= "}, root, cwd, nil); err != nil || len(got) != 1 || got[0] != "--searchPath="+cwd {
+		t.Fatalf("space-only search must bind cwd: args=%q err=%v", got, err)
 	}
 	args, err := normalizeLiquibaseArgs([]string{"--search-path=dir1"}, root, cwd, nil)
 	if err != nil {

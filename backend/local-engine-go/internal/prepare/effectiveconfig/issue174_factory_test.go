@@ -10,7 +10,7 @@ import (
 
 // OA06: the trusted owner's factory forwards the existing S01 capability;
 // returned configurations retain it through Close. No new file/secret grammar.
-// See issue174-owned-artifact-io-proposal-2026-11-25.md.
+// See issue173-coverage-boundary-amendment-2026-12-08.md.
 func TestOA06FactoryCapabilityLifetime(t *testing.T) {
 	a, b := &s01ConfigOps{}, &s01ConfigOps{}
 	fa, fb := NewFactory(a), NewFactory(b)

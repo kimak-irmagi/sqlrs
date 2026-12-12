@@ -2474,7 +2474,7 @@ components:
             Absolute logical effective command working directory within
             `root_path`, in the same OS path flavor. Plain `psql` includes are
             resolved from this directory.
-      description: Client path context used to bind absolute arguments to the virtual workspace.
+      description: Client path context used to bind client coordinates and relative resources to the virtual workspace.
     SourceDirectoryEntry:
       type: object
       additionalProperties: false
@@ -2648,10 +2648,16 @@ components:
         liquibase_args:
           type: array
           description: |
-            Arguments passed to Liquibase. Argument ordering is preserved and
-            path-bearing arguments must already reflect the absolute bound
-            client execution context. With `source_manifest`, they are logical
-            client coordinates and are not opened on the server filesystem.
+            Arguments passed to Liquibase. Preserve ordering, significant spaces
+            and existing empty operands. A relative changelog is a resource name
+            and remains relative; an absolute changelog coordinate must be inside
+            an eligible search root. Search roots and defaults-file coordinates
+            use the bound client context; `work_dir` binds logical cwd and must
+            not be replaced by the first search root. An exactly empty search
+            override inherits captured defaults; a comma-only value selects no
+            roots and never adds cwd. Repeated search-path aliases are refused.
+            With `source_manifest`, coordinates refer to the logical client
+            namespace and are not opened on the server filesystem.
           items:
             type: string
         liquibase_version:
@@ -2769,11 +2775,16 @@ components:
         liquibase_args:
           type: array
           description: |
-            Arguments passed to Liquibase. Argument ordering is preserved and
-            path-bearing arguments must already be normalized for the absolute
-            bound client execution context. With `source_manifest`, they are
-            logical client coordinates and are not opened on the server
-            filesystem.
+            Arguments passed to Liquibase. Preserve ordering, significant spaces
+            and existing empty operands. A relative changelog is a resource name
+            and remains relative; an absolute changelog coordinate must be inside
+            an eligible search root. Search roots and defaults-file coordinates
+            use the bound client context; `work_dir` binds logical cwd and must
+            not be replaced by the first search root. An exactly empty search
+            override inherits captured defaults; a comma-only value selects no
+            roots and never adds cwd. Repeated search-path aliases are refused.
+            With `source_manifest`, coordinates refer to the logical client
+            namespace and are not opened on the server filesystem.
           items:
             type: string
         liquibase_version:

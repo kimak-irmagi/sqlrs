@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -88,8 +89,10 @@ func TestNormalizeArgsKeepsSearchPathAliasAndRejectsEmptyEquals(t *testing.T) {
 	}{
 		{name: "empty changelog", args: []string{"--changelog-file="}, code: "empty_path"},
 		{name: "empty defaults", args: []string{"--defaults-file="}, code: "empty_path"},
-		{name: "empty searchPath", args: []string{"--searchPath="}, code: "empty_search_path"},
 		{name: "missing flag value", args: []string{"--search-path"}, code: "missing_path_arg"},
+	}
+	if got, err := NormalizeArgs([]string{"--searchPath="}, resolver, true); err != nil || len(got) != 1 || got[0] != "--searchPath=" {
+		t.Fatalf("empty search override must retain inheritance: %q, %v", got, err)
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -101,17 +104,21 @@ func TestNormalizeArgsKeepsSearchPathAliasAndRejectsEmptyEquals(t *testing.T) {
 		})
 	}
 
-	args, err = NormalizeArgs([]string{
-		"--changelog-file=master.xml",
-		"--defaults-file=defaults.properties",
-		"--searchPath=dir",
-		"--search-path=dir",
-	}, resolver, true)
-	if err != nil {
-		t.Fatalf("NormalizeArgs equals forms: %v", err)
+	for _, spelling := range []string{"--searchPath=dir", "--search-path=dir"} {
+		args, err = NormalizeArgs([]string{
+			"--changelog-file=master.xml",
+			"--defaults-file=defaults.properties",
+			spelling,
+		}, resolver, true)
+		if err != nil {
+			t.Fatalf("NormalizeArgs equals forms: %v", err)
+		}
+		if got := strings.Join(args, "|"); !strings.Contains(got, "--changelog-file=master.xml") || !strings.Contains(got, "--defaults-file="+filepath.Join(root, "defaults.properties")) || !strings.Contains(got, "--searchPath="+filepath.Join(root, "dir")) {
+			t.Fatalf("unexpected equals-form args: %+v", args)
+		}
 	}
-	if got := strings.Join(args, "|"); !strings.Contains(got, "--changelog-file="+filepath.Join(root, "master.xml")) || !strings.Contains(got, "--defaults-file="+filepath.Join(root, "defaults.properties")) || !strings.Contains(got, "--searchPath="+filepath.Join(root, "dir")) {
-		t.Fatalf("unexpected equals-form args: %+v", args)
+	if got, err := NormalizeArgs([]string{"--searchPath=dir", "--search-path=dir"}, resolver, true); err == nil || len(got) != 0 {
+		t.Fatalf("duplicate aliases must refuse without partial args: %q, %v", got, err)
 	}
 
 	badResolver := inputset.NewWorkspaceResolver(root, root, func(string) (string, error) {
@@ -222,7 +229,7 @@ func TestLiquibaseHelperBranches(t *testing.T) {
 	writeFile(t, filepath.Join(aliasDir, "shared", "child.xml"), `<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"/>`)
 
 	resolver := inputset.NewAliasResolver(root, aliasPath)
-	if issues := validateSearchPath("", resolver, inputset.OSFileSystem{}); len(issues) != 1 || issues[0].Code != "empty_search_path" {
+	if issues := validateSearchPath("", resolver, inputset.OSFileSystem{}); len(issues) != 0 {
 		t.Fatalf("unexpected empty searchPath issues: %+v", issues)
 	}
 	if issues := validateSearchPath("missing", resolver, inputset.OSFileSystem{}); len(issues) != 1 || issues[0].Code != "missing_path" {
@@ -333,8 +340,8 @@ func TestRewriteHelpersAndCollectDeclaredBranches(t *testing.T) {
 		t.Fatalf("unexpected preserved flag: %q", got)
 	}
 
-	if _, err := rewriteSearchPath("dir,,child", resolver); err == nil {
-		t.Fatalf("expected empty searchPath item error")
+	if got, err := rewriteSearchPath("dir,,child", resolver); err != nil || got != strings.Join([]string{filepath.Join(root, "dir"), root, filepath.Join(root, "child")}, ",") {
+		t.Fatalf("retained empty element must bind cwd in order: %q, %v", got, err)
 	}
 
 	declared, searchPaths, changelogPath, err := collectDeclared([]string{
@@ -354,11 +361,10 @@ func TestRewriteHelpersAndCollectDeclaredBranches(t *testing.T) {
 	if _, _, _, err := collectDeclared([]string{"--defaults-file= "}, resolver); err == nil {
 		t.Fatalf("expected defaults-file equals error")
 	}
-	if _, _, _, err := collectDeclared([]string{"--search-path= "}, resolver); err == nil {
-		t.Fatalf("expected search-path equals error")
-	}
-	if _, _, _, err := collectDeclared([]string{"--changelog-file", "dir/child.xml", "--searchPath= "}, resolver); err == nil {
-		t.Fatalf("expected appendSearchPaths error")
+	for _, args := range [][]string{{"--search-path= "}, {"--changelog-file", "dir/child.xml", "--searchPath= "}} {
+		if _, roots, _, err := collectDeclared(args, resolver); err != nil || !reflect.DeepEqual(roots, []string{root}) {
+			t.Fatalf("space selection must bind only cwd: %q, %v", roots, err)
+		}
 	}
 
 	tracker := &tracker{
@@ -410,22 +416,29 @@ func TestLiquibaseCollectAndValidateAdditionalBranches(t *testing.T) {
 	t.Run("validate long and equals forms", func(t *testing.T) {
 		root := t.TempDir()
 		resolver := inputset.NewAliasResolver(root, filepath.Join(root, "aliases", "demo.prep.s9s.yaml"))
-		issues := ValidateArgs([]string{
-			"--changelog-file",
-			"--searchPath",
-			"--changelog-file=missing.xml",
-			"--defaults-file=missing.properties",
-			"--searchPath=missing",
-			"--search-path=missing",
-		}, resolver, inputset.OSFileSystem{})
-		var missingPathCount int
-		for _, issue := range issues {
-			if issue.Code == "missing_path" {
-				missingPathCount++
+		for _, args := range [][]string{
+			{"--changelog-file", "missing.xml"}, {"--changelog-file=missing.xml"},
+			{"--defaults-file", "missing.properties"}, {"--defaults-file=missing.properties"},
+			{"--searchPath", "missing"}, {"--searchPath=missing"},
+			{"--search-path", "missing"}, {"--search-path=missing"},
+		} {
+			if issues := ValidateArgs(args, resolver, inputset.OSFileSystem{}); len(issues) != 1 || issues[0].Code != "missing_path" {
+				t.Fatalf("missing path %q: %+v", args, issues)
 			}
 		}
-		if missingPathCount < 5 {
-			t.Fatalf("expected missing_path issues for long and equals forms, got %+v", issues)
+		for _, flag := range []string{"--changelog-file", "--defaults-file", "--searchPath", "--search-path"} {
+			if issues := ValidateArgs([]string{flag}, resolver, inputset.OSFileSystem{}); len(issues) != 1 || issues[0].Code != "missing_path_arg" {
+				t.Fatalf("missing operand %q: %+v", flag, issues)
+			}
+		}
+		issues := ValidateArgs([]string{"--defaults-file=missing.properties", "--searchPath=missing-one,missing-two"}, resolver, inputset.OSFileSystem{})
+		if len(issues) != 3 {
+			t.Fatalf("independent missing paths were lost: %+v", issues)
+		}
+		for _, issue := range issues {
+			if issue.Code != "missing_path" {
+				t.Fatalf("unexpected aggregate issue: %+v", issue)
+			}
 		}
 	})
 
@@ -504,9 +517,12 @@ func TestLiquibaseSecondPassSearchAndTrackerBranches(t *testing.T) {
 		t.Fatal(err)
 	}
 	resolver := inputset.NewWorkspaceResolver(root, root, nil)
-	for _, value := range []string{"", "one,,two"} {
-		if _, err := resolveSearchPathParts(value, resolver); err == nil {
-			t.Fatalf("resolveSearchPathParts(%q) should fail", value)
+	for _, tc := range []struct {
+		value string
+		want  []string
+	}{{"", nil}, {"one,,two", []string{filepath.Join(root, "one"), root, filepath.Join(root, "two")}}} {
+		if got, err := resolveSearchPathParts(tc.value, resolver); err != nil || !reflect.DeepEqual(got, tc.want) {
+			t.Fatalf("resolveSearchPathParts(%q) = %q, %v; want %q", tc.value, got, err, tc.want)
 		}
 	}
 	badResolver := inputset.NewWorkspaceResolver(root, root, func(string) (string, error) {
