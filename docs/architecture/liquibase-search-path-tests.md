@@ -1123,3 +1123,12 @@ The same helper replaces the Unicode-root probe. This preserves significant
 whitespace and the original workspace/selected-root authority without new APIs.
 The full Linux Liquibase package passed 464 test events, zero skips/failures.
 P0–P2 review of this correction found no remaining issue.
+
+## F05/F14 hosted Windows fixture refinement
+
+The existing native sharing tests retain every original assertion. Their owned
+file must be readable before locking in the same private thread-token scope,
+then fail an independent open with `ERROR_SHARING_VIOLATION`. A cloned token has
+optional privileges disabled on the pinned test thread only; release restores
+the original token before thread reuse. There is no process/host policy change
+or conditional CI skip. See the [decision and restoration review](../adr/2026-12-12-windows-read-denial-fixture.md).

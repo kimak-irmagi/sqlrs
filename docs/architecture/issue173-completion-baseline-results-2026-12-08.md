@@ -1051,3 +1051,25 @@ SHA-256 `f50532c1c0e7d962999365c8e174cd694af641e42375e9abd1413732eb7b4e80`.
 Every archived file hash and ZIP CRC was verified. The older v1 archive is
 immutable historical evidence; the invalid first physical-boundary attempt is
 retained only as diagnostics. No failing command is relabeled as a pass.
+
+## Scoped Windows sharing fixture, December 12
+
+Run `48936270042` passed macOS/Linux CLI and all collector-boundary regressions,
+but the hosted Windows artifact fixture still allowed a second open with the
+same volume/file ID as its held native handle. Physical spelling was therefore
+not the cause. The exact hosted behavior remains unproven; it is not credited
+as a product read-failure pass.
+
+The [test-only decision](../adr/2026-12-12-windows-read-denial-fixture.md) isolates
+optional privileges in a private cloned token on the pinned test thread. The
+owned file must be readable in this scope before acquiring its native handle;
+the independent probe must then receive the original sharing refusal. The
+process/original token is retained and the original thread token is restored
+before thread reuse. All existing error/data/order/cleanup assertions remain.
+Local Go 1.25.0 checks passed 3 artifact and 13 engine events, no failures.
+
+Only two Windows test files changed after the complete v2 commands. CLI product
+bytes and statement positions are unchanged; Linux does not compile the changed
+Windows test file. The portable record lists this exact later source delta.
+The earlier complete percentages remain tied to their own snapshots, with no
+new profile union or fabricated rerun. Actual-head full CI is still required.

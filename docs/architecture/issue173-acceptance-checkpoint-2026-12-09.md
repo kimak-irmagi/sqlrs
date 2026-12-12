@@ -20,8 +20,9 @@ retains exact separate results, package totals and source hashes for PR review.
   no failures, 12587/13094 (96.1279975561%). All 23 packages meet 95% independently
   on each OS. Both 592-file input sets stayed unchanged during execution; skip
   inventories exactly match the preceding qualification and ROP. The Windows
-  short TEMP is independently verified outside Git. There are no later CLI source
-  deltas; published-commit CI remains required.
+  short TEMP is independently verified outside Git. The later Windows read-denial test-helper
+  refinement is recorded separately with its applicability audit; CLI product
+  bytes are unchanged. Published-commit CI remains required.
 - **E**: complete engine qualification after the approved residual tests:
   `issue173-full-engine-windows-residual-final-v1-20261211` passed 11998 events /
   57 skips, no failures, with unchanged inputs: 17355/18175 statements

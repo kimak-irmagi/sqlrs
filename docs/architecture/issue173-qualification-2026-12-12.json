@@ -602,12 +602,15 @@
       },
       "sourceCount": 592,
       "sourceManifestSHA256": "93601b53a99f0f263309ff3ab4aef2f65fb43dbf2da3232b72e5090c7e6f482c",
-      "currentSourceDifferences": [],
+      "currentSourceDifferences": [
+        "frontend/cli-go/internal/enginebin/issue173_bundle_windows_test.go"
+      ],
       "skipComparison": {
         "baseline": "issue173-cli-windows-git-format-v1-20261212",
         "added": [],
         "removed": []
-      }
+      },
+      "postQualificationApplicability": "only a Windows test-fixture helper changed; all CLI product bytes/coverage positions and original test cases/assertions are unchanged; Windows focused native controls rerun, Linux compilation excludes this file, actual-head full CI required"
     },
     {
       "kind": "cli",
@@ -766,12 +769,15 @@
       },
       "sourceCount": 592,
       "sourceManifestSHA256": "8ff4bb58857913fe30362bf3d439e4d219bc0ddd96de9a51f1e4327038d62c59",
-      "currentSourceDifferences": [],
+      "currentSourceDifferences": [
+        "frontend/cli-go/internal/enginebin/issue173_bundle_windows_test.go"
+      ],
       "skipComparison": {
         "baseline": "issue173-cli-linux-git-format-v1-20261212",
         "added": [],
         "removed": []
-      }
+      },
+      "postQualificationApplicability": "only a Windows test-fixture helper changed; all CLI product bytes/coverage positions and original test cases/assertions are unchanged; Windows focused native controls rerun, Linux compilation excludes this file, actual-head full CI required"
     }
   ],
   "native": [
@@ -2754,10 +2760,13 @@
     {
       "path": "backend/local-engine-go/internal/prepare/issue174_projection_owner_windows_test.go",
       "qualifiedSHA256": "82a7834c7513a2b547cd0caade2dbbe246341862674f454c555675f1724b1e31",
-      "currentSHA256": "da73f4140d84d8979447447d8dcaac2d2233e9cdd06ea50c2191668a4b481021",
+      "currentSHA256": "d709057194a9dcd06655489ab13ba6a930d5edaac82ededa9799d8f041354748",
       "classification": "native Windows sharing-denial fixture independently verifies os.Open refusal before the product call; all existing scenarios/assertions retained",
       "previousCIStageSHA256": "ca22c2db2aaad2c626011f9b31f53626569f9740bc1c43412b63f814f2987d09",
-      "applicability": "owned Windows fault-fixture helper/startup test setup or EOF formatting only; engine product unchanged; the selected native acceptance tests do not invoke the changed fault-fixture helper"
+      "applicability": "Windows exclusive-handle test setup only: cloned thread token with disabled optional privileges, original token restored before thread reuse; selected native acceptance tests do not invoke this helper; no engine product bytes changed",
+      "laterFixtureSHA256": [
+        "da73f4140d84d8979447447d8dcaac2d2233e9cdd06ea50c2191668a4b481021"
+      ]
     }
   ],
   "ciFixtureCorrections": {
@@ -3244,5 +3253,47 @@
     "files": 1232,
     "manifestSHA256": "30b5ea2c05375c3650592f6a25f787bf5102a9f268b268e723aaa12dbb73ed9a",
     "classification": "immutable physical-boundary addendum; complete commands remain separate; invalid v1 full attempt is diagnostic only"
+  },
+  "windowsThreadFixtureRefinement": {
+    "sourceCommitBeforeRefinement": "30a2c41c7480335be723cd7798d1bd103aadbe1a",
+    "hostedObservation": {
+      "run": 48936270042,
+      "job": 150510231974,
+      "sameVolumeAndFileIDForHeldAndOpenedHandles": true,
+      "physicalPathNormalizationDidNotEstablishRefusal": true
+    },
+    "cause": "specific hosted-runner cause remains unproven; optional privileges are excluded from the fixture condition",
+    "adr": "docs/adr/2026-12-12-windows-read-denial-fixture.md",
+    "scope": "private cloned token on the pinned test thread only; readable-before-lock and original native sharing refusal mandatory; no skips, product seams, or process/host token mutation",
+    "sourceDeltas": [
+      {
+        "path": "frontend/cli-go/internal/enginebin/issue173_bundle_windows_test.go",
+        "currentSHA256": "8b46a92d8deccafd3db3016e9d53034b0291a809b308c81247608410322e1130",
+        "onlyWindowsTestSetup": true
+      },
+      {
+        "path": "backend/local-engine-go/internal/prepare/issue174_projection_owner_windows_test.go",
+        "currentSHA256": "d709057194a9dcd06655489ab13ba6a930d5edaac82ededa9799d8f041354748",
+        "onlyWindowsTestSetup": true
+      }
+    ],
+    "checks": [
+      {
+        "campaign": "issue173-sharing-thread-scope-cli-windows-20261212-v2",
+        "rawEventsSHA256": "8a9b203a0601b4e715b365cf7c4e61c8c5569d7b4207b700bbae903abf218867",
+        "pass": 3,
+        "fail": 0,
+        "goVersion": "go1.25.0"
+      },
+      {
+        "campaign": "issue173-sharing-thread-scope-engine-windows-20261212-v2",
+        "rawEventsSHA256": "dc3180d755ca1f3f92808c29f742405f61be6b573b3acccfe3db7143e49d4cf1",
+        "pass": 13,
+        "fail": 0,
+        "goVersion": "go1.25.0"
+      }
+    ],
+    "coverage": "prior exact module profiles remain unchanged, not relabeled; product bytes and coverage statement positions unchanged; current full CI must validate the fixture source",
+    "currentHeadCI": "required; PR #176 is authoritative"
   }
 }
