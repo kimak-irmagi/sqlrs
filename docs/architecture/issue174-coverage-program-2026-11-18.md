@@ -495,3 +495,20 @@ neither completion nor a coverage waiver. See the
 [current results](issue174-qualification-results-2026-12-04.md), consolidated
 `coverage/issue174-current-qualification-20261204.json` and the verified evidence
 archive named there. Roadmap completion and a ready PR still await acceptance.
+
+## Integration after #173, 2026-12-12
+
+Most of the programme shipped through #173. RA01–RA05 were approved/applied;
+619 focused events passed without failures/skips. Complete integrated engine
+and CLI commands remain separate; historical percentages are not added.
+
+R01 preserves per-OS default-only qualification. Linux/macOS require fast/slow;
+Windows explicitly requires fast/slow/prepare/queue. Missing files cannot select
+the legacy layout. All contributor manifests bind successful same-revision/OS
+commands and raw profile hashes. Existing reporter assertions remain; current
+layout counterparts use the same approved complete/missing/foreign/failed
+provenance families. All 33 cases pass with 100% line coverage. See the
+[integration record](../adr/2026-12-12-issue174-coverage-layout-integration.md).
+Five native Liquibase workflows remain separate and mandatory; image identities
+must match before/after. Exact statement weights, not display rounding, decide
+gates. #174 acceptance and RF01/RF02 prerequisites remain open.

@@ -70,14 +70,19 @@ function summarize(profiles, prefix) {
 }
 
 /** Evaluate exactly one successful default campaign on one OS/revision.
- * Engine fast/slow are explicitly the two same-source shards; native evidence
+ * Engine contributors follow an explicit complete same-source layout; native evidence
  * stays separate and is rejected as a replacement shard. Every raw profile is
  * bound to its successful command's manifest by SHA-256. The 95% threshold is
  * fixed: module totals and the issue's affected packages must each meet it.
  */
 export function evaluateCoverageCampaign(input) {
   if (!input || !runners.has(input.runner) || !/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(input.sourceRevision)) throw new Error("invalid campaign identity");
-  if (!Array.isArray(input.engine) || input.engine.length !== 2) throw new Error("incomplete engine campaign");
+  const layout = input.engineLayout ?? "fast-slow";
+  let engineScopes;
+  if (layout === "fast-slow") engineScopes = ["engine-fast", "engine-slow"];
+  else if (layout === "windows-isolated" && input.runner === "windows-latest") engineScopes = ["engine-fast", "engine-slow", "engine-prepare", "engine-queue"];
+  else throw new Error("invalid engine campaign layout");
+  if (!Array.isArray(input.engine) || input.engine.length !== engineScopes.length) throw new Error("incomplete engine campaign");
   const scopes = new Set();
   function verify(item, allowed) {
     const manifest = item?.manifest;
@@ -87,7 +92,7 @@ export function evaluateCoverageCampaign(input) {
     scopes.add(manifest.scope);
     return item.profile;
   }
-  const engine = summarize(input.engine.map(item => verify(item, ["engine-fast", "engine-slow"])), enginePrefix);
+  const engine = summarize(input.engine.map(item => verify(item, engineScopes)), enginePrefix);
   const cli = summarize([verify(input.cli, ["cli-default"])], cliPrefix);
   const failures = [];
   for (const [name, value, required] of [["engine", engine, requiredEngine], ["cli", cli, requiredCli]]) {
@@ -97,5 +102,5 @@ export function evaluateCoverageCampaign(input) {
       if (!found || !passes(found)) failures.push(`${pkg}: affected-package coverage missing or below 95%`);
     }
   }
-  return { ok: failures.length === 0, sourceRevision: input.sourceRevision, runner: input.runner, failures, engine, cli };
+  return { ok: failures.length === 0, sourceRevision: input.sourceRevision, runner: input.runner, engineLayout: layout, failures, engine, cli };
 }

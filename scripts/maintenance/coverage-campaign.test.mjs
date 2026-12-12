@@ -101,3 +101,37 @@ test("malformed campaign identity and missing manifest are rejected", () => {
     const input = campaign(); mutate(input); assert.throws(() => evaluateCoverageCampaign(input));
   }
 });
+
+// R01 integration: the delivered Windows job layout contributes four physical
+// commands to one default campaign. The legacy two-shard cases above remain.
+function isolatedCampaign() {
+  const input = campaign();
+  input.engineLayout = "windows-isolated";
+  input.engine.push(artifact("engine-prepare", input.engine[0].profile));
+  input.engine.push(artifact("engine-queue", input.engine[1].profile));
+  return input;
+}
+
+test("explicit Windows isolated layout requires all four successful contributors", () => {
+  const report = evaluateCoverageCampaign(isolatedCampaign());
+  assert.equal(report.ok, true);
+  assert.equal(report.engineLayout, "windows-isolated");
+  assert.deepEqual(report.engine.module, { covered: 190, total: 200 });
+});
+
+for (const kind of ["missing", "extra", "duplicate", "native", "runner", "revision", "failed", "digest", "non-windows", "unknown-layout"]) {
+  test(`isolated layout rejects ${kind} contributor provenance`, () => {
+    const input = isolatedCampaign();
+    if (kind === "missing") input.engine.pop();
+    if (kind === "extra") input.engine.push(structuredClone(input.engine[0]));
+    if (kind === "duplicate") input.engine[3] = structuredClone(input.engine[2]);
+    if (kind === "native") input.engine[3].manifest.scope = "native-managed";
+    if (kind === "runner") input.engine[3].manifest.runner = "ubuntu-24.04";
+    if (kind === "revision") input.engine[3].manifest.sourceRevision = "b".repeat(40);
+    if (kind === "failed") input.engine[3].manifest.exitCode = 1;
+    if (kind === "digest") input.engine[3].profile += "\n";
+    if (kind === "non-windows") input.runner = "ubuntu-24.04";
+    if (kind === "unknown-layout") input.engineLayout = "unknown";
+    assert.throws(() => evaluateCoverageCampaign(input));
+  });
+}

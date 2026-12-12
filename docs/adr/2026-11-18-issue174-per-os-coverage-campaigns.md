@@ -52,3 +52,11 @@ removed. This preserves the file-backed storage/reopen/native requirements of
 [the SQLite fixture ADR](2026-09-16-memory-sqlite-test-fixtures.md). The historical
 #89 coverage exception is unchanged and does not qualify #174. Prior ADRs retain
 their original scopes; none is made obsolete by this reporting correction.
+
+## Integration update, 2026-12-12
+
+The same-OS/default-only measurement decision remains accepted. Its two-command
+Windows execution detail and aggregate allowance are narrowly superseded by the
+[explicit-layout integration record](2026-12-12-issue174-coverage-layout-integration.md)
+and the delivered [isolated-suite allowance](2026-12-12-windows-coverage-suite-allowance.md).
+Current Windows CI requires all four contributors; other OSes retain fast/slow.
