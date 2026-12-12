@@ -3302,8 +3302,8 @@
     "nativeSharingCasesPassed": true,
     "previousFailure": "package-wide 20m timers in prepare and queue, not native read-denial assertion failures",
     "adr": "docs/adr/2026-12-12-windows-engine-ci-isolation.md",
-    "workflowSHA256": "b8b73462d2df87279eb60a7819032ecf57673fb8d40b90db27f1a74d40c3db57",
-    "validationSHA256": "671d67d2cd344a95bd94d0f76519dd16477f614d58e50f3388bc80275e664272",
+    "workflowSHA256": "a6d3a3957fd59703781225962bd818a9845af89f8a914d3880377b0347b114c4",
+    "validationSHA256": "e108ff95a5261678fd8c4ae27720a8d099c12b6fe3e54ac04839801033bc6ab3",
     "matrixRows": 8,
     "packagesExactlyOncePerOS": 31,
     "isolatedWindowsPackages": [
@@ -3315,6 +3315,16 @@
     "perTestDeadlinesUnchanged": true,
     "testSelectorsAndAssertionsUnchanged": true,
     "coverageThresholdsUnchanged": true,
-    "currentHeadCI": "required; no old incomplete CI profile is accepted as a completed run"
+    "currentHeadCI": "required; no old incomplete CI profile is accepted as a completed run",
+    "priorValidationSHA256": "671d67d2cd344a95bd94d0f76519dd16477f614d58e50f3388bc80275e664272",
+    "shellCompatibilityCorrection": {
+      "previousRun": 48940994225,
+      "affected": "macOS engine rows before Go test startup",
+      "error": "empty optional argument array under nounset",
+      "fix": "nonempty command array always starts with go test; optional -p=1 appended only on Windows slow rows",
+      "allEightRowsHostBashChecked": true,
+      "commandArraysAlwaysNonempty": true,
+      "actualMacOSCI": "required"
+    }
   }
 }

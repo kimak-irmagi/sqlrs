@@ -42,3 +42,13 @@ shell rows, package partition completeness, limits and artifact collection.
 The prior fixture/durability ADR remains accepted and is not superseded.
 Review found no remaining P0–P2 in this execution layout; current-head CI is
 still the completion condition.
+
+## Shell compatibility correction
+
+Run 48940994225 exposed the older macOS Bash behavior for an empty optional
+argument array under nounset, before any Go test ran in those rows. Use a command
+array that always contains `go test`, appending the Windows-only `-p=1` flag.
+The package partition, limits and coverage arguments are identical. All eight
+rows are syntax/dry-run checked with the host Bash and their command arrays are
+asserted nonempty; actual macOS CI remains the compatibility proof. No Go source
+or test assertion changes as part of this correction.

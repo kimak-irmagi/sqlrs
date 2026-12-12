@@ -1092,3 +1092,12 @@ syntax and dry execution of all eight matrix rows verify that every one of 31
 packages appears exactly once per OS and every profile reaches the existing
 collector. Validation record: `issue173-windows-ci-partition-20261212-v1.json`.
 This changes only CI execution; the exact local profiles are not relabeled.
+
+The first isolated-matrix run (`48940994225`) exposed a shell compatibility
+error before macOS engine tests started: its Bash rejects the empty optional
+argument array under nounset. The corrected command array always contains
+`go test`; only Windows slow rows append `-p=1`. All eight host-Bash dry runs
+verify nonempty command arrays, the unchanged exact package partition, limits
+and artifact collection in `issue173-windows-ci-partition-20261212-v2.json`.
+The v1 validation checked the host shell, not the native macOS shell; its failed
+CI result remains diagnostic. Current macOS CI must confirm compatibility.
