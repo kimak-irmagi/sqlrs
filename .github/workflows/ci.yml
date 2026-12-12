@@ -251,6 +251,11 @@ jobs:
       matrix:
         runner: [ubuntu-24.04, macos-latest, windows-latest]
         group: [fast, slow]
+        include:
+          - runner: windows-latest
+            group: prepare
+          - runner: windows-latest
+            group: queue
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -269,7 +274,11 @@ jobs:
           set -euo pipefail
           test_log=../../engine-test-output-${{ matrix.runner }}-${{ matrix.group }}.log
           json_log=../../engine-test-output-${{ matrix.runner }}-${{ matrix.group }}.json
-          if [[ "${{ matrix.group }}" == "slow" ]]; then
+          if [[ "${{ matrix.group }}" == "prepare" ]]; then
+            pkgs=(./internal/prepare)
+          elif [[ "${{ matrix.group }}" == "queue" ]]; then
+            pkgs=(./internal/prepare/queue)
+          elif [[ "${{ matrix.group }}" == "slow" ]]; then
             pkgs=(
               ./internal/httpapi
               ./internal/prepare
@@ -278,6 +287,9 @@ jobs:
               ./internal/store/sqlite
               ./internal/prepare/queue
             )
+            if [[ "${{ matrix.runner }}" == "windows-latest" ]]; then
+              pkgs=(./internal/httpapi ./cmd/sqlrs-engine ./internal/run ./internal/store/sqlite)
+            fi
           else
             pkgs=()
             while IFS= read -r pkg; do
@@ -285,12 +297,14 @@ jobs:
             done < <(go list ./... | grep -v -E 'github.com/sqlrs/engine-local/internal/httpapi$|github.com/sqlrs/engine-local/internal/prepare$|github.com/sqlrs/engine-local/cmd/sqlrs-engine$|github.com/sqlrs/engine-local/internal/run$|github.com/sqlrs/engine-local/internal/store/sqlite$|github.com/sqlrs/engine-local/internal/prepare/queue$')
           fi
           test_timeout=10m
-          # SQLite/filesystem suites can exceed Go's default on Windows hosted
-          # runners. Keep all tests and a bounded timeout for this slower group.
-          if [[ "${{ matrix.runner }}" == "windows-latest" && "${{ matrix.group }}" == "slow" ]]; then
+          test_execution=()
+          # Keep Windows SQLite suites on independent runners. Serial package
+          # execution avoids CPU/fsync contention; per-test deadlines are intact.
+          if [[ "${{ matrix.runner }}" == "windows-latest" && "${{ matrix.group }}" != "fast" ]]; then
+            test_execution=(-p=1)
             test_timeout=20m
           fi
-          go test "${pkgs[@]}" -timeout="$test_timeout" -covermode=count -coverprofile=../../coverage-engine-${{ matrix.runner }}-${{ matrix.group }}.out -json \
+          go test "${pkgs[@]}" "${test_execution[@]}" -timeout="$test_timeout" -covermode=count -coverprofile=../../coverage-engine-${{ matrix.runner }}-${{ matrix.group }}.out -json \
             | tee "$json_log" "$test_log"
 
       - name: Print failed tests (${{ matrix.group }})

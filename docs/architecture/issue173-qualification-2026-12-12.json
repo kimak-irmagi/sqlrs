@@ -3295,5 +3295,26 @@
     ],
     "coverage": "prior exact module profiles remain unchanged, not relabeled; product bytes and coverage statement positions unchanged; current full CI must validate the fixture source",
     "currentHeadCI": "required; PR #176 is authoritative"
+  },
+  "windowsCIExecutionLayout": {
+    "previousHead": "48c8fc65ffa49b4485e228215e7afec29a3b4839",
+    "previousRun": 48937956762,
+    "nativeSharingCasesPassed": true,
+    "previousFailure": "package-wide 20m timers in prepare and queue, not native read-denial assertion failures",
+    "adr": "docs/adr/2026-12-12-windows-engine-ci-isolation.md",
+    "workflowSHA256": "b8b73462d2df87279eb60a7819032ecf57673fb8d40b90db27f1a74d40c3db57",
+    "validationSHA256": "671d67d2cd344a95bd94d0f76519dd16477f614d58e50f3388bc80275e664272",
+    "matrixRows": 8,
+    "packagesExactlyOncePerOS": 31,
+    "isolatedWindowsPackages": [
+      "internal/prepare",
+      "internal/prepare/queue"
+    ],
+    "windowsSlowPackageTimeout": "20m",
+    "otherTimeoutsUnchanged": true,
+    "perTestDeadlinesUnchanged": true,
+    "testSelectorsAndAssertionsUnchanged": true,
+    "coverageThresholdsUnchanged": true,
+    "currentHeadCI": "required; no old incomplete CI profile is accepted as a completed run"
   }
 }

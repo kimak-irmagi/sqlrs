@@ -1073,3 +1073,22 @@ bytes and statement positions are unchanged; Linux does not compile the changed
 Windows test file. The portable record lists this exact later source delta.
 The earlier complete percentages remain tied to their own snapshots, with no
 new profile union or fabricated rerun. Actual-head full CI is still required.
+
+## Windows engine CI execution layout
+
+Run `48937956762` passed all CLI/runtime/fast engine jobs, both other OS slow
+groups, and the native Windows read-denial controls. The Windows prepare and
+queue package timers expired after twenty minutes while current short cases
+were still executing ordinary schema/SQL work. Earlier failed Windows CI runs
+also contained these global package timeouts. They remain failed, incomplete
+runs and are not accepted as coverage evidence.
+
+The [execution-layout decision](../adr/2026-12-12-windows-engine-ci-isolation.md)
+retains the previously approved twenty-minute CI ceiling. Windows prepare and
+queue now run on separate workers; the remaining Windows slow packages run
+serially. Linux/macOS selection and order, all tests/assertions, per-test limits,
+real SQLite durability and 95% gates are unchanged. Static YAML parsing, Bash
+syntax and dry execution of all eight matrix rows verify that every one of 31
+packages appears exactly once per OS and every profile reaches the existing
+collector. Validation record: `issue173-windows-ci-partition-20261212-v1.json`.
+This changes only CI execution; the exact local profiles are not relabeled.
