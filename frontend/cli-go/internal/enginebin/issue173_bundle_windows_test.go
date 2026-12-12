@@ -55,7 +55,13 @@ func TestIssue173WindowsArtifactReadRefusal(t *testing.T) {
 			if err := read(); err != nil {
 				t.Fatal("intact artifact refused", err)
 			}
-			name, err := windows.UTF16PtrFromString(path)
+			// Open the physical spelling for the native handle; product reads keep
+			// the original locator and must independently observe sharing denial.
+			nativePath, err := filepath.EvalSymlinks(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			name, err := windows.UTF16PtrFromString(nativePath)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -72,6 +78,20 @@ func TestIssue173WindowsArtifactReadRefusal(t *testing.T) {
 				})
 			}
 			t.Cleanup(unlock)
+			// Independently establish F14's native read-denial prerequisite.
+			probe, probeErr := os.Open(path)
+			if probe != nil {
+				var held, opened windows.ByHandleFileInformation
+				heldErr := windows.GetFileInformationByHandle(handle, &held)
+				openedErr := windows.GetFileInformationByHandle(windows.Handle(probe.Fd()), &opened)
+				t.Logf("sharing prerequisite: locator=%q native=%q held=%+v (%v) opened=%+v (%v)", path, nativePath, held, heldErr, opened, openedErr)
+				if err := probe.Close(); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if !errors.Is(probeErr, windows.ERROR_SHARING_VIOLATION) {
+				t.Fatalf("native artifact sharing-denial prerequisite not established: %v", probeErr)
+			}
 			err = read()
 			var pathErr *os.PathError
 			if !errors.As(err, &pathErr) || pathErr.Op != "open" || pathErr.Path != path || !errors.Is(err, windows.ERROR_SHARING_VIOLATION) {

@@ -17,7 +17,13 @@ import (
 // syscall hook. Only the test-owned marker/staging file is opened exclusively.
 func issue174ProjectionExclusive(t *testing.T, path string) func() {
 	t.Helper()
-	name, err := windows.UTF16PtrFromString(path)
+	// Open the physical spelling for the native handle; product reads keep
+	// the original locator and must independently observe sharing denial.
+	nativePath, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name, err := windows.UTF16PtrFromString(nativePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,6 +44,10 @@ func issue174ProjectionExclusive(t *testing.T, path string) func() {
 	// product reader. A valid handle alone does not prove the intended fault.
 	probe, probeErr := os.Open(path)
 	if probe != nil {
+		var held, opened windows.ByHandleFileInformation
+		heldErr := windows.GetFileInformationByHandle(handle, &held)
+		openedErr := windows.GetFileInformationByHandle(windows.Handle(probe.Fd()), &opened)
+		t.Logf("sharing prerequisite: locator=%q native=%q held=%+v (%v) opened=%+v (%v)", path, nativePath, held, heldErr, opened, openedErr)
 		if err := probe.Close(); err != nil {
 			t.Fatal(err)
 		}

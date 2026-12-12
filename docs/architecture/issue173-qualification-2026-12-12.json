@@ -219,9 +219,9 @@
       "sourceCount": 903,
       "sourceManifestSHA256": "12d3f5851cbe69cf5db681719ecd9f623d0292011d71d8f9cd0db41228bcd50e",
       "currentSourceDifferences": [
-        "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go",
         "backend/local-engine-go/internal/managedstore/issue173_startup_fixture_test.go",
-        "backend/local-engine-go/internal/prepare/issue174_projection_owner_windows_test.go"
+        "backend/local-engine-go/internal/prepare/issue174_projection_owner_windows_test.go",
+        "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go"
       ],
       "skipComparison": {
         "baseline": "issue173-full-engine-windows-rop-v1-20261208",
@@ -435,9 +435,9 @@
       "sourceCount": 903,
       "sourceManifestSHA256": "a73e56419966399f563f5435966a7da56ebe3829316821de7ad827a3cb34769d",
       "currentSourceDifferences": [
-        "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go",
         "backend/local-engine-go/internal/managedstore/issue173_startup_fixture_test.go",
-        "backend/local-engine-go/internal/prepare/issue174_projection_owner_windows_test.go"
+        "backend/local-engine-go/internal/prepare/issue174_projection_owner_windows_test.go",
+        "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go"
       ],
       "skipComparison": {
         "baseline": "issue173-full-engine-linux-rop-v1-20261208",
@@ -448,18 +448,18 @@
     {
       "kind": "cli",
       "platform": "windows",
-      "campaign": "issue173-cli-windows-git-format-v1-20261212",
+      "campaign": "issue173-cli-windows-physical-boundary-v2-20261212",
       "counts": {
         "pass": 3434,
         "skip": 21
       },
       "terminalEvents": 3455,
       "leafEvents": 3223,
-      "rawEventsSHA256": "cb507232b0a3c93d0d8eb05ea67b522fcd8c99c0634a00c6ac5725c0eead10df",
-      "profileSHA256": "eafb603a1bee77defe78fdba523b301ac1eb220b9677141c54418dada2e3d441",
-      "coveredStatements": 12485,
-      "totalStatements": 12920,
-      "percent": 96.63312693498453,
+      "rawEventsSHA256": "74e0a4baf9e1f2f7d80aa956b893ebca2af50915270d0be30c598a758d78da9c",
+      "profileSHA256": "0d949c08f311b78a7c32a342247af92fafe4afef61e43327830f488bf915e016",
+      "coveredStatements": 12486,
+      "totalStatements": 12921,
+      "percent": 96.63338750870676,
       "packages": {
         "github.com/sqlrs/cli/cmd/sqlrs": {
           "covered": 11,
@@ -546,9 +546,9 @@
           "additionalStatementsFor95": 0
         },
         "github.com/sqlrs/cli/internal/inputset/liquibase": {
-          "covered": 752,
-          "total": 782,
-          "percent": 96.16368286445012,
+          "covered": 753,
+          "total": 783,
+          "percent": 96.16858237547893,
           "additionalStatementsFor95": 0
         },
         "github.com/sqlrs/cli/internal/inputset/pgbench": {
@@ -600,18 +600,11 @@
           "additionalStatementsFor95": 0
         }
       },
-      "sourceCount": 591,
-      "sourceManifestSHA256": "b8a4c37fb19092a6082430bf782c087daaad945099eb09a72466c69b3539ed25",
-      "currentSourceDifferences": [
-        "frontend/cli-go/internal/inputset/inputset.go",
-        "frontend/cli-go/internal/app/issue173_stage_helpers_test.go",
-        "frontend/cli-go/internal/app/issue89_cn_cache_requirements_test.go",
-        "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go",
-        "frontend/cli-go/internal/app/liquibase_search_path_revision_requirements_test.go",
-        "frontend/cli-go/internal/app/liquibase_search_path_stage_closure_requirements_test.go"
-      ],
+      "sourceCount": 592,
+      "sourceManifestSHA256": "93601b53a99f0f263309ff3ab4aef2f65fb43dbf2da3232b72e5090c7e6f482c",
+      "currentSourceDifferences": [],
       "skipComparison": {
-        "baseline": "issue173-cli-windows-rop-v1-20261208",
+        "baseline": "issue173-cli-windows-git-format-v1-20261212",
         "added": [],
         "removed": []
       }
@@ -619,18 +612,18 @@
     {
       "kind": "cli",
       "platform": "linux",
-      "campaign": "issue173-cli-linux-git-format-v1-20261212",
+      "campaign": "issue173-cli-linux-physical-boundary-v2-20261212",
       "counts": {
-        "pass": 3484,
+        "pass": 3487,
         "skip": 38
       },
-      "terminalEvents": 3522,
-      "leafEvents": 3278,
-      "rawEventsSHA256": "0e007dc34d1458a76d113b5bb237f18fc9b886232e687aaf9268baab81ef0824",
-      "profileSHA256": "58a0555a337ab98cfe012a4b5f8f3f47664a4379e6ef91fcfea5c26390031d96",
-      "coveredStatements": 12586,
-      "totalStatements": 13093,
-      "percent": 96.1277018254029,
+      "terminalEvents": 3525,
+      "leafEvents": 3280,
+      "rawEventsSHA256": "22209f0632b33d8b10d22b0d9941d0685163ae13b835b36c244d07925392e6fe",
+      "profileSHA256": "16ae33f430395d086244346d10ce07e2e348d6232e3fb199bad87d5e99a5a2f9",
+      "coveredStatements": 12587,
+      "totalStatements": 13094,
+      "percent": 96.12799755613258,
       "packages": {
         "github.com/sqlrs/cli/cmd/sqlrs": {
           "covered": 11,
@@ -717,9 +710,9 @@
           "additionalStatementsFor95": 0
         },
         "github.com/sqlrs/cli/internal/inputset/liquibase": {
-          "covered": 752,
-          "total": 782,
-          "percent": 96.16368286445012,
+          "covered": 753,
+          "total": 783,
+          "percent": 96.16858237547893,
           "additionalStatementsFor95": 0
         },
         "github.com/sqlrs/cli/internal/inputset/pgbench": {
@@ -771,18 +764,11 @@
           "additionalStatementsFor95": 0
         }
       },
-      "sourceCount": 591,
-      "sourceManifestSHA256": "a165d8b826f95b4e8356f4dc865aeb1ecd91a1dec45c22d2931f7b5bcd48542a",
-      "currentSourceDifferences": [
-        "frontend/cli-go/internal/inputset/inputset.go",
-        "frontend/cli-go/internal/app/issue173_stage_helpers_test.go",
-        "frontend/cli-go/internal/app/issue89_cn_cache_requirements_test.go",
-        "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go",
-        "frontend/cli-go/internal/app/liquibase_search_path_revision_requirements_test.go",
-        "frontend/cli-go/internal/app/liquibase_search_path_stage_closure_requirements_test.go"
-      ],
+      "sourceCount": 592,
+      "sourceManifestSHA256": "8ff4bb58857913fe30362bf3d439e4d219bc0ddd96de9a51f1e4327038d62c59",
+      "currentSourceDifferences": [],
       "skipComparison": {
-        "baseline": "issue173-cli-linux-rop-v1-20261208",
+        "baseline": "issue173-cli-linux-git-format-v1-20261212",
         "added": [],
         "removed": []
       }
@@ -1315,7 +1301,8 @@
     ],
     "lineCountUnchanged": true,
     "nonCommentBytesUnchanged": true,
-    "classification": "correct the BlobOIDer interface comment to match already tested SHA-1/SHA-256 behavior; no directive, executable token or coverage position changed; CI will qualify the published commit"
+    "classification": "correct the BlobOIDer interface comment to match already tested SHA-1/SHA-256 behavior; no directive, executable token or coverage position changed; CI will qualify the published commit",
+    "incorporatedIntoLatestCLIQualifications": true
   },
   "qualifiedSourceSHA256": {
     "backend/libs/runtime-go/README.md": "764fddab801b7da715adcf517bb2c63419c6591ce86265947d4f0a10f695fdfe",
@@ -2338,7 +2325,7 @@
     "frontend/cli-go/internal/app/inputset_wrapper_test.go": "355473cd37178810236ae8ba522141e46a23932587b6923fd33070f7da1b71ad",
     "frontend/cli-go/internal/app/issue173_git_object_format_test.go": "31ebf72a09e5d67c34e2649961781bd80901f3a871451eca04521fa61cc1c35e",
     "frontend/cli-go/internal/app/issue173_init_repair_requirements_test.go": "2348d73bd8266c1e0bfad45b57ee6dd8dede468889510f62e08e0739c91a3e07",
-    "frontend/cli-go/internal/app/issue173_stage_helpers_test.go": "f52187c2468ef8a8205dc02eff4a6aca063a5f36d4bb250d3cde8be978b375eb",
+    "frontend/cli-go/internal/app/issue173_stage_helpers_test.go": "6adaf35fc6c201ee7b3d633b8f8606967ce2d7e9854e08bc2d6cc792146fcddd",
     "frontend/cli-go/internal/app/issue173_stage_refusal_requirements_test.go": "fe6161d927be91c8ac0320ead6c9a3e2516ab0452a50add899c28ee6e155e6dd",
     "frontend/cli-go/internal/app/issue89_cf_btrfs_linux_test.go": "3e10bac1e7dff2a7d14491a1e1c8a6d5650e5882bee8b98608737512e60190ec",
     "frontend/cli-go/internal/app/issue89_cf_init_linux_test.go": "1daa66288b365f6b0c1852b98ad5fbd914365d92157554db51ee0c1a64633935",
@@ -2346,15 +2333,15 @@
     "frontend/cli-go/internal/app/issue89_cf_runner_requirements_test.go": "f2aec520ab28ce56403d1bf1ae9f65230f43bfc0f1bd7a4f62a4c58de776d260",
     "frontend/cli-go/internal/app/issue89_cf_user_org_requirements_test.go": "fbf397007ba76c1bb4ffb96347af1a1000ddaaf076200f16862d9d2960a149a6",
     "frontend/cli-go/internal/app/issue89_cn_auth_requirements_test.go": "9c94cbefd85b53e3a629c38a76f12b60bdcb5624ff85a45f81d51a5b0f1b1cc9",
-    "frontend/cli-go/internal/app/issue89_cn_cache_requirements_test.go": "b19df6d34587d0d47f85489773cc0231a3ead83adb927464201c7b6c530a2d17",
+    "frontend/cli-go/internal/app/issue89_cn_cache_requirements_test.go": "33af52e5cd12d7ea38b09471a72ed508980216a9dfd5e782a7573f3e9e56b4a9",
     "frontend/cli-go/internal/app/issue89_cn_run_requirements_test.go": "6e0655b5390c699143ccbc9562c2e8020060f963599cfae68009bf097ba162f9",
     "frontend/cli-go/internal/app/issue89_init_requirements_test.go": "6912a1cbf4c9c4c0d2861d95be8fa800de9840e84ebf0d8804d2fc8ec61a3d31",
     "frontend/cli-go/internal/app/issue89_ref_requirements_test.go": "d5323509fe159e9db564a22a5391b9d07a844750c1b5c898bfd925722b92bf12",
     "frontend/cli-go/internal/app/liquibase_ref_stage.go": "b5036e08617a168ca6265d987d94036ae907911cb7f84ed65791c79d5fdd20eb",
     "frontend/cli-go/internal/app/liquibase_search_path_blob_requirements_test.go": "ffde761a7ed51e5b5d45c37357f4bcee114a885a7fce42154a8738d918995354",
-    "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go": "e54e2d7f67af4de1b97ca76d7e09a103c19ccbf004d8ef6795435847ff67d42a",
-    "frontend/cli-go/internal/app/liquibase_search_path_revision_requirements_test.go": "6fb9640304c4dbcf3a89c5c149155d26f8810661fd92e5be47aeafa6decfadca",
-    "frontend/cli-go/internal/app/liquibase_search_path_stage_closure_requirements_test.go": "7f1bb9cd3f93f55615220f4ed68a5059769e0c9b9ced938d41f9e26cc22a78ca",
+    "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go": "313aef52b47f83859cf6d105943d67e738bead2538b2eac114e9298993685fcd",
+    "frontend/cli-go/internal/app/liquibase_search_path_revision_requirements_test.go": "0da456aedcbcdf0d42ae6d7ea0607b1579b42aeef578be7d07fb5d7ce2fcd95c",
+    "frontend/cli-go/internal/app/liquibase_search_path_stage_closure_requirements_test.go": "bfd998008d4d88cf17078e42243aa81487359cfa97cdc7a15ab3ac2975c0d405",
     "frontend/cli-go/internal/app/liquibase_version_cli_test.go": "c0089c11172871b485cb155c8a9ad93631add17fad9a0bb6171cdba468941213",
     "frontend/cli-go/internal/app/ls.go": "1d4d876d4ba23f17f0cad3b52e1637b508dd7a31bddc9fa2a342f681b0344fa5",
     "frontend/cli-go/internal/app/ls_cache_test.go": "25f7c7e9c5b47bc11bb590b17eea333fd2e28b87302876c2f31b9ef524c16951",
@@ -2603,7 +2590,7 @@
     "frontend/cli-go/internal/discover/vscode.go": "f867095331122f9daa87e90516b632ede30d2143023df7cffe20daaf6758c0f4",
     "frontend/cli-go/internal/enginebin/issue173_bundle_authority_test.go": "fa10e1c1734b6e02ba03bf31a2be6a1d01ded9dc2c5ef3ce323f411006ed736c",
     "frontend/cli-go/internal/enginebin/issue173_bundle_linux_test.go": "8da51c5250734c9e071dd844f6ea2b8442b5a681d32b55c7e91dbab12f9622fb",
-    "frontend/cli-go/internal/enginebin/issue173_bundle_windows_test.go": "4b7a2e3fac09d4b667ac5f84f82f7034c7a00f6b4bd1c058ec7386a9437bcea5",
+    "frontend/cli-go/internal/enginebin/issue173_bundle_windows_test.go": "0ec1644db288803d143fdec6640810a6631fe95aad8c5a1936562e7d9f60a970",
     "frontend/cli-go/internal/enginebin/issue173_header_refusal_test.go": "703748e9dbd9c500e36344b52ca46b2895e9324e6971a4c1ee64f47aa25b9473",
     "frontend/cli-go/internal/enginebin/jdbc.go": "88a0bc9c8d1ed516a0c73a72d0d900bf4b17c13e53199a96c257b58615e4d9a5",
     "frontend/cli-go/internal/enginebin/jdbc_test.go": "25b06afa1f454b6def2371970bdd7fe2d49cdcd699bcdcb18a99d2c3ef6b36c8",
@@ -2611,7 +2598,7 @@
     "frontend/cli-go/internal/enginebin/resolver_test.go": "51a0118de8986ab4e21fa39b757fad545fdb841aff307494a6d98a1a77467bc4",
     "frontend/cli-go/internal/inputset/gitrev_fs.go": "b05e52d9551420d44bb6260f3d2161a623da547b7794a2a4129be9d26b71bd85",
     "frontend/cli-go/internal/inputset/gitrev_fs_test.go": "c1d7b135d08ec8bf4330a2299f0cfab4201f4bb4214548ac2ee0c6def3fe5c49",
-    "frontend/cli-go/internal/inputset/inputset.go": "238bc21e4002808fd86e6dcd3eae7a68dd2155bdcbe72d29ebb5ae1348940e2e",
+    "frontend/cli-go/internal/inputset/inputset.go": "7b5cee2b75b9fa349f1de4019db2d1720406af8b8733536a71c3619c3fcddecd",
     "frontend/cli-go/internal/inputset/inputset_test.go": "c811a3c9507c19f252269693992b507e8e07c2f0ef8c7682cb77e46fe71c0f27",
     "frontend/cli-go/internal/inputset/issue173_git_boundary_test.go": "05bb27dc4ed8ee5e2857bcc90093d25b786d1c925c3cdb8ce59e432016280750",
     "frontend/cli-go/internal/inputset/liquibase/defaults_paths.go": "054f0fae416a4f29007c2b9540f4d89203a36ba7a022f8ab14c9883764888ec2",
@@ -2620,7 +2607,7 @@
     "frontend/cli-go/internal/inputset/liquibase/issue173_defaults_grammar_requirements_test.go": "fb741acfe260d5bd97fa16f11faf6d414be3ec15558058b12e61b131cb603679",
     "frontend/cli-go/internal/inputset/liquibase/issue173_relative_default_test.go": "0f64c0431158f1583185d5c295b1a8c7d6af75e39bb41fe7cb24f03dc223823e",
     "frontend/cli-go/internal/inputset/liquibase/issue173_validation_authority_test.go": "d9dcbcc7287b9d651f3c2c488dc850a0e9dc443c94b69999117f558aef796468",
-    "frontend/cli-go/internal/inputset/liquibase/liquibase.go": "74e7e9787b6d502f0b95833783e5bd261b1ff6fb488ea5cfa0eaf69bee5d4bb7",
+    "frontend/cli-go/internal/inputset/liquibase/liquibase.go": "35c7cc95151f5f763bcb8bd24d50a6d91a78ba2956f6024fb2170265de908fc8",
     "frontend/cli-go/internal/inputset/liquibase/liquibase_more_test.go": "8ba041cc79c6f141c0e5bb166c73af004e258c007bc6f3f7f6af506e7dec9188",
     "frontend/cli-go/internal/inputset/liquibase/liquibase_test.go": "e275c847ecf5186830c09d63af3e3123dde60cb9d9c752373d3eaf21ff1753ca",
     "frontend/cli-go/internal/inputset/liquibase/search_path_conformance_requirements_test.go": "bcc2395a2caa34b20e4cb9f4177ff189906fd58c31b7926f0a106b2caf6347e0",
@@ -2628,7 +2615,7 @@
     "frontend/cli-go/internal/inputset/liquibase/search_path_lookup_requirements_test.go": "33f25cc8eaf8ba376c5bf9fb355fe7da227a11e4dfd6626cb230ae870477175d",
     "frontend/cli-go/internal/inputset/liquibase/search_path_overlapping_roots_requirements_test.go": "eb5ffa21f805831464498f5da880a230305420f9c111a2f854b3f555338da6fc",
     "frontend/cli-go/internal/inputset/liquibase/search_path_selection_requirements_test.go": "d599985a3d429cf81727e704d4d2204d4c700a5bff6bc6a53e3b6146117735c6",
-    "frontend/cli-go/internal/inputset/liquibase/search_selection.go": "c835c0c27abc8a9ea3b9f1db7a747e8eaf5ac6051563118ccbafd56c45256b88",
+    "frontend/cli-go/internal/inputset/liquibase/search_selection.go": "7f2b611b8a7fe52db13b10b6e92f49ab4bba8bb1f04cb0317c6636a3fd4ea5c9",
     "frontend/cli-go/internal/inputset/liquibase/testdata/search-path-conformance-v1.json": "8ceafa5c2bc0b55098d21d9f64215f875bbd901242f1eeb80e31881d83504ae4",
     "frontend/cli-go/internal/inputset/pgbench/pgbench.go": "7a4cebdb1c14005179f51509a201ea70080cb1650d819aec81072778b4017532",
     "frontend/cli-go/internal/inputset/pgbench/pgbench_more_test.go": "61cb03e0701d4fe4d453f125c0c3c16ea123c1cb1016d154460d0f848c6161cc",
@@ -2657,7 +2644,8 @@
     "frontend/cli-go/internal/util/io_error_test.go": "ff0663995e84dec89e610f09c92c6f4fb254f290ec7ccc152a3b0430c89f4026",
     "frontend/cli-go/internal/util/io_test.go": "632b93cc6a6246fa4b84be7eb3616dc81b0927332f66dbaeb9e8b68d18ba1557",
     "frontend/cli-go/internal/wsl/wsl.go": "2796c9716cdfa32e44121c1df72ed3fc907227dfc62f4c5844de7b0770d8d8cc",
-    "frontend/cli-go/internal/wsl/wsl_test.go": "727554638455f2667e5a4847410a1ce71d608f603d224e9dd66b9c4f209282e6"
+    "frontend/cli-go/internal/wsl/wsl_test.go": "727554638455f2667e5a4847410a1ce71d608f603d224e9dd66b9c4f209282e6",
+    "frontend/cli-go/internal/inputset/liquibase/search_path_boundary_symlink_requirements_test.go": "739c7fb4c0e662ca9d842a687ba3b402c16e2bb8990f261f964fdedda5fe494e"
   },
   "deferredCases": {
     "#170": [
@@ -2753,19 +2741,23 @@
       "path": "backend/local-engine-go/internal/prepare/queue/issue173_field_observation_helpers_test.go",
       "qualifiedSHA256": "ab8b3393dd59b243b2a09622e53a1ef834a789ae614abb4f6acb796081ed96c7",
       "currentSHA256": "c0df53949e397705bdda8f8196bcaf4578017a4b2eda199a0ec9fa4227de0290",
-      "onlyExtraNewlinesAtEOFRemoved": true
+      "onlyExtraNewlinesAtEOFRemoved": true,
+      "applicability": "owned Windows fault-fixture helper/startup test setup or EOF formatting only; engine product unchanged; the selected native acceptance tests do not invoke the changed fault-fixture helper"
     },
     {
       "path": "backend/local-engine-go/internal/managedstore/issue173_startup_fixture_test.go",
       "qualifiedSHA256": "0e843d689bdbf7f49d9453022ecd79baed41e92192fa685e2f99fef460ebcda8",
       "currentSHA256": "764dc928c6df8bb902704a9b670ce40c14cf42459768afb1a6e03109609c8cb6",
-      "classification": "test fixture path construction only; canonical physical temp root, unchanged scenarios and assertions"
+      "classification": "test fixture path construction only; canonical physical temp root, unchanged scenarios and assertions",
+      "applicability": "owned Windows fault-fixture helper/startup test setup or EOF formatting only; engine product unchanged; the selected native acceptance tests do not invoke the changed fault-fixture helper"
     },
     {
       "path": "backend/local-engine-go/internal/prepare/issue174_projection_owner_windows_test.go",
       "qualifiedSHA256": "82a7834c7513a2b547cd0caade2dbbe246341862674f454c555675f1724b1e31",
-      "currentSHA256": "ca22c2db2aaad2c626011f9b31f53626569f9740bc1c43412b63f814f2987d09",
-      "classification": "native Windows sharing-denial fixture independently verifies os.Open refusal before the product call; all existing scenarios/assertions retained"
+      "currentSHA256": "da73f4140d84d8979447447d8dcaac2d2233e9cdd06ea50c2191668a4b481021",
+      "classification": "native Windows sharing-denial fixture independently verifies os.Open refusal before the product call; all existing scenarios/assertions retained",
+      "previousCIStageSHA256": "ca22c2db2aaad2c626011f9b31f53626569f9740bc1c43412b63f814f2987d09",
+      "applicability": "owned Windows fault-fixture helper/startup test setup or EOF formatting only; engine product unchanged; the selected native acceptance tests do not invoke the changed fault-fixture helper"
     }
   ],
   "ciFixtureCorrections": {
@@ -2868,6 +2860,389 @@
         "skip": 0,
         "fail": 0
       }
-    ]
+    ],
+    "hashEpoch": "d2dd0cb fixture correction; currentSHA256 in this historical section refers to that stage, before the final physical-handle refinement"
+  },
+  "supersededCLIQualifications": {
+    "recordAtCommit": "d2dd0cba310db1f28b0d98cac54c0e88fb7f065c",
+    "results": [
+      {
+        "kind": "cli",
+        "platform": "windows",
+        "campaign": "issue173-cli-windows-git-format-v1-20261212",
+        "counts": {
+          "pass": 3434,
+          "skip": 21
+        },
+        "terminalEvents": 3455,
+        "leafEvents": 3223,
+        "rawEventsSHA256": "cb507232b0a3c93d0d8eb05ea67b522fcd8c99c0634a00c6ac5725c0eead10df",
+        "profileSHA256": "eafb603a1bee77defe78fdba523b301ac1eb220b9677141c54418dada2e3d441",
+        "coveredStatements": 12485,
+        "totalStatements": 12920,
+        "percent": 96.63312693498453,
+        "packages": {
+          "github.com/sqlrs/cli/cmd/sqlrs": {
+            "covered": 11,
+            "total": 11,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/alias": {
+            "covered": 647,
+            "total": 675,
+            "percent": 95.85185185185185,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/alias/runtimev2": {
+            "covered": 174,
+            "total": 174,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/app": {
+            "covered": 4657,
+            "total": 4849,
+            "percent": 96.04042070530006,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/authsession": {
+            "covered": 514,
+            "total": 528,
+            "percent": 97.34848484848484,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/cli": {
+            "covered": 2170,
+            "total": 2231,
+            "percent": 97.26580008964591,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/cli/runkind": {
+            "covered": 50,
+            "total": 50,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/client": {
+            "covered": 641,
+            "total": 669,
+            "percent": 95.81464872944694,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/config": {
+            "covered": 127,
+            "total": 130,
+            "percent": 97.6923076923077,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/daemon": {
+            "covered": 488,
+            "total": 505,
+            "percent": 96.63366336633663,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/diff": {
+            "covered": 281,
+            "total": 284,
+            "percent": 98.94366197183099,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/discover": {
+            "covered": 666,
+            "total": 693,
+            "percent": 96.1038961038961,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/enginebin": {
+            "covered": 138,
+            "total": 143,
+            "percent": 96.5034965034965,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/inputset": {
+            "covered": 200,
+            "total": 208,
+            "percent": 96.15384615384616,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/inputset/liquibase": {
+            "covered": 752,
+            "total": 782,
+            "percent": 96.16368286445012,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/inputset/pgbench": {
+            "covered": 159,
+            "total": 159,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/inputset/psql": {
+            "covered": 304,
+            "total": 311,
+            "percent": 97.7491961414791,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/paths": {
+            "covered": 49,
+            "total": 49,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/pathutil": {
+            "covered": 25,
+            "total": 26,
+            "percent": 96.15384615384616,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/refctx": {
+            "covered": 113,
+            "total": 118,
+            "percent": 95.76271186440678,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/remotesource": {
+            "covered": 247,
+            "total": 253,
+            "percent": 97.62845849802372,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/util": {
+            "covered": 32,
+            "total": 32,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/wsl": {
+            "covered": 40,
+            "total": 40,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          }
+        },
+        "sourceCount": 591,
+        "sourceManifestSHA256": "b8a4c37fb19092a6082430bf782c087daaad945099eb09a72466c69b3539ed25",
+        "currentSourceDifferences": [
+          "frontend/cli-go/internal/inputset/inputset.go",
+          "frontend/cli-go/internal/app/issue173_stage_helpers_test.go",
+          "frontend/cli-go/internal/app/issue89_cn_cache_requirements_test.go",
+          "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go",
+          "frontend/cli-go/internal/app/liquibase_search_path_revision_requirements_test.go",
+          "frontend/cli-go/internal/app/liquibase_search_path_stage_closure_requirements_test.go"
+        ],
+        "skipComparison": {
+          "baseline": "issue173-cli-windows-rop-v1-20261208",
+          "added": [],
+          "removed": []
+        }
+      },
+      {
+        "kind": "cli",
+        "platform": "linux",
+        "campaign": "issue173-cli-linux-git-format-v1-20261212",
+        "counts": {
+          "pass": 3484,
+          "skip": 38
+        },
+        "terminalEvents": 3522,
+        "leafEvents": 3278,
+        "rawEventsSHA256": "0e007dc34d1458a76d113b5bb237f18fc9b886232e687aaf9268baab81ef0824",
+        "profileSHA256": "58a0555a337ab98cfe012a4b5f8f3f47664a4379e6ef91fcfea5c26390031d96",
+        "coveredStatements": 12586,
+        "totalStatements": 13093,
+        "percent": 96.1277018254029,
+        "packages": {
+          "github.com/sqlrs/cli/cmd/sqlrs": {
+            "covered": 11,
+            "total": 11,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/alias": {
+            "covered": 647,
+            "total": 675,
+            "percent": 95.85185185185185,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/alias/runtimev2": {
+            "covered": 174,
+            "total": 174,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/app": {
+            "covered": 4822,
+            "total": 5075,
+            "percent": 95.01477832512315,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/authsession": {
+            "covered": 501,
+            "total": 514,
+            "percent": 97.47081712062257,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/cli": {
+            "covered": 2159,
+            "total": 2231,
+            "percent": 96.77274764679515,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/cli/runkind": {
+            "covered": 50,
+            "total": 50,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/client": {
+            "covered": 641,
+            "total": 669,
+            "percent": 95.81464872944694,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/config": {
+            "covered": 126,
+            "total": 130,
+            "percent": 96.92307692307692,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/daemon": {
+            "covered": 450,
+            "total": 466,
+            "percent": 96.56652360515021,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/diff": {
+            "covered": 281,
+            "total": 284,
+            "percent": 98.94366197183099,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/discover": {
+            "covered": 664,
+            "total": 693,
+            "percent": 95.81529581529583,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/enginebin": {
+            "covered": 140,
+            "total": 143,
+            "percent": 97.9020979020979,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/inputset": {
+            "covered": 200,
+            "total": 208,
+            "percent": 96.15384615384616,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/inputset/liquibase": {
+            "covered": 752,
+            "total": 782,
+            "percent": 96.16368286445012,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/inputset/pgbench": {
+            "covered": 159,
+            "total": 159,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/inputset/psql": {
+            "covered": 304,
+            "total": 311,
+            "percent": 97.7491961414791,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/paths": {
+            "covered": 48,
+            "total": 49,
+            "percent": 97.95918367346938,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/pathutil": {
+            "covered": 25,
+            "total": 26,
+            "percent": 96.15384615384616,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/refctx": {
+            "covered": 113,
+            "total": 118,
+            "percent": 95.76271186440678,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/remotesource": {
+            "covered": 247,
+            "total": 253,
+            "percent": 97.62845849802372,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/util": {
+            "covered": 32,
+            "total": 32,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          },
+          "github.com/sqlrs/cli/internal/wsl": {
+            "covered": 40,
+            "total": 40,
+            "percent": 100.0,
+            "additionalStatementsFor95": 0
+          }
+        },
+        "sourceCount": 591,
+        "sourceManifestSHA256": "a165d8b826f95b4e8356f4dc865aeb1ecd91a1dec45c22d2931f7b5bcd48542a",
+        "currentSourceDifferences": [
+          "frontend/cli-go/internal/inputset/inputset.go",
+          "frontend/cli-go/internal/app/issue173_stage_helpers_test.go",
+          "frontend/cli-go/internal/app/issue89_cn_cache_requirements_test.go",
+          "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go",
+          "frontend/cli-go/internal/app/liquibase_search_path_revision_requirements_test.go",
+          "frontend/cli-go/internal/app/liquibase_search_path_stage_closure_requirements_test.go"
+        ],
+        "skipComparison": {
+          "baseline": "issue173-cli-linux-rop-v1-20261208",
+          "added": [],
+          "removed": []
+        }
+      }
+    ],
+    "classification": "historical Git-format qualifications; superseded by complete physical-boundary commands, never combined"
+  },
+  "finalBoundaryReview": {
+    "scope": "SP05/SP06/F11 existing physical boundary and exact-name requirements; no new API/component/storage authority",
+    "existingTestsRed": "issue173-ci-missing-candidate-short-red-windows-20261212-v1.jsonl",
+    "existingTestsGreen": "issue173-ci-missing-candidate-short-green-windows-20261212-v1.jsonl",
+    "existingTestsUnchanged": true,
+    "draftSecurityRegression": "unpublished draft reused a project-controlled child probe for workspace authority; caught and corrected before publication",
+    "newTest": "TestIssue173ProjectEntriesDoNotAuthorizeOutsideResource",
+    "newTestScope": "Unix native symlink cases in approved F11/SP05 family, no skip or existing-expectation change",
+    "newTestSHA256": "739c7fb4c0e662ca9d842a687ba3b402c16e2bb8990f261f964fdedda5fe494e",
+    "red": "issue173-project-entry-boundary-linux-red-20261212-v1.jsonl",
+    "greenFullLiquibasePackage": "issue173-project-entry-boundary-linux-green-20261212-v1.jsonl",
+    "windowsNativeFaultSetup": "physical native-handle path plus independent os.Open sharing-denial prerequisite; original fault assertions retained; hosted-runner cause not established by the earlier failing stages",
+    "finalFocusedWindows": {
+      "rawEventsSHA256": "c1fdec27aaa8af7f3b86db81f4c00e1df7e61b957357629a77a8f0664b1d5d40",
+      "pass": 13,
+      "fail": 0,
+      "goVersion": "go1.25.0",
+      "shortTEMPOutsideGit": true
+    },
+    "invalidFullWindowsAttempt": {
+      "campaign": "issue173-cli-windows-physical-boundary-v1-20261212",
+      "classification": "TEMP mistakenly inside Git; four Git-negative test groups, seven failed events; never accepted as coverage evidence"
+    },
+    "actualHeadCI": "required; GitHub PR #176 records the outcome independently of this pre-publication record",
+    "review": "no known remaining P0-P2 in the corrected boundary design and regression tests"
+  },
+  "evidenceAddendum": {
+    "path": "coverage/issue173-boundary-evidence-20261212-v2.zip",
+    "sha256": "f50532c1c0e7d962999365c8e174cd694af641e42375e9abd1413732eb7b4e80",
+    "bytes": 7638718,
+    "files": 1232,
+    "manifestSHA256": "30b5ea2c05375c3650592f6a25f787bf5102a9f268b268e723aaa12dbb73ed9a",
+    "classification": "immutable physical-boundary addendum; complete commands remain separate; invalid v1 full attempt is diagnostic only"
   }
 }

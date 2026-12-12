@@ -696,12 +696,10 @@ func (t *tracker) validateWithinRoot(path string) error {
 		return err
 	}
 	if _, ok := t.fs.(inputset.OSFileSystem); ok {
-		if resolved, err := filepath.EvalSymlinks(root); err == nil {
-			root = resolved
-		}
-		if resolved, err := filepath.EvalSymlinks(abs); err == nil {
-			abs = resolved
-		}
+		// SP05/SP06: a missing candidate still shares the physical workspace
+		// frame. Resolve its existing ancestor before trying the next root.
+		root = canonicalSearchBoundary(root)
+		abs = canonicalSearchBoundary(abs)
 	}
 	rel, err := filepath.Rel(root, abs)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {

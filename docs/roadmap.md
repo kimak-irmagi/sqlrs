@@ -79,9 +79,13 @@ gantt
 Search-path selection, exact dependency capture, resource names, persisted
 bindings and semantic cache identities are implemented. The approved coverage
 programme and supplement passed separate Windows/Linux engine runs: 95.4883%
-and 95.5582%, every one of 31 packages at least 95%. Unchanged complete CLI
-receipts meet 95% in every package on both OSes. No new skips were introduced.
+and 95.5582%, every one of 31 packages at least 95%. Fresh complete CLI
+receipts after the boundary review meet 95% in every package on both OSes. No new skips were introduced.
 Normal/reference native checks and all twelve full public-project variants passed.
+
+Final review corrected missing-candidate checks across physical path aliases.
+Workspace and selected-root boundaries do not depend on project-controlled
+synthetic child names.
 
 On December 12 the user approved closing #173 after PR review, required CI and
 merge. K2–K4/D04–D06 remain mandatory unpassed recovery cases in #170 with #171

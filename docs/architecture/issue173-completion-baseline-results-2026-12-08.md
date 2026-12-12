@@ -986,3 +986,68 @@ all original assertions remain. No runtime, product IO or CI budget is changed.
 Focused local fixture checks passed: CLI 112 events and startup 62 events,
 without skips or failures. These are regression checks, not replacement module
 coverage profiles. The actual published head still requires full CI.
+
+## CI missing-candidate boundary defect, December 12
+
+The second run (`48932654386`, head `d2dd0cb`) passed the corrected app fixtures
+and all runtime jobs, but alias/inputset tests still failed on macOS and Windows.
+The initial fixture-only diagnosis was incomplete: the OS-backed Liquibase
+collector canonicalized an existing workspace root but left a nonexistent search
+candidate in its original path spelling, falsely reporting `outside_workspace`
+instead of trying subsequent roots or returning a missing resource.
+
+The existing alias and Liquibase tests reproduce this unchanged with short TEMP:
+`issue173-ci-missing-candidate-short-red-windows-20261212-v1`. The collector now
+uses the existing canonical boundary rule for both root and candidate, including
+the existing parent of a missing path and preservation of significant whitespace.
+Virtual filesystem coordinates and outside-root/symlink refusal requirements are
+unchanged. The same tests pass 596 events / 2 existing skips / 0 failures in
+`issue173-ci-missing-candidate-short-green-windows-20261212-v1`. No existing test
+expectation was changed. This is inside approved SP05/SP06/F11 requirements.
+
+The native Windows sharing fixtures additionally open the physical path spelling
+and independently verify read denial; their original fault assertions remain.
+Unexpectedly successful probe reads report both native file identities. The
+cause of the hosted-runner sharing failures is not yet established. Full CLI
+Windows/Linux qualification is running serially against frozen inputs; previous
+CLI metrics do not qualify the changed collector source.
+
+Review additionally caught a security regression in the unpublished first draft:
+using a project-controlled child as a boundary probe could authorize an outside
+resource. The retained SP05/F11 public-pipeline regression fails the draft and
+passes the correction; the full Linux Liquibase package passes 464 events,
+without skips/failures. Existing paths are now resolved directly and missing tails
+through their parent, preserving exact names without probing a synthetic child.
+See the [final boundary review](liquibase-search-path-tests.md#final-sp05f11-boundary-review-december-12).
+
+The first full Windows physical-boundary command is invalid for acceptance:
+its owned short TEMP was mistakenly inside the repository, so Git-negative
+fixtures correctly discovered the enclosing repository (seven failed events
+across four ready test groups). It is retained as diagnostic evidence, not a
+coverage pass. The replacement v2 TEMP is independently verified outside Git.
+No test assertion was changed to accommodate this orchestration error.
+
+## Final physical-boundary qualification
+
+The complete v2 commands passed separately: Windows 3434 pass / 21 skip / 0 fail,
+12486/12921 statements (96.6333875087%); Linux 3487 / 38 / 0,
+12587/13094 (96.1279975561%). Every one of 23 packages meets 95% on each OS.
+Each 592-file source set stayed unchanged; skip inventories match the preceding
+Git-format qualification and ROP exactly. These results supersede only the old
+CLI receipts. No selected/native/cross-platform profile is added.
+
+The refined native Windows sharing fixture passed 13 focused events on Go
+1.25.0 with short TEMP outside Git, zero failures. This is a fault-fixture check,
+not a replacement full engine profile. Comparing all original engine inputs
+finds only three test-setup/EOF differences; engine product bytes are unchanged.
+The selected native acceptance tests do not invoke the changed fault-fixture
+helper. Original engine/native receipts remain separate with this applicability
+audit, and actual-head CI remains mandatory.
+
+The portable record preserves the superseded CLI epoch, current complete CLI
+metrics/hashes, exact source deltas, red/green controls and the archive addendum
+`issue173-boundary-evidence-20261212-v2.zip`: 1232 files, 7638718 bytes,
+SHA-256 `f50532c1c0e7d962999365c8e174cd694af641e42375e9abd1413732eb7b4e80`.
+Every archived file hash and ZIP CRC was verified. The older v1 archive is
+immutable historical evidence; the invalid first physical-boundary attempt is
+retained only as diagnostics. No failing command is relabeled as a pass.

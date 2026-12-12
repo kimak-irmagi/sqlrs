@@ -75,7 +75,7 @@ func validateSearchOptionShape(args []string) *inputset.UserError {
 
 // resolveSearchCoordinate uses the existing workspace boundary and converter
 // while retaining significant Unicode whitespace in a selected search root.
-// The temporary suffix is only a canonicalization probe, never a file operation.
+// Boundary resolution must not consult a project-controlled child entry.
 func resolveSearchCoordinate(value string, resolver inputset.Resolver) (string, error) {
 	if strings.TrimSpace(value) == value {
 		return resolver.ResolvePath(value)
@@ -85,7 +85,7 @@ func resolveSearchCoordinate(value string, resolver inputset.Resolver) (string, 
 		path = filepath.Join(resolver.BaseDir, filepath.FromSlash(path))
 	}
 	path = filepath.Clean(path)
-	canonical := filepath.Dir(inputset.CanonicalizeBoundaryPath(filepath.Join(path, ".sqlrs-search-boundary")))
+	canonical := canonicalSearchBoundary(path)
 	if !inputset.IsWithin(inputset.CanonicalizeBoundaryPath(resolver.Root), canonical) {
 		return "", inputset.Errorf("path_outside_workspace", "file path must be within workspace root: %s", path)
 	}
@@ -184,10 +184,20 @@ func (t *tracker) bindResource(operand string) (ResourceBinding, error) {
 
 // withinSearchRoot checks canonical containment without trimming resource names.
 func withinSearchRoot(root, path string) bool {
-	canonical := func(value string) string {
-		return filepath.Dir(inputset.CanonicalizeBoundaryPath(filepath.Join(value, ".sqlrs-search-boundary")))
+	return inputset.IsWithin(canonicalSearchBoundary(root), canonicalSearchBoundary(path))
+}
+
+// canonicalSearchBoundary resolves existing paths directly and missing tails
+// through their existing ancestor. Split retains a separator after the parent,
+// preserving meaningful whitespace through the shared normalizer without
+// consulting a project-controlled child entry (SP05/SP06/F11).
+func canonicalSearchBoundary(value string) string {
+	value = filepath.Clean(value)
+	if resolved, err := filepath.EvalSymlinks(value); err == nil {
+		return resolved
 	}
-	return inputset.IsWithin(canonical(root), canonical(path))
+	parent, leaf := filepath.Split(value)
+	return filepath.Join(inputset.CanonicalizeBoundaryPath(parent), leaf)
 }
 
 func sameSearchFile(left, right string) bool {

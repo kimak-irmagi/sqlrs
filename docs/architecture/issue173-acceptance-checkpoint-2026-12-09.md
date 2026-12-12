@@ -13,15 +13,15 @@ retains exact separate results, package totals and source hashes for PR review.
 
 ## Evidence scope
 
-- **C**: final complete CLI commands after F12's Git object-format fix:
-  `issue173-cli-windows-git-format-v1-20261212` passed 3434 events / 21 skips,
-  no failures, 12485/12920 statements (96.6331269350%). Separate Linux
-  `issue173-cli-linux-git-format-v1-20261212` passed 3484 events / 38 skips,
-  no failures, 12586/13093 (96.1277018254%). All 23 packages meet 95% on each OS;
-  both 591-file source snapshots were unchanged during execution and skip
-  inventories exactly match ROP. The later one-line BlobOIDer comment correction
-  preserves executable bytes, line counts and coverage positions; its exact
-  source delta is recorded, and published-commit CI remains required.
+- **C**: final complete CLI commands after the Git-format and physical-boundary
+  fixes: `issue173-cli-windows-physical-boundary-v2-20261212` passed 3434 events /
+  21 skips, no failures, 12486/12921 statements (96.6333875087%). Separate Linux
+  `issue173-cli-linux-physical-boundary-v2-20261212` passed 3487 events / 38 skips,
+  no failures, 12587/13094 (96.1279975561%). All 23 packages meet 95% independently
+  on each OS. Both 592-file input sets stayed unchanged during execution; skip
+  inventories exactly match the preceding qualification and ROP. The Windows
+  short TEMP is independently verified outside Git. There are no later CLI source
+  deltas; published-commit CI remains required.
 - **E**: complete engine qualification after the approved residual tests:
   `issue173-full-engine-windows-residual-final-v1-20261211` passed 11998 events /
   57 skips, no failures, with unchanged inputs: 17355/18175 statements
@@ -48,6 +48,13 @@ Test names below identify representative entry points, not a claim that one
 selector exhausts every assertion in its SP row. Final F15 evidence must retain
 the full leaf inventory and all outstanding dependencies.
 
+
+Only three test-setup/formatting files differ after the original E/N commands:
+the store startup fixture, shared Windows exclusive-handle fixture and an EOF
+blank line in the queue helper. Engine product bytes are unchanged; exact deltas
+and selected-native applicability are listed in the portable record. The current
+commit must pass full CI.
+
 ## Requirement index
 
 | Row | Implemented controls / test entry points | Qualification still required |
@@ -56,7 +63,7 @@ the full leaf inventory and all outstanding dependencies.
 | SP02 | C `TestLiquibaseSearchPathSelectionPrecedence`, `TestLiquibaseSearchPathPropertyAliases`; E defaults selection; U public relative defaults | Complete engine qualification passed. |
 | SP03 | C properties source-decoding and invalid-input matrices; E `TestFileBearingProperties`; N V01–V18 | Complete engine qualification passed; native source-specific behavior remains separately classified. |
 | SP04 | C duplicate-option/missing-operand and public command-shape matrices; E `TestLiquibaseSearchPathEngineRejectsDuplicates` | Complete engine qualification passed. |
-| SP05 | C resource eligibility; E `TestLiquibaseSearchPathMainLookup`; N relative/eligible-absolute/outside controls | Complete engine qualification passed. |
+| SP05 | C resource eligibility and `TestIssue173ProjectEntriesDoNotAuthorizeOutsideResource`; E `TestLiquibaseSearchPathMainLookup`; N relative/eligible-absolute/outside controls | Complete engine qualification passed. |
 | SP06 | C duplicate policy and overlapping roots; E captured selection; N duplicate/root-order vectors | Complete engine qualification passed. |
 | SP07 | C nested/structured closure and relative-default matrices; E admission source closure; U recursive includeAll; N public fixture observations | Complete engine qualification and the full public-project matrix passed. |
 | SP08 | C `TestLiquibaseSearchPathCommandConsumers`, `TestLiquibaseSearchPathDiffSides`, `TestLiquibaseSearchPathAliasCheckAndCreate` | Preserve unchanged CLI qualification in final evidence. |

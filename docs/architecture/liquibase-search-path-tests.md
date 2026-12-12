@@ -1100,3 +1100,26 @@ Review checked normal admission, a positive CAS-only control, native forwarding
 before the single read refusal, independent inventories and exact cleanup.
 No known P0–P2 issue remains. Component runtime observations are not native SQL
 or recovery-dispatcher evidence.
+
+## Final SP05/F11 boundary review, December 12
+
+Within the approved F11 outside-root/security family,
+`TestIssue173ProjectEntriesDoNotAuthorizeOutsideResource` adds two Unix filesystem
+cases through the public normalize/collect sequence. A real in-root resource is
+the positive control. Replacing it with an outside-file symlink must return no
+input set, both without special project entries and with project-controlled
+`.sqlrs-search-boundary` symlinks. Original outside bytes remain unchanged.
+The test uses owned directories and real symlinks, with no product hook, test
+skip or native continuation claim. It does not change any ready expectation.
+No contradiction with existing approved tests was found.
+
+The first draft missing-candidate fix reused the old synthetic-child boundary
+probe for workspace checking. Review reproduced an outside-resource acceptance
+only in that unpublished draft; the ordinary symlink negative still refused.
+The unchanged new test is retained. The corrected helper resolves an existing
+path directly; for a missing tail, it canonicalizes the parent with its trailing
+separator retained and joins the exact leaf. It never consults a synthetic child.
+The same helper replaces the Unicode-root probe. This preserves significant
+whitespace and the original workspace/selected-root authority without new APIs.
+The full Linux Liquibase package passed 464 test events, zero skips/failures.
+P0–P2 review of this correction found no remaining issue.
