@@ -3302,8 +3302,8 @@
     "nativeSharingCasesPassed": true,
     "previousFailure": "package-wide 20m timers in prepare and queue, not native read-denial assertion failures",
     "adr": "docs/adr/2026-12-12-windows-engine-ci-isolation.md",
-    "workflowSHA256": "a6d3a3957fd59703781225962bd818a9845af89f8a914d3880377b0347b114c4",
-    "validationSHA256": "e108ff95a5261678fd8c4ae27720a8d099c12b6fe3e54ac04839801033bc6ab3",
+    "workflowSHA256": "b5ed604efeb7babec7c163a75de1a5c9471b24bd4f17eeac38b78ecf25409c33",
+    "validationSHA256": "e3a06b8a1f805988a8672ff3a5790464273372e49949b32ea4c151e6031a869c",
     "matrixRows": 8,
     "packagesExactlyOncePerOS": 31,
     "isolatedWindowsPackages": [
@@ -3325,6 +3325,18 @@
       "allEightRowsHostBashChecked": true,
       "commandArraysAlwaysNonempty": true,
       "actualMacOSCI": "required"
+    },
+    "previousValidationHashes": [
+      "e108ff95a5261678fd8c4ae27720a8d099c12b6fe3e54ac04839801033bc6ab3"
+    ],
+    "isolatedWindowsPackageTimeout": "40m",
+    "suiteAllowanceADR": "docs/adr/2026-12-12-windows-coverage-suite-allowance.md",
+    "isolated20mObservation": {
+      "run": 48941488103,
+      "prepare": "passed",
+      "queue": "umbrella package timeout, current case less than one second; no failing individual assertions",
+      "qualifiedLocalQueueSameCaseAtSeconds": 542.237271,
+      "qualifiedLocalQueueTotalSeconds": 1014.197327
     }
   }
 }

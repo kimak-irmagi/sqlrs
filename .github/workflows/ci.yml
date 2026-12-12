@@ -303,6 +303,11 @@ jobs:
           if [[ "${{ matrix.runner }}" == "windows-latest" && "${{ matrix.group }}" != "fast" ]]; then
             test_executor+=(-p=1)
             test_timeout=20m
+            if [[ "${{ matrix.group }}" == "prepare" || "${{ matrix.group }}" == "queue" ]]; then
+              # The expanded suites use the same package allowance as their
+              # complete qualified run; individual test deadlines stay intact.
+              test_timeout=40m
+            fi
           fi
           "${test_executor[@]}" "${pkgs[@]}" -timeout="$test_timeout" -covermode=count -coverprofile=../../coverage-engine-${{ matrix.runner }}-${{ matrix.group }}.out -json \
             | tee "$json_log" "$test_log"

@@ -4,6 +4,10 @@ Conversation timestamp: 2026-09-16 14:24 Asia/Novosibirsk (07:24 UTC).
 GitHub user ID: @evilguest. Agent: Codex (GPT-6).
 Status: accepted; the user requested this optimization within PR #106.
 
+The aggregate allowance for the enlarged prepare/queue suites is superseded by
+[the December suite allowance](2026-12-12-windows-coverage-suite-allowance.md).
+All fixture, durability and package-partition decisions remain accepted.
+
 ## Question
 
 How can coverage tests finish faster without reducing storage guarantees?

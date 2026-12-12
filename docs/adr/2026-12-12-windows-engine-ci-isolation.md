@@ -6,6 +6,10 @@
 - Authority: approved finite coverage programme and completion of issue #173 CI; backend instructions recommend per-package coverage execution.
 - Status: execution-layout decision, validation pending in published-commit CI.
 
+The aggregate allowance for the enlarged prepare/queue suites is superseded by
+[the December suite allowance](2026-12-12-windows-coverage-suite-allowance.md).
+All fixture, durability and package-partition decisions remain accepted.
+
 ## Question and evidence
 
 How can the full Windows SQLite suites finish under the accepted CI ceiling?

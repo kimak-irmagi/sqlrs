@@ -1101,3 +1101,20 @@ verify nonempty command arrays, the unchanged exact package partition, limits
 and artifact collection in `issue173-windows-ci-partition-20261212-v2.json`.
 The v1 validation checked the host shell, not the native macOS shell; its failed
 CI result remains diagnostic. Current macOS CI must confirm compatibility.
+
+## Expanded-suite allowance after the isolated run
+
+Run `48941488103` passed the complete isolated Windows prepare package and every
+other test job; only queue exhausted the umbrella twenty-minute timer. Its
+current case had run for less than a second, without a failing assertion. The
+same case starts at 542.237 seconds of the successful 1014.197-second local
+queue receipt, so the partial hosted run is not a complete qualification.
+
+The [narrow execution allowance](../adr/2026-12-12-windows-coverage-suite-allowance.md)
+aligns both isolated heavy Windows jobs with the bounded forty-minute allowance
+already used by the approved complete qualification. The ordinary Windows slow
+row stays at twenty minutes; other rows stay at ten. Tests, their own deadlines,
+SQLite durability, package partition and 95% gates are unchanged. Only the old
+aggregate allowance for these expanded suites is superseded; no Go source is
+changed and no partial result is relabeled. Eight-row validation is retained in
+`issue173-windows-ci-partition-20261212-v3.json`. Actual-head CI must finish.
