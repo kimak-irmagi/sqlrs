@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/sqlrs/engine-local/internal/prepare/fileops"
 )
 
 const protectedContainerPath = "/sqlrs/protected/liquibase.properties"
@@ -29,11 +31,18 @@ type ProtectedConfig struct {
 	HostPath      string
 	ContainerPath string
 	directory     string
+	ops           fileops.Ops
 }
 
 // CreateProtected writes one read-only-to-container defaults file with
 // ordinary project settings and engine-owned connection values.
 func CreateProtected(options ProtectedOptions) (*ProtectedConfig, error) {
+	return createProtected(options, fileops.Native{})
+}
+
+// createProtected retains the provider chosen for this owner through cleanup.
+// FileOps ownership and secret-handling requirements are defined by S01.
+func createProtected(options ProtectedOptions, ops fileops.Ops) (*ProtectedConfig, error) {
 	root := filepath.Clean(options.Root)
 	if !filepath.IsAbs(root) || strings.TrimSpace(options.URL) == "" || strings.TrimSpace(options.Username) == "" {
 		return nil, fmt.Errorf("absolute protected root, database URL, and username are required")
@@ -46,10 +55,10 @@ func CreateProtected(options ProtectedOptions) (*ProtectedConfig, error) {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
-	if err := os.MkdirAll(root, 0o700); err != nil {
+	if err := ops.MkdirAll(root, 0o700); err != nil {
 		return nil, fmt.Errorf("cannot prepare protected Liquibase root: %w", err)
 	}
-	dir, err := os.MkdirTemp(root, "lb-protected-")
+	dir, err := ops.MkdirTemp(root, "lb-protected-")
 	if err != nil {
 		return nil, fmt.Errorf("cannot create protected Liquibase directory: %w", err)
 	}
@@ -74,16 +83,19 @@ func CreateProtected(options ProtectedOptions) (*ProtectedConfig, error) {
 	// The exact file is bind-mounted read-only for the image's unprivileged
 	// user. The containing host directory remains private (0700), so host
 	// users cannot traverse to the file despite its container-readable mode.
-	if err := os.WriteFile(file, []byte(body.String()), 0o644); err != nil {
-		_ = os.Remove(dir)
+	if err := ops.WriteFile(file, []byte(body.String()), 0o644); err != nil {
+		// A native write can leave partial bytes before failing. Both paths are
+		// owned by this fresh exclusive directory (S01/E03).
+		_ = ops.Remove(file)
+		_ = ops.Remove(dir)
 		return nil, fmt.Errorf("cannot write protected Liquibase settings: %w", err)
 	}
-	if err := os.Chmod(file, 0o444); err != nil {
-		_ = os.Remove(file)
-		_ = os.Remove(dir)
+	if err := ops.Chmod(file, 0o444); err != nil {
+		_ = ops.Remove(file)
+		_ = ops.Remove(dir)
 		return nil, fmt.Errorf("cannot protect Liquibase settings: %w", err)
 	}
-	return &ProtectedConfig{HostPath: file, ContainerPath: protectedContainerPath, directory: dir}, nil
+	return &ProtectedConfig{HostPath: file, ContainerPath: protectedContainerPath, directory: dir, ops: ops}, nil
 }
 
 func invalidPropertiesKey(key string) bool {
@@ -127,11 +139,15 @@ func (config *ProtectedConfig) Close() error {
 	if config == nil {
 		return nil
 	}
-	fileErr := os.Remove(config.HostPath)
+	ops := config.ops
+	if ops == nil {
+		ops = fileops.Native{}
+	}
+	fileErr := ops.Remove(config.HostPath)
 	if errors.Is(fileErr, os.ErrNotExist) {
 		fileErr = nil
 	}
-	dirErr := os.Remove(config.directory)
+	dirErr := ops.Remove(config.directory)
 	if errors.Is(dirErr, os.ErrNotExist) {
 		dirErr = nil
 	}

@@ -60,3 +60,31 @@ type boundCloneMaterializerFunc func(context.Context, queue.ClonePlan) (string, 
 func (f boundCloneMaterializerFunc) MaterializeBoundClone(ctx context.Context, clone queue.ClonePlan) (string, error) {
 	return f(ctx, clone)
 }
+
+// projectedOrdinaryLiquibaseProperties prevents already selected file-bearing
+// aliases from being interpreted again by the native defaults provider. Copy
+// the map: admitted original values still belong to effective-input identity.
+// See liquibase-search-path-component-amendment.md В§2 and SP18.
+func projectedOrdinaryLiquibaseProperties(properties map[string]string, args []string) map[string]string {
+	hasMain := false
+	for _, arg := range args {
+		if arg == "--changelog-file" || strings.HasPrefix(arg, "--changelog-file=") {
+			hasMain = true
+			break
+		}
+	}
+	ordinary := make(map[string]string, len(properties))
+	for key, value := range properties {
+		lower := strings.ToLower(key)
+		if lower == "searchpath" || lower == "liquibase.searchpath" {
+			continue
+		}
+		// A defaults-only main still needs its existing provider value until
+		// that operand has been explicitly selected and projected as well.
+		if hasMain && (lower == "changelogfile" || lower == "liquibase.changelogfile" || lower == "liquibase.command.changelogfile") {
+			continue
+		}
+		ordinary[key] = value
+	}
+	return ordinary
+}

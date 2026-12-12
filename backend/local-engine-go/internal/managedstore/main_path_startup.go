@@ -89,6 +89,11 @@ func initializeMainPath(ctx context.Context, db *sql.DB, inventory func(context.
 	if err != nil {
 		return format, startupMainPathError(ctx, err)
 	}
+	// Refuse unsupported saved search meaning before inventory or writes,
+	// under this same connection and transaction (search amendment §5).
+	if err := rejectUnfinishedLiquibaseSearchBinding(ctx, tx); err != nil {
+		return format, err
+	}
 	format, err = sqlite.EnsureManagedStoreFormat(ctx, tx, inventory)
 	if err != nil {
 		return format, err

@@ -123,7 +123,7 @@ func TestRunPrepareAliasLiquibaseResolvesChangelogRelativeToAliasFile(t *testing
 	}
 
 	args := mustStringSliceField(t, gotRequest, "liquibase_args")
-	want := "update|--changelog-file|" + filepath.Join(workspace, "examples", "migrations", "changelog.xml")
+	want := "update|--changelog-file|migrations/changelog.xml"
 	if got := strings.Join(args, "|"); got != want {
 		t.Fatalf("liquibase_args = %q, want %q", got, want)
 	}
@@ -204,7 +204,7 @@ func TestRunPrepareAliasLiquibaseResolvesSearchPathRelativeToAliasFile(t *testin
 	}
 }
 
-func TestRunPrepareAliasLiquibaseUsesSearchPathAsWorkDirForNestedAlias(t *testing.T) {
+func TestRunPrepareAliasLiquibaseKeepsAliasWorkDirWithSearchPath(t *testing.T) {
 	temp := t.TempDir()
 	setTestDirs(t, temp)
 
@@ -223,7 +223,7 @@ func TestRunPrepareAliasLiquibaseUsesSearchPathAsWorkDirForNestedAlias(t *testin
 	defer server.Close()
 
 	workspace := writeAliasWorkspace(t, temp, server.URL)
-	writePrepareAliasFile(t, workspace, filepath.Join("liquibase", "jhipster-sample-app.prep.s9s.yaml"), "kind: lb\nimage: image\nargs:\n  - update\n  - --searchPath\n  - jhipster-sample-app\n  - --changelog-file\n  - jhipster-sample-app/config/liquibase/master.xml\n")
+	writePrepareAliasFile(t, workspace, filepath.Join("liquibase", "jhipster-sample-app.prep.s9s.yaml"), "kind: lb\nimage: image\nargs:\n  - update\n  - --searchPath\n  - jhipster-sample-app\n  - --changelog-file\n  - config/liquibase/master.xml\n")
 	writeTestFile(t, filepath.Join(workspace, "liquibase", "jhipster-sample-app"), filepath.Join("config", "liquibase", "master.xml"), "<databaseChangeLog/>\n")
 
 	withWorkingDir(t, workspace)
@@ -236,12 +236,12 @@ func TestRunPrepareAliasLiquibaseUsesSearchPathAsWorkDirForNestedAlias(t *testin
 
 	args := mustStringSliceField(t, gotRequest, "liquibase_args")
 	wantSearch := filepath.Join(workspace, "liquibase", "jhipster-sample-app")
-	wantChangelog := filepath.Join(wantSearch, "config", "liquibase", "master.xml")
+	wantChangelog := "config/liquibase/master.xml"
 	if got := strings.Join(args, "|"); got != "update|--searchPath|"+wantSearch+"|--changelog-file|"+wantChangelog {
 		t.Fatalf("liquibase_args = %q, want %q", got, "update|--searchPath|"+wantSearch+"|--changelog-file|"+wantChangelog)
 	}
-	if got, ok := gotRequest["work_dir"].(string); !ok || !pathutil.SameLocalPath(got, wantSearch) {
-		t.Fatalf("work_dir = %v, want %q", got, wantSearch)
+	if got, ok := gotRequest["work_dir"].(string); !ok || !pathutil.SameLocalPath(got, filepath.Join(workspace, "liquibase")) {
+		t.Fatalf("work_dir = %v, want %q", got, filepath.Join(workspace, "liquibase"))
 	}
 }
 

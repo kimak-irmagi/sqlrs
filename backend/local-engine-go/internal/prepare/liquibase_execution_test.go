@@ -183,6 +183,8 @@ func TestExecuteLiquibaseStepMissingContainerID(t *testing.T) {
 }
 
 func TestExecuteLiquibaseStepRunError(t *testing.T) {
+	// J01 keeps passthrough independent of the host's ambient WSL mode.
+	setWSLForTest(t, false)
 	liquibase := &fakeLiquibaseRunner{output: "boom", err: context.Canceled}
 	mgr := newManagerWithDeps(t, &fakeStore{}, newQueueStore(t), &testDeps{liquibase: liquibase})
 	prepared := preparedRequest{request: Request{PrepareKind: "lb", LiquibaseEnv: map[string]string{"JAVA_HOME": "C:\\Java"}}}

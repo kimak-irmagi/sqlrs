@@ -1,0 +1,76 @@
+{
+  "repository": "https://github.com/jhipster/jhipster-sample-app",
+  "commit": "6b000b5d23a36c45e01472471b84a44fa2464044",
+  "sourceBase": "src/main/resources/",
+  "selectedPrefix": "src/main/resources/config/liquibase/",
+  "liquibaseVersion": "5.0.3",
+  "preparedAt": "2026-12-07T16:42:26.828729+00:00",
+  "files": {
+    "config/liquibase/changelog/00000000000000_initial_schema.xml": {
+      "gitBlob": "8ee1b040a82c1f063c5fa92434e0f1e1839a63a6",
+      "sha256": "855fa9bd1148b2dbf0834864952b7782c0e7b47ee95a87fb75a0904b110756ce",
+      "size": 5692
+    },
+    "config/liquibase/changelog/20150805124838_added_entity_BankAccount.xml": {
+      "gitBlob": "1cfc1dfef045b31ec4197ea6a710d69403d28857",
+      "sha256": "547bb8c2646db509a886b3a61b09cf9951a200f681d89da379589a1bebcec4c4",
+      "size": 2503
+    },
+    "config/liquibase/changelog/20150805124838_added_entity_constraints_BankAccount.xml": {
+      "gitBlob": "a1af14f1cf5fb1a0dd135c629e474b1c3527df1c",
+      "sha256": "1de28fbd667ddc9c1a19fc75e9bcdf3304bcb0f13f8c8e5b99914de12ae33047",
+      "size": 1031
+    },
+    "config/liquibase/changelog/20150805124936_added_entity_Label.xml": {
+      "gitBlob": "599ac85fb1413d25b9440ad187fe5a7861ee6184",
+      "sha256": "0d65ec1fa45535969ea5f1ed389eda5a0e8f0943af567c2242767803be51437f",
+      "size": 2178
+    },
+    "config/liquibase/changelog/20150805125054_added_entity_Operation.xml": {
+      "gitBlob": "6e510fb441f1675e4f81b6d9cfe0403880e4bdd7",
+      "sha256": "0e159176df50c0bc95fc465bb9c777e8a4726c767d770d50fdfa679ee2a9af03",
+      "size": 3290
+    },
+    "config/liquibase/changelog/20150805125054_added_entity_constraints_Operation.xml": {
+      "gitBlob": "ff4b9ea7a386900604e5ef166784fc3656eca2de",
+      "sha256": "63c4b17bc2402af61266543d7c3aa9653627592c90638bdc87b5d0177ceeab77",
+      "size": 1799
+    },
+    "config/liquibase/data/authority.csv": {
+      "gitBlob": "af5c6dfa186d3b5de3b3eb854ea9a044c222459e",
+      "sha256": "4c3c50d84505e167b50d59638b4ca1737e180838382bccddf1059435b8f1cb4f",
+      "size": 26
+    },
+    "config/liquibase/data/user.csv": {
+      "gitBlob": "fbc52da39368a0e4f2adf1614dce06439b3d3b19",
+      "sha256": "c5ab67c9312f9c683005a9d6efb20166a4834ebbe0ab30bf1552b2dbe3f1a2f5",
+      "size": 359
+    },
+    "config/liquibase/data/user_authority.csv": {
+      "gitBlob": "01dbdef7c035e08456305ff82aad02134b4e6599",
+      "sha256": "d5f957ca84470ed0c741946479f374f30892003d516126da5da771bc85e689d9",
+      "size": 60
+    },
+    "config/liquibase/fake-data/bank_account.csv": {
+      "gitBlob": "b0bb0da50d4d4a2e5d9e5f032cbaf010c37f4300",
+      "sha256": "61a8f0ca57a49bd40915adc27827412b3536d4ba39637b7f32493e1e5d7c9198",
+      "size": 828
+    },
+    "config/liquibase/fake-data/label.csv": {
+      "gitBlob": "37e64cba364bf005ef5f87f598b373d0eb454b6a",
+      "sha256": "71f00a4aacb8fe834b736b0673be5b9902e91052ac81f9afa137c1b8b816d660",
+      "size": 540
+    },
+    "config/liquibase/fake-data/operation.csv": {
+      "gitBlob": "977f45b86fd4e423cb4fd50a5baeceb861c5eba0",
+      "sha256": "d15f0a243e13ca16c1027bf15b5a43ceebae6fe1e1d01c6d12e28991fcd6b0bd",
+      "size": 1402
+    },
+    "config/liquibase/master.xml": {
+      "gitBlob": "9413660b11d6b44c8dacf032ed9b9def482f252d",
+      "sha256": "4b7d519fc24fbc8452bf166cd76d77fe45a96617aeb8a591cf69c28b6f8c8fc2",
+      "size": 2298
+    }
+  },
+  "classification": "approved SP22 fixture prerequisites only; no native/product qualification or coverage credit"
+}

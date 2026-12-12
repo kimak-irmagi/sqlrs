@@ -70,9 +70,6 @@ func (m *PrepareService) ensureCacheCapacity(ctx context.Context, jobID string, 
 			"error": err.Error(),
 		})
 	}
-	if !settings.Enabled {
-		return nil
-	}
 	if settings.EffectiveMax <= 0 {
 		return capacityError("cache_limit_too_small", "effective cache limit is too small", map[string]any{
 			"phase":               phase,
@@ -257,9 +254,6 @@ func (m *PrepareService) loadCapacitySettings(storeTotalBytes int64) (capacitySe
 	reserve := defaultReserveBytes(storeTotalBytes)
 	if reserveOverride != nil {
 		reserve = *reserveOverride
-	}
-	if reserve < 0 {
-		reserve = 0
 	}
 	effectiveFromStore := storeTotalBytes - reserve
 	if effectiveFromStore < 0 {

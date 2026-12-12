@@ -95,8 +95,8 @@ func TestNormalizeWorkDirCoverage(t *testing.T) {
 func TestRewriteLiquibasePathArg(t *testing.T) {
 	root := t.TempDir()
 	cwd := root
-	if _, err := rewriteLiquibasePathArg("--searchPath", "", root, cwd, nil); err == nil {
-		t.Fatalf("expected empty searchPath error")
+	if got, err := rewriteLiquibasePathArg("--searchPath", "", root, cwd, nil); err != nil || got != "" {
+		t.Fatalf("empty search override must retain inheritance: %q, %v", got, err)
 	}
 }
 
@@ -165,8 +165,11 @@ func TestPrepareResultLiquibaseWorkDirConversion(t *testing.T) {
 
 func TestNormalizeLiquibaseArgsMissingSearchPathValue(t *testing.T) {
 	root := t.TempDir()
-	_, err := normalizeLiquibaseArgs([]string{"--searchPath="}, root, root, nil)
-	if err == nil {
+	got, err := normalizeLiquibaseArgs([]string{"--searchPath="}, root, root, nil)
+	if err != nil || len(got) != 1 || got[0] != "--searchPath=" {
+		t.Fatalf("existing empty operand must retain inheritance: %q, %v", got, err)
+	}
+	if _, err := normalizeLiquibaseArgs([]string{"--searchPath"}, root, root, nil); err == nil {
 		t.Fatalf("expected missing searchPath error")
 	}
 }
@@ -208,9 +211,9 @@ func TestNormalizeWorkDirConversion(t *testing.T) {
 
 func TestNormalizeLiquibaseArgsSearchPathEmptyItem(t *testing.T) {
 	root := t.TempDir()
-	_, err := normalizeLiquibaseArgs([]string{"--searchPath", "dir1, "}, root, root, nil)
-	if err == nil {
-		t.Fatalf("expected searchPath empty item error")
+	got, err := normalizeLiquibaseArgs([]string{"--searchPath", "dir1, "}, root, root, nil)
+	if err != nil || len(got) != 2 || got[1] != filepath.Join(root, "dir1")+","+root {
+		t.Fatalf("space-containing tail must retain cwd: %q, %v", got, err)
 	}
 }
 
@@ -294,9 +297,9 @@ func TestPrepareResultLiquibaseMissingCommand(t *testing.T) {
 
 func TestNormalizeLiquibaseArgsSearchPathEmpty(t *testing.T) {
 	root := t.TempDir()
-	_, err := normalizeLiquibaseArgs([]string{"--searchPath", ""}, root, root, nil)
-	if err == nil {
-		t.Fatalf("expected empty searchPath error")
+	got, err := normalizeLiquibaseArgs([]string{"--searchPath", ""}, root, root, nil)
+	if err != nil || len(got) != 2 || got[1] != "" {
+		t.Fatalf("empty operand must retain inheritance: %q, %v", got, err)
 	}
 }
 
@@ -359,9 +362,9 @@ func TestNormalizeLiquibaseArgsChangelogFileEquals(t *testing.T) {
 
 func TestNormalizeLiquibaseArgsSearchPathBadItem(t *testing.T) {
 	root := t.TempDir()
-	_, err := normalizeLiquibaseArgs([]string{"--searchPath", "dir1,,dir2"}, root, root, nil)
-	if err == nil {
-		t.Fatalf("expected searchPath empty item error")
+	got, err := normalizeLiquibaseArgs([]string{"--searchPath", "dir1,,dir2"}, root, root, nil)
+	if err != nil || len(got) != 2 || got[1] != strings.Join([]string{filepath.Join(root, "dir1"), root, filepath.Join(root, "dir2")}, ",") {
+		t.Fatalf("empty middle element must retain cwd in order: %q, %v", got, err)
 	}
 }
 

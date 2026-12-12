@@ -122,9 +122,6 @@ func bindPrepareLiquibaseInputs(runOpts cli.PrepareOptions, workspaceRoot string
 		if err != nil {
 			return prepareStageBinding{}, err
 		}
-		if !relativizePaths {
-			workDir = deriveLiquibaseWorkDirFromArgs(args, workDir)
-		}
 		return prepareStageBinding{
 			LiquibaseArgs: args,
 			WorkDir:       workDir,
@@ -134,27 +131,21 @@ func bindPrepareLiquibaseInputs(runOpts cli.PrepareOptions, workspaceRoot string
 
 	baseDir := effectiveLiquibaseBindBaseDir(cwd, ctx, existing, parsed)
 	resolver := inputset.NewWorkspaceResolver(ctx.WorkspaceRoot, baseDir, nil)
+	invocation, err := inputliquibase.BindInvocationInputs(parsed.PsqlArgs, resolver, ctx.FileSystem)
+	if err != nil {
+		return prepareStageBinding{}, wrapInputsetError(err)
+	}
 	args, err := inputliquibase.NormalizeArgs(parsed.PsqlArgs, resolver, true)
 	if err != nil {
 		return prepareStageBinding{}, wrapInputsetError(err)
 	}
-	stageRoot := ""
-	stageBase := resolver.BaseDir
-	if _, _, hasLocalPaths, err := liquibaseLocalArtifacts(args, resolver, ctx.FileSystem); err != nil {
-		return prepareStageBinding{}, err
-	} else if hasLocalPaths {
-		// Liquibase may load secondary local assets during execution that are not
-		// represented in include/includeAll traversal (for example sqlFile or
-		// loadData). Stage the whole logical workspace root to preserve host-side
-		// Liquibase semantics in blob mode.
-		stageRoot, err = materializeRefTree(resolver.Root, ctx.FileSystem)
-		if err != nil {
-			return prepareStageBinding{}, err
-		}
-		stageBase = mapPathToStageRoot(resolver.Root, stageRoot, resolver.BaseDir)
-		args = rewriteLiquibaseArgsToRoot(args, resolver.Root, stageRoot)
-		cleanupCurrent = joinCleanup(func() error { return os.RemoveAll(stageRoot) }, cleanup)
+	stageRoot, err := materializeLiquibaseRefInputs(resolver.Root, resolver.BaseDir, invocation, ctx.FileSystem)
+	if err != nil {
+		return prepareStageBinding{}, wrapInputsetError(err)
 	}
+	stageBase := mapBoundPathToStageRoot(resolver.Root, stageRoot, resolver.BaseDir)
+	args = rewriteLiquibaseArgsToRoot(args, resolver.Root, stageRoot)
+	cleanupCurrent = joinCleanup(func() error { return os.RemoveAll(stageRoot) }, cleanup)
 
 	if relativizePaths {
 		relRoot := resolver.Root
@@ -172,9 +163,6 @@ func bindPrepareLiquibaseInputs(runOpts cli.PrepareOptions, workspaceRoot string
 	workDir, err := normalizeWorkDir(stageBase, converter)
 	if err != nil {
 		return prepareStageBinding{}, err
-	}
-	if !relativizePaths {
-		workDir = deriveLiquibaseWorkDirFromArgs(args, workDir)
 	}
 
 	return prepareStageBinding{
@@ -356,7 +344,12 @@ func materializeRefTreeFromPath(logicalRoot string, current string, stageRoot st
 }
 
 func mapPathToStageRoot(logicalRoot string, stageRoot string, value string) string {
-	value = filepath.Clean(strings.TrimSpace(value))
+	return mapBoundPathToStageRoot(logicalRoot, stageRoot, filepath.Clean(strings.TrimSpace(value)))
+}
+
+// mapBoundPathToStageRoot projects coordinates after binding. Unlike raw-path
+// helpers it preserves significant whitespace in selected resource names.
+func mapBoundPathToStageRoot(logicalRoot string, stageRoot string, value string) string {
 	if stageRoot == "" || logicalRoot == "" || value == "" || !filepath.IsAbs(value) {
 		return value
 	}
@@ -518,10 +511,10 @@ func rewriteLiquibaseArgsToRoot(args []string, logicalRoot string, stageRoot str
 				continue
 			}
 			value := args[i+1]
-			if inputset.LooksLikeLiquibaseRemoteRef(value) {
+			if inputset.LooksLikeLiquibaseRemoteRef(value) || arg == "--changelog-file" && !filepath.IsAbs(value) {
 				rewritten = append(rewritten, value)
 			} else {
-				rewritten = append(rewritten, mapPathToStageRoot(logicalRoot, stageRoot, value))
+				rewritten = append(rewritten, mapBoundPathToStageRoot(logicalRoot, stageRoot, value))
 			}
 			i++
 		case arg == "--searchPath" || arg == "--search-path":
@@ -533,17 +526,17 @@ func rewriteLiquibaseArgsToRoot(args []string, logicalRoot string, stageRoot str
 			i++
 		case strings.HasPrefix(arg, "--changelog-file="):
 			value := strings.TrimPrefix(arg, "--changelog-file=")
-			if inputset.LooksLikeLiquibaseRemoteRef(value) {
+			if inputset.LooksLikeLiquibaseRemoteRef(value) || !filepath.IsAbs(value) {
 				rewritten = append(rewritten, arg)
 			} else {
-				rewritten = append(rewritten, "--changelog-file="+mapPathToStageRoot(logicalRoot, stageRoot, value))
+				rewritten = append(rewritten, "--changelog-file="+mapBoundPathToStageRoot(logicalRoot, stageRoot, value))
 			}
 		case strings.HasPrefix(arg, "--defaults-file="):
 			value := strings.TrimPrefix(arg, "--defaults-file=")
 			if inputset.LooksLikeLiquibaseRemoteRef(value) {
 				rewritten = append(rewritten, arg)
 			} else {
-				rewritten = append(rewritten, "--defaults-file="+mapPathToStageRoot(logicalRoot, stageRoot, value))
+				rewritten = append(rewritten, "--defaults-file="+mapBoundPathToStageRoot(logicalRoot, stageRoot, value))
 			}
 		case strings.HasPrefix(arg, "--searchPath="):
 			value := strings.TrimPrefix(arg, "--searchPath=")
@@ -562,14 +555,14 @@ func rewriteLiquibaseSearchPathToRoot(value string, logicalRoot string, stageRoo
 	parts := strings.Split(value, ",")
 	out := make([]string, 0, len(parts))
 	for _, item := range parts {
-		cleaned := strings.TrimSpace(item)
+		cleaned := item
 		switch {
 		case cleaned == "":
 			out = append(out, cleaned)
 		case inputset.LooksLikeLiquibaseRemoteRef(cleaned):
 			out = append(out, cleaned)
 		default:
-			out = append(out, mapPathToStageRoot(logicalRoot, stageRoot, cleaned))
+			out = append(out, mapBoundPathToStageRoot(logicalRoot, stageRoot, cleaned))
 		}
 	}
 	return strings.Join(out, ",")
@@ -637,7 +630,7 @@ func convertLiquibaseHostPaths(args []string, convert func(string) (string, erro
 }
 
 func convertLiquibaseValue(value string, convert func(string) (string, error)) (string, error) {
-	value = strings.TrimSpace(value)
+	value = strings.TrimFunc(value, func(r rune) bool { return r <= 0x20 })
 	if value == "" || inputset.LooksLikeLiquibaseRemoteRef(value) || !filepath.IsAbs(value) {
 		return value, nil
 	}
@@ -648,7 +641,7 @@ func convertLiquibaseSearchPath(value string, convert func(string) (string, erro
 	parts := strings.Split(value, ",")
 	out := make([]string, 0, len(parts))
 	for _, item := range parts {
-		cleaned := strings.TrimSpace(item)
+		cleaned := strings.TrimFunc(item, func(r rune) bool { return r <= 0x20 })
 		if cleaned == "" || inputset.LooksLikeLiquibaseRemoteRef(cleaned) || !filepath.IsAbs(cleaned) {
 			out = append(out, cleaned)
 			continue

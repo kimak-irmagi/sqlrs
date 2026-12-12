@@ -1,0 +1,182 @@
+{
+  "date": "2026-10-28",
+  "timezone": "Asia/Novosibirsk",
+  "stage": "test_preparation_before_product_changes",
+  "qualification": false,
+  "coverage_measured": false,
+  "toolchain": "go1.25.5",
+  "execution_commands": {
+    "windows": "From the containing Go module: go test ./internal/<package> -run '<selector>' -json -count=1 -timeout=<run timeout>; remotesource was run with -v instead of -json.",
+    "linux_build": "With process-local GOOS=linux GOARCH=amd64: go test -c ./internal/<package> -o <owned-temp>/<package>.test; restore both variables afterward; no custom Go caches.",
+    "linux_run": "wsl -d Ubuntu -- <owned-temp-on-mnt-c>/<package>.test '-test.run=<selector>' '-test.v' '-test.count=1' '-test.timeout=<run timeout>'; app and CN05.1 use separate selectors to avoid shell interpretation of alternation."
+  },
+  "platforms": [
+    "windows/amd64",
+    "linux/amd64 (Ubuntu WSL, cross-compiled test binaries)"
+  ],
+  "scope_note": "Focused development observations. Test-source inventory only, not a complete immutable production-source manifest. Parent test records are excluded from leaf counts; admission-format assertions also run in parent cases.",
+  "runs": [
+    {
+      "package": "frontend/cli-go/internal/inputset/liquibase",
+      "selector": "^TestLiquibaseSearchPath",
+      "platforms": [
+        "windows/amd64",
+        "linux/amd64"
+      ],
+      "pass": 89,
+      "fail": 132,
+      "skip": 0,
+      "exit": 1,
+      "timeout": "2m Windows / 3m Linux"
+    },
+    {
+      "package": "frontend/cli-go/internal/app",
+      "selector": "^TestLiquibaseSearchPath",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "pass": 13,
+      "fail": 17,
+      "skip": 0,
+      "exit": 1,
+      "timeout": "3m"
+    },
+    {
+      "package": "frontend/cli-go/internal/app",
+      "selector": "^TestLiquibaseSearchPath|^TestIssue89CNLiquibaseBlobArtifacts$",
+      "platforms": [
+        "windows/amd64"
+      ],
+      "pass": 13,
+      "fail": 21,
+      "skip": 0,
+      "exit": 1,
+      "timeout": "3m"
+    },
+    {
+      "package": "frontend/cli-go/internal/app",
+      "selector": "^TestIssue89CNLiquibaseBlobArtifacts$",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "pass": 0,
+      "fail": 4,
+      "skip": 0,
+      "exit": 1,
+      "timeout": "2m"
+    },
+    {
+      "package": "frontend/cli-go/internal/remotesource",
+      "selector": "^TestLiquibaseSearchPathTransportRetry$",
+      "platforms": [
+        "windows/amd64",
+        "linux/amd64"
+      ],
+      "pass": 12,
+      "fail": 0,
+      "skip": 0,
+      "exit": 0,
+      "timeout": "2m"
+    },
+    {
+      "package": "backend/local-engine-go/internal/prepare",
+      "selector": "^TestLiquibaseSearchPath",
+      "platforms": [
+        "windows/amd64",
+        "linux/amd64"
+      ],
+      "pass": 65,
+      "fail": 72,
+      "skip": 0,
+      "exit": 1,
+      "timeout": "3m"
+    }
+  ],
+  "observed_gaps": [
+    "Empty and retained-empty options still use old parser behavior.",
+    "Nonempty duplicate search options reach prepare/plan/cache execution and alias check/create.",
+    "Lookup may fall back to cwd/workspace or substitute a file outside eligible roots.",
+    "Permission refusal for the first search-root candidate is treated as absence and another root is used.",
+    "Admission snapshot lacks search revision/binding; recovery accepts absent, unknown or inconsistent search metadata."
+  ],
+  "limitations": [
+    "No product Go changes made in this test-preparation step.",
+    "Not all SP01-SP24 tests are prepared.",
+    "No authoritative engine/source-manifest integration or OpenAPI schema validation is claimed by the HTTP stub.",
+    "HTTP 202 in transport tests means job admission only, not successful explicit-none resource lookup.",
+    "No native Docker, full regression, performance or coverage qualification."
+  ],
+  "test_sources": [
+    {
+      "path": "backend/local-engine-go/internal/prepare/liquibase_search_path_admission_requirements_test.go",
+      "sha256": "4d379a2d81a2813bca4bcd351bb45ed5a0b35bf6f7de464b94b8a29c64d78c74"
+    },
+    {
+      "path": "backend/local-engine-go/internal/prepare/liquibase_search_path_conformance_requirements_test.go",
+      "sha256": "218f531c4ce39f33be475ee59d8cb9186fbc8f0f50f8f4a0e7ad61888d35535f"
+    },
+    {
+      "path": "backend/local-engine-go/internal/prepare/testdata/search-path-conformance-v1.json",
+      "sha256": "8ceafa5c2bc0b55098d21d9f64215f875bbd901242f1eeb80e31881d83504ae4"
+    },
+    {
+      "path": "docs/architecture/liquibase-search-path-conformance-v1.json",
+      "sha256": "8ceafa5c2bc0b55098d21d9f64215f875bbd901242f1eeb80e31881d83504ae4"
+    },
+    {
+      "path": "frontend/cli-go/internal/app/liquibase_search_path_blob_requirements_test.go",
+      "sha256": "ffde761a7ed51e5b5d45c37357f4bcee114a885a7fce42154a8738d918995354"
+    },
+    {
+      "path": "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go",
+      "sha256": "e54e2d7f67af4de1b97ca76d7e09a103c19ccbf004d8ef6795435847ff67d42a"
+    },
+    {
+      "path": "frontend/cli-go/internal/inputset/liquibase/search_path_conformance_requirements_test.go",
+      "sha256": "bcc2395a2caa34b20e4cb9f4177ff189906fd58c31b7926f0a106b2caf6347e0"
+    },
+    {
+      "path": "frontend/cli-go/internal/inputset/liquibase/search_path_failure_requirements_test.go",
+      "sha256": "692976f805ebbed57ad633d18d0e6207e83f9b061b3a032ceb1cc53ac746742e"
+    },
+    {
+      "path": "frontend/cli-go/internal/inputset/liquibase/search_path_lookup_requirements_test.go",
+      "sha256": "42d59634800d7fe525d609107929858505819bbbaffed4f06d42efce98ae1fd0"
+    },
+    {
+      "path": "frontend/cli-go/internal/inputset/liquibase/search_path_selection_requirements_test.go",
+      "sha256": "d599985a3d429cf81727e704d4d2204d4c700a5bff6bc6a53e3b6146117735c6"
+    },
+    {
+      "path": "frontend/cli-go/internal/inputset/liquibase/testdata/search-path-conformance-v1.json",
+      "sha256": "8ceafa5c2bc0b55098d21d9f64215f875bbd901242f1eeb80e31881d83504ae4"
+    },
+    {
+      "path": "frontend/cli-go/internal/remotesource/liquibase_search_path_transport_requirements_test.go",
+      "sha256": "30a670b5e1019c9afcd2caa3bf2ece0a60908b75ce283b6aacbbd0f52b163beb"
+    },
+    {
+      "path": "frontend/cli-go/internal/app/issue89_cn_cache_requirements_test.go",
+      "sha256": "972c78e23c19b804f31958a1699032a93fcc9166a9ba6420c90391ae24dd6532"
+    }
+  ],
+  "linux_test_binaries": [
+    {
+      "name": "app.test",
+      "sha256": "e3c37d7f37dee2ac2d6e9c202ec333af8b8c093609cb97cd93400474fd8d2d9e"
+    },
+    {
+      "name": "inputset.test",
+      "sha256": "19715772bb7da1c08459ce64ce1874ee86c6fcf6e988b0deee9bf3ee771829a5"
+    },
+    {
+      "name": "remotesource.test",
+      "sha256": "cb6c09010b82a0f00bfd755d94cae09dcca4ee56d47b2f5b1f47e3e238276adc"
+    },
+    {
+      "name": "prepare.test",
+      "sha256": "7371b4ec1175ccf81f6b6ac3c3959f9989d48aa5272532fccb8323cfc0ef9037"
+    }
+  ],
+  "temporary_binary_cleanup": "Generated files are removed after focused runs; binaries can be rebuilt."
+}

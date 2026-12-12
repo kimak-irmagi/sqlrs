@@ -106,6 +106,14 @@ Resolvers encode context-dependent rules such as:
 Binding produces normalized host-side file references and search roots without
 committing to a runtime-specific path format.
 
+Liquibase additionally retains relative changelog resource operands separately
+from file coordinates. `SearchSelection` distinguishes inheritance, ordered
+explicit roots and explicit zero roots. Parsing is owned by
+`internal/inputset/liquibase`; alias/ref projections consume that value instead
+of splitting lists independently. The invocation cwd is preserved independently
+of search-root order. See the approved
+[search-path amendment](liquibase-search-path-component-amendment.md).
+
 ### 4.3 Collect
 
 The bound spec collects an `InputSet` through a filesystem abstraction:

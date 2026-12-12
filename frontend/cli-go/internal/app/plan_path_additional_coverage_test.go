@@ -99,7 +99,7 @@ func TestRunPlanKindAdditionalBranches(t *testing.T) {
 			},
 			root,
 			root,
-			[]string{"--image", "img", "--", "--search-path="},
+			[]string{"--image", "img", "--", "--search-path"},
 			"json",
 			"lb",
 		)

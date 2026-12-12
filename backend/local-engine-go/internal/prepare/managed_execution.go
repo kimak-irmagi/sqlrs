@@ -220,7 +220,7 @@ func (m *PrepareService) verifyManagedRuntime(ctx context.Context, rt *jobRuntim
 	if err != nil {
 		return err
 	}
-	proof, err := dbms.VerifyManagedAccess(ctx, connection)
+	proof, err := m.managedAccess.Verify(ctx, connection)
 	if err != nil {
 		return err
 	}
@@ -300,7 +300,7 @@ func (e *taskExecutor) createManagedInstance(ctx context.Context, jobID string, 
 	}
 	var dsn string
 	err = m.access.Activate(ctx, instanceID, rt.instance.Binding, func(secret instanceaccess.Secret) error {
-		if err := dbms.EnsureManagedPassword(ctx, connection, secret.Password); err != nil {
+		if err := m.managedAccess.EnsurePassword(ctx, connection, secret.Password); err != nil {
 			return err
 		}
 		dsn = managedDSN(rt.instance, secret.Password)

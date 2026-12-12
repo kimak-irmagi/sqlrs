@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-28",
+  "stage": "approved_test_preparation_before_product_changes",
+  "qualification": false,
+  "coverage_measured": false,
+  "toolchain": "go1.25.5",
+  "module": "backend/local-engine-go",
+  "windows_command": "go test -tags liquibase_search_path_native ./internal/prepare -run '^TestLiquibaseSearchPathNativeComparison$' -v -count=1 -timeout=30m",
+  "linux_command": "prepare.test '-test.run=^TestLiquibaseSearchPathNativeComparison$' '-test.v' '-test.count=1' '-test.timeout=30m' in Ubuntu WSL, cwd backend/local-engine-go/internal/prepare",
+  "windows": {"pass":36,"fail":36,"skip":0,"exit":1,"package_seconds":410.606},
+  "linux_wsl": {"pass":36,"fail":36,"skip":0,"exit":1,"test_seconds":315.13},
+  "counting": "72 leaves per platform: independent reference and projected product for each of V01-V18 on two versions. 36 configuration comparisons, not 72 comparisons.",
+  "pins": [
+    {"version":"5.0.3","platform":"linux/amd64","manifest":"sha256:17f98b85e6d4c33b84ee409d055f1526227c77b55dd30e3879ec5088716a32eb","image_id":"sha256:4816f161323f8b849a0310458bdcec5c5f1a35b5dd0d43ffbb5dd824379122f2","observed_java_major":21},
+    {"version":"5.0.4","platform":"linux/amd64","manifest":"sha256:89efc0141afc7c7afe8df1b8fecf30a755da2e29a55e259c3dadd24adc9aea11","image_id":"sha256:a93be6d6c4fb12016d4bce092b11d4ed25f2f3d6165431215c7f24bf02539c67","observed_java_major":21}
+  ],
+  "reference": "Literal native CLI arguments and independently authored read-only fixture tree; no product normalization, materialization, properties or fingerprint helper supplies expected selections. Positive cases assert exact SQL markers and ordered filename/id/author identities; negative cases require native lookup/ambiguity refusal, not arbitrary nonzero exit.",
+  "product": "Actual request preparation, job/source admission, immutable bundle projection, real Docker image inspection/driver selection and protected settings preparation. Only mutable tag resolution is replaced by the fixed trusted public pin. No private izess fixture or endpoint.",
+  "observations": [
+    "All 36 independent native references agree with the approved expectations on both platforms.",
+    "V08/V09/V10 reach actual projected-container validate on each version and wrongly succeed where the reference refuses lookup. Six projected native lookup failures per platform expose broad fallback/defaults handling.",
+    "The other 30 projected cases per platform fail earlier at product request preparation: relative resource name not found or retained empty search item rejected. Their projected native execution is not credited.",
+    "No native oracle disagreement was observed. These are expected missing-implementation failures, not product qualification."
+  ],
+  "cleanup": "Owned container IDs are validated against a unique ownership label and removed exactly. After both matrix runs, docker container ls -a --filter label=sqlrs.search-path-test returned no containers. No global prune. Downloaded public image cache retained.",
+  "source_sha256": {"internal/prepare/liquibase_search_path_native_comparison_test.go":"74cca2983e72064c762bb00c3bdf14f293641ad74654de5b2d68f97a59332ba0"},
+  "linux_binary_sha256":"c99f5d73cae79300719496294c3dbe816937ad09bf3082e99747bcdff98d3193",
+  "linux_build":"Process-local GOOS=linux GOARCH=amd64; go test -tags liquibase_search_path_native -c ./internal/prepare; standard caches; environment restored. Binary built before the later engine-native D test file was added.",
+  "limitations":[
+    "Explicit tagged suite has no prerequisite skips. Ordinary untagged package tests do not qualify this native suite.",
+    "Offline validate/update-sql only; no database server, applied SQL or DATABASECHANGELOG checksums in V01-V18. D-level native DB comparison remains separate.",
+    "Focused development evidence, not a complete immutable release-source manifest or accepted line coverage.",
+    "No production code or old tests changed. Remaining H/C, full regression, recovery, performance and coverage gates for #89 remain open."
+  ]
+}

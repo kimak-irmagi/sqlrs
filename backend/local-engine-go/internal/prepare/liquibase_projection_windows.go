@@ -3,6 +3,8 @@ package prepare
 import (
 	"os"
 
+	"github.com/sqlrs/engine-local/internal/prepare/fileops"
+
 	"golang.org/x/sys/windows"
 )
 
@@ -31,9 +33,9 @@ func publishProjectionOwner(source, target string) error {
 
 func syncProjectionDirectory(string) error { return nil }
 
-func prepareProjectionRemoval(path string, info os.FileInfo) error {
+func prepareProjectionRemovalWithOps(path string, info os.FileInfo, ops fileops.Ops) error {
 	if info.Mode().IsRegular() && info.Mode().Perm()&0200 == 0 {
-		return os.Chmod(path, 0600)
+		return ops.Chmod(path, 0600)
 	}
 	return nil
 }

@@ -28,7 +28,7 @@ func TestNormalizeArgsRewritesAllPathFlags(t *testing.T) {
 
 	want := []string{
 		"update",
-		"--changelog-file", filepath.Join(root, "db", "changelog.xml"),
+		"--changelog-file", "db/changelog.xml",
 		"--defaults-file=" + filepath.Join(root, "defaults.properties"),
 		"--searchPath", filepath.Join(root, "db") + "," + filepath.Join(root, "conf"),
 	}
@@ -40,7 +40,7 @@ func TestNormalizeArgsRewritesAllPathFlags(t *testing.T) {
 func TestCollectIncludesDefaultsFileAndYamlChangelog(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "defaults.properties"), "x=y\n")
-	writeFile(t, filepath.Join(root, "changelog", "root.yaml"), "databaseChangeLog:\n  - include:\n      file: child.sql\n")
+	writeFile(t, filepath.Join(root, "changelog", "root.yaml"), "databaseChangeLog:\n  - include:\n      file: child.sql\n      relativeToChangelogFile: true\n")
 	writeFile(t, filepath.Join(root, "changelog", "child.sql"), "--liquibase formatted sql\n--changeset dev:child\nselect 1;\n")
 
 	resolver := inputset.NewDiffResolver(root)
@@ -425,13 +425,12 @@ func TestValidateArgsAccumulatesLiquibaseIssues(t *testing.T) {
 
 	issues := ValidateArgs([]string{
 		"--defaults-file=missing.properties",
-		"--searchPath=",
-		"--searchPath", "migrations,,shared",
+		"--searchPath", "missing-root-a,missing-root-b",
 	}, resolver, inputset.OSFileSystem{})
 	if len(issues) != 3 {
 		t.Fatalf("expected 3 issues, got %+v", issues)
 	}
-	if issues[0].Code != "missing_path" || issues[1].Code != "empty_search_path" || issues[2].Code != "empty_search_path_item" {
+	if issues[0].Code != "missing_path" || issues[1].Code != "missing_path" || issues[2].Code != "missing_path" {
 		t.Fatalf("unexpected issues: %+v", issues)
 	}
 }

@@ -107,6 +107,14 @@ Resolvers кодируют context-dependent rules, например:
 Результат binding — normalized host-side file refs и search roots без
 привязки к runtime-specific path format.
 
+Liquibase дополнительно сохраняет относительный changelog resource operand
+отдельно от file coordinate. `SearchSelection` различает inheritance,
+упорядоченные explicit roots и explicit zero roots. Парсинг принадлежит
+`internal/inputset/liquibase`; alias/ref projections используют это значение,
+а не разбивают списки независимо. Cwd вызова сохраняется независимо от порядка
+корней. См. утверждённое
+[дополнение search path](liquibase-search-path-component-amendment.RU.md).
+
 ### 4.3 Collect
 
 Bound spec строит `InputSet` через filesystem abstraction:

@@ -404,20 +404,22 @@ func TestValidatePgbenchPathHelpers(t *testing.T) {
 func TestValidateLiquibasePathsAndRemoteRefs(t *testing.T) {
 	workspace := t.TempDir()
 	aliasPath := writeAliasFile(t, workspace, "db/liquibase.prep.s9s.yaml", "kind: lb\nargs:\n  - update\n")
-	writePlainFile(t, filepath.Join(workspace, "db"), "changelog.xml", "<xml/>\n")
+	writePlainFile(t, filepath.Join(workspace, "db"), "changelog.xml", "<databaseChangeLog/>\n")
 	writePlainFile(t, filepath.Join(workspace, "db"), "defaults.properties", "x=y\n")
 	mkdirAll(t, filepath.Join(workspace, "db", "migrations"))
 	mkdirAll(t, filepath.Join(workspace, "db", "shared"))
 
-	okIssues := validateLiquibasePathArgs([]string{
-		"update",
-		"--changelog-file=changelog.xml",
-		"--defaults-file", "defaults.properties",
-		"--searchPath", "migrations,shared",
-		"--search-path=classpath:db,https://example.com/db",
-	}, aliasPath, workspace)
-	if len(okIssues) != 0 {
-		t.Fatalf("unexpected liquibase issues: %+v", okIssues)
+	for _, option := range [][]string{{"--searchPath", ".,migrations,shared"}, {"--search-path=.,migrations,shared"}} {
+		args := append([]string{"update", "--changelog-file=changelog.xml", "--defaults-file", "defaults.properties"}, option...)
+		if issues := validateLiquibasePathArgs(args, aliasPath, workspace); len(issues) != 0 {
+			t.Fatalf("valid local invocation %q: %+v", args, issues)
+		}
+	}
+	for _, option := range [][]string{{"--searchPath", "classpath:db"}, {"--search-path=https://example.com/db"}, {"--searchPath=", "--search-path=."}} {
+		args := append([]string{"update", "--changelog-file=changelog.xml"}, option...)
+		if issues := validateLiquibasePathArgs(args, aliasPath, workspace); len(issues) == 0 {
+			t.Fatalf("unsafe invocation accepted: %q", args)
+		}
 	}
 
 	if issues := validateLiquibasePathArgs([]string{"--changelog-file"}, aliasPath, workspace); len(issues) != 1 || issues[0].Code != "missing_path_arg" {
@@ -425,10 +427,9 @@ func TestValidateLiquibasePathsAndRemoteRefs(t *testing.T) {
 	}
 	issues := validateLiquibasePathArgs([]string{
 		"--defaults-file=missing.properties",
-		"--searchPath=",
-		"--searchPath", "migrations,,shared",
+		"--searchPath", "missing-one,missing-two",
 	}, aliasPath, workspace)
-	if len(issues) < 3 {
+	if len(issues) != 3 {
 		t.Fatalf("expected multiple liquibase issues, got %+v", issues)
 	}
 	if issues := validateLiquibasePathArgs([]string{"--defaults-file", "missing.properties"}, aliasPath, workspace); len(issues) != 1 || issues[0].Code != "missing_path" {

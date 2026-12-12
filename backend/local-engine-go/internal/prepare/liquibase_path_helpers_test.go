@@ -16,8 +16,9 @@ func TestNormalizeHostPathBranches(t *testing.T) {
 	}
 
 	out, err := normalizeHostPath("classpath:db/changelog.xml", "", "path does not exist")
-	if err != nil || out != "classpath:db/changelog.xml" {
-		t.Fatalf("expected remote ref passthrough, got %q err=%v", out, err)
+	var unsupported ValidationError
+	if !errors.As(err, &unsupported) || unsupported.Code != "unsupported_resource" || out != "" {
+		t.Fatalf("expected typed unsupported resource refusal, got %q err=%v", out, err)
 	}
 
 	if _, err := normalizeHostPath("relative.sql", "", "path does not exist"); err == nil || !strings.Contains(err.Error(), "relative path requires working directory") {
@@ -53,8 +54,8 @@ func TestNormalizeLiquibaseHostPathValueSearchPath(t *testing.T) {
 		t.Fatalf("expected %q, got %q", expected, out)
 	}
 
-	if _, err := normalizeLiquibaseHostPathValue("--searchPath", dirA+",", ""); err == nil || !strings.Contains(err.Error(), "searchPath is empty") {
-		t.Fatalf("expected searchPath empty error, got %v", err)
+	if out, err := normalizeLiquibaseHostPathValue("--searchPath", dirA+",", ""); err != nil || out != filepath.Clean(dirA) {
+		t.Fatalf("expected trailing empty removal, got %q err=%v", out, err)
 	}
 }
 
@@ -159,10 +160,10 @@ func TestRewriteSinglePathAddsMountAndReuses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("rewriteSinglePath: %v", err)
 	}
-	if mapped != "/sqlrs/mnt/path1" {
+	if mapped != "/sqlrs/mnt/path1/changelog.xml" {
 		t.Fatalf("expected mapped path1, got %q", mapped)
 	}
-	if len(mounts) != 1 || mounts[0].HostPath != file {
+	if len(mounts) != 1 || mounts[0].HostPath != dir || mounts[0].ContainerPath != "/sqlrs/mnt/path1" || !mounts[0].ReadOnly {
 		t.Fatalf("expected mount entry, got %+v", mounts)
 	}
 

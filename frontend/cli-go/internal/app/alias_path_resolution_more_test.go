@@ -95,10 +95,10 @@ func TestRebaseLiquibasePathArgs(t *testing.T) {
 	}, baseDir)
 	want := []string{
 		"update",
-		"--changelog-file", filepath.Join("workspace", "aliases", "migrations", "changelog.xml"),
+		"--changelog-file", "migrations/changelog.xml",
 		"--defaults-file", filepath.Join("workspace", "aliases", "config", "liquibase.properties"),
 		"--searchPath", filepath.Join("workspace", "aliases", "migrations") + "," + filepath.Join("workspace", "aliases", "shared"),
-		"--changelog-file=" + filepath.Join("workspace", "aliases", "other", "changelog.xml"),
+		"--changelog-file=other/changelog.xml",
 		"--defaults-file=" + filepath.Join("workspace", "aliases", "defaults", "liquibase.properties"),
 		"--searchPath=" + filepath.Join("workspace", "aliases", "one") + "," + filepath.Join("workspace", "aliases", "three"),
 		"--search-path=" + filepath.Join("workspace", "aliases", "two") + "," + filepath.Join("workspace", "aliases", "four"),
@@ -124,7 +124,7 @@ func TestRebaseLiquibaseSearchPath(t *testing.T) {
 	baseDir := filepath.Join("workspace", "aliases")
 
 	got := rebaseLiquibaseSearchPath(" one , ,dir/two ", baseDir)
-	want := filepath.Join("workspace", "aliases", "one") + ",," + filepath.Join("workspace", "aliases", "dir", "two")
+	want := filepath.Join("workspace", "aliases", "one") + "," + baseDir + "," + filepath.Join("workspace", "aliases", "dir", "two")
 	if got != want {
 		t.Fatalf("rebaseLiquibaseSearchPath = %q, want %q", got, want)
 	}

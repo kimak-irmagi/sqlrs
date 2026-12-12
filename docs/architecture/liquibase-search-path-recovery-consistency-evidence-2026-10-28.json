@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-28",
+  "stage": "approved_test_preparation_before_product_changes",
+  "qualification": false,
+  "coverage_measured": false,
+  "toolchain": "go1.25.5",
+  "module": "backend/local-engine-go",
+  "windows_command": "go test ./internal/prepare -run '^TestLiquibaseSearchPathRecoveryConsistency$' -v -count=1 -timeout=4m",
+  "linux_command": "prepare.test '-test.run=^TestLiquibaseSearchPathRecoveryConsistency$' '-test.v' '-test.count=1' '-test.timeout=4m'",
+  "windows": {"pass": 1, "fail": 3, "skip": 0, "exit": 1, "package_seconds": 22.026},
+  "linux_wsl": {"pass": 1, "fail": 3, "skip": 0, "exit": 1, "test_seconds": 12.21},
+  "counting": "Named leaf tests only, excluding parent records. Final corrected-source runs only.",
+  "cases": {
+    "unchanged": "Pass on both platforms: restore original saved arguments and fingerprint after moving original source directory away.",
+    "projected_resource": "Fail on both platforms: changed projected changelog operand accepted with original fingerprint.",
+    "projected_search": "Fail on both platforms: projected search changed to comma-only explicit-none selection accepted with original fingerprint.",
+    "declared_resource": "Fail on both platforms: changed declared changelog operand accepted with original fingerprint."
+  },
+  "boundaries": [
+    "Real managed store, request preparation, source publication, atomic source/job admission, execution binding and request restoration.",
+    "Image resolver and image inspection are test doubles; recovery offers a changed tag digest and asserts no additional resolution.",
+    "Two different changelog paths have identical admitted bytes; source directory moved, not destroyed.",
+    "Corruption applied to a copy of the loaded job record; durable SQL rows and guards are not changed or bypassed.",
+    "Exact before/after job, execution record, source owner and immutable manifest comparisons report no mutation."
+  ],
+  "fixture_review": [
+    "Initial fixture stopped at the separate relative-name normalization gap. Use an eligible absolute changelog coordinate inside the declared db search root to reach recovery consistency.",
+    "Mutation observer recognizes both --search-path and normalized --searchPath forms. An unreached mutation is an explicit fixture failure, not credited fault evidence."
+  ],
+  "source_sha256": {
+    "internal/prepare/liquibase_search_path_recovery_consistency_requirements_test.go": "f1343aad91f6cbcc4a55b021223c0c3d58e12e9900a9f5e7f699766adb445e60"
+  },
+  "linux_binary_sha256": "5d905f7c270b2b9b3da626915156239bd6591fed8bf2454a9fe307b6f6e256ac",
+  "linux_build": "Process-local GOOS=linux GOARCH=amd64, go test -c ./internal/prepare, standard caches, environment restored.",
+  "limitations": [
+    "Focused development evidence, not a complete immutable release-source manifest or accepted coverage profile.",
+    "No actual Docker executor or database migration command launched. SQLite and owned filesystem operations are real.",
+    "Not startup preflight, physical root containment, independently corrupted effective-digest storage, or full worker restart proof.",
+    "Remaining F8/F9, transaction faults, native C fixtures, full regression, performance and coverage gates remain open.",
+    "No production code or existing tests changed in this step. Temporary Linux test binary removed after the completed run; rebuildable."
+  ]
+}

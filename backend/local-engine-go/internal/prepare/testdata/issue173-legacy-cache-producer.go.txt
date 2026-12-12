@@ -1,0 +1,222 @@
+package prepare
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/sqlrs/engine-local/internal/dbms"
+	"github.com/sqlrs/engine-local/internal/deletion"
+	"github.com/sqlrs/engine-local/internal/instanceaccess"
+	"github.com/sqlrs/engine-local/internal/managedidentity"
+	"github.com/sqlrs/engine-local/internal/managedstore"
+	"github.com/sqlrs/engine-local/internal/prepare/driverbundle"
+	"github.com/sqlrs/engine-local/internal/prepare/inputbundle"
+	"github.com/sqlrs/engine-local/internal/prepare/queue"
+	engineRuntime "github.com/sqlrs/engine-local/internal/runtime"
+	"github.com/sqlrs/engine-local/internal/sqliteconn"
+	"github.com/sqlrs/engine-local/internal/statefs"
+	storepkg "github.com/sqlrs/engine-local/internal/store"
+	storesqlite "github.com/sqlrs/engine-local/internal/store/sqlite"
+)
+
+// SP14 fixture producer, compiled only against the pinned pre-search source
+// commit 45e281ee987b5e591583b66cb64ec52b3d81dfc0. All rows, seals, snapshots
+// and cleanup are made by that actual production workflow. No SQL backfill.
+func TestIssue173ExportLegacySearchCache(t *testing.T) {
+	if os.Getenv("SQLRS_LIQUIBASE_DOCKER_E2E") != "1" {
+		t.Fatal("explicit native prerequisite required")
+	}
+	destination := os.Getenv("SQLRS_ISSUE173_LEGACY_EXPORT")
+	if !filepath.IsAbs(destination) {
+		t.Fatal("new owned absolute export directory required")
+	}
+	if err := os.Mkdir(destination, 0700); err != nil {
+		t.Fatal(err)
+	}
+	f := issue173LegacyFixtureAt(t, destination)
+	f.m.containerLiquibase.Images = &mainPathImageResolver{image: engineRuntime.RunnerImageBinding{
+		RequestedTag: "5.0.4", Platform: engineRuntime.RunnerPlatform{OS: "linux", Architecture: "amd64"},
+		ManifestDigest: "sha256:89efc0141afc7c7afe8df1b8fecf30a755da2e29a55e259c3dadd24adc9aea11",
+		DigestRef:      "liquibase/liquibase@sha256:89efc0141afc7c7afe8df1b8fecf30a755da2e29a55e259c3dadd24adc9aea11",
+	}}
+	jar, err := os.ReadFile(os.Getenv("SQLRS_JDBC_JAR_PATH"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	jarHash := sha256.Sum256(jar)
+	if hex.EncodeToString(jarHash[:]) != "6e0e4cc2d8cae902084f8a2b18728b073a6fd9d1f87c9d8bff8f298c18185b93" {
+		t.Fatal("unpinned JDBC")
+	}
+	var jobs []string
+	var fingerprint, effective string
+	for _, mode := range []string{"cold", "warm"} {
+		accepted, err := f.m.Submit(f.ctx, f.req)
+		if err != nil {
+			t.Fatal(mode, err)
+		}
+		status, found := f.m.Get(accepted.JobID)
+		if !found || status.Status != StatusSucceeded || status.Result == nil || len(f.rt.runners) != 3 {
+			t.Fatal("legacy producer did not execute three steps then reuse cache", mode, status.Error, len(f.rt.runners))
+		}
+		mainPathAssertRows(t, f.ctx, status.Result.DSN, 3, 2)
+		record, found, err := f.q.GetLiquibaseExecutionForJob(f.ctx, accepted.JobID)
+		if err != nil || !found {
+			t.Fatal(err)
+		}
+		legacy := sha256.Sum256([]byte("[{}]"))
+		if record.EffectiveConfigDigest != "sha256:"+hex.EncodeToString(legacy[:]) {
+			t.Fatal("producer is not the pre-search ordinary-settings digest")
+		}
+		if mode == "cold" {
+			fingerprint, effective = record.ExecutionFingerprint, record.EffectiveConfigDigest
+		} else if record.ExecutionFingerprint != fingerprint {
+			t.Fatal("legacy warm binding changed")
+		}
+		jobs = append(jobs, accepted.JobID)
+	}
+	for i := range f.rt.runners {
+		if f.rt.runners[i] != f.rt.runners[0] || f.rt.databases[i] != f.rt.databases[0] {
+			t.Fatal("legacy producer replaced a reusable container")
+		}
+	}
+	states, err := f.st.ListStates(f.ctx, storepkg.StateFilters{})
+	if err != nil || len(states) != 3 {
+		t.Fatal("legacy snapshots", err, len(states))
+	}
+	deletes, err := deletion.NewManager(deletion.Options{Store: f.st, Runtime: f.rt, StateFS: f.fs, Access: f.access, StateStoreRoot: f.root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	instances, err := f.st.ListInstances(f.ctx, storepkg.InstanceFilters{})
+	if err != nil || len(instances) != 2 {
+		t.Fatal("legacy published instances", err, len(instances))
+	}
+	for _, instance := range instances {
+		result, found, err := deletes.DeleteInstance(f.ctx, instance.InstanceID, deletion.DeleteOptions{})
+		if err != nil || !found || result.Outcome != deletion.OutcomeDeleted {
+			t.Fatal("legacy public deletion", err)
+		}
+	}
+	states, err = f.st.ListStates(f.ctx, storepkg.StateFilters{})
+	if err != nil || len(states) != 3 {
+		t.Fatal("normal instance deletion lost cached states", err)
+	}
+	for _, id := range f.rt.allocated {
+		if err := f.rt.VerifyContainerAbsent(f.ctx, id); err != nil {
+			t.Fatal("legacy resource retained before export", err)
+		}
+	}
+	// Reopen this same physical store after the child closes its DB/secrets.
+	// BaseOperation records absolute target paths; copying the managed store
+	// would invalidate provenance before the cache-selection assertion.
+	metadata := map[string]any{"sourceCommit": "45e281ee987b5e591583b66cb64ec52b3d81dfc0", "jobs": jobs, "states": states, "executionFingerprint": fingerprint, "effectiveDigest": effective, "runtimesAbsent": f.rt.allocated, "sqlInvocations": len(f.rt.runners), "request": f.req, "qualification": "actual legacy native cold/warm producer; all instances deleted, cached states retained"}
+	encoded, err := json.MarshalIndent(metadata, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(destination, "legacy-cache.json"), encoded, 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// issue173LegacyFixtureAt preserves the pinned normal native fixture setup,
+// replacing only child-owned t.TempDir with the parent's owned persistent root.
+// This enables SP14 in-place reopen; no managed path or journal row is rewritten.
+func issue173LegacyFixtureAt(t *testing.T, root string) mainPathNativeFixture {
+	if os.Getenv("SQLRS_LIQUIBASE_DOCKER_E2E") != "1" {
+		t.Fatal("explicit native prerequisite required")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Minute)
+	t.Cleanup(cancel)
+	project := filepath.Join(root, "project")
+	if err := os.MkdirAll(project, 0700); err != nil {
+		t.Fatal(err)
+	}
+	const changes = "--liquibase formatted sql\n--changeset sqlrs:1\nCREATE TABLE sqlrs_reuse_probe(id integer PRIMARY KEY);\n--changeset sqlrs:2\nINSERT INTO sqlrs_reuse_probe VALUES(1);\n--changeset sqlrs:3\nINSERT INTO sqlrs_reuse_probe VALUES(2);\n"
+	if err := os.WriteFile(filepath.Join(project, "changelog.sql"), []byte(changes), 0600); err != nil {
+		t.Fatal(err)
+	}
+	jar, err := os.ReadFile(os.Getenv("SQLRS_JDBC_JAR_PATH"))
+	if err != nil {
+		t.Fatal("verified JDBC fixture is required", err)
+	}
+	executable := filepath.Join(root, "engine", "sqlrs-engine")
+	if err := os.MkdirAll(filepath.Join(root, "engine", "lib"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(executable, []byte("fixture"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "engine", "lib", driverbundle.DriverFileName), jar, 0600); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sqliteconn.Open(filepath.Join(root, "state.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	format, err := managedstore.Initialize(ctx, db, func(context.Context) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := storesqlite.New(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q, err := queue.New(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secrets, err := instanceaccess.OpenSecrets(filepath.Join(root, "secrets"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = secrets.Close() })
+	access, err := instanceaccess.NewServiceWithPublicationPins(db, secrets, format.DomainRef, q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids, err := managedidentity.NewService(st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner, err := managedidentity.NewOwner(ids, format.DomainRef, strings.Repeat("b", 64))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt := &mainPathNativeRuntime{DockerRuntime: engineRuntime.NewDocker(engineRuntime.Options{ManagedSecrets: secrets, ProtectedRoot: filepath.Join(root, "secrets")}), db: db}
+	t.Cleanup(func() {
+		cleanup, stop := context.WithTimeout(context.Background(), time.Minute)
+		defer stop()
+		for _, id := range rt.allocated {
+			if len(id) != 64 {
+				t.Error("invalid fallback ID")
+				continue
+			}
+			if err := exec.CommandContext(cleanup, "docker", "inspect", id).Run(); err == nil {
+				// Managed shutdown also restores host access to copied PGDATA.
+				// A bare docker rm would strand postgres-owned test directories
+				// when this suite runs as an ordinary Linux user.
+				if err := rt.Stop(cleanup, id); err != nil {
+					t.Error("owned fallback failed", err)
+				}
+			}
+		}
+	})
+	fs := statefs.NewManager(statefs.Options{Backend: "copy", StateStoreRoot: root})
+	m, err := NewPrepareService(Options{Store: st, Queue: q, Runtime: rt, StateFS: fs, DBMS: dbms.NewPostgres(rt), StateStoreRoot: root, Identity: owner, Access: access,
+		ContainerLiquibase: &LiquibaseContainerDeps{Images: engineRuntime.NewRunnerImageResolver(nil), Runtime: rt, Sources: inputbundle.Store{Root: filepath.Join(root, "bundles")}, Drivers: driverbundle.New(filepath.Join(root, "drivers"), executable), MaterializedRoot: filepath.Join(root, "materialized")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := Request{PrepareKind: "lb", ImageID: "postgres:17", LiquibaseVersion: "5.0.4", WorkDir: project, LiquibaseArgs: []string{"--changelog-file", "changelog.sql", "update"}}
+	return mainPathNativeFixture{ctx: ctx, root: root, rt: rt, m: m, st: st, q: q, fs: fs, access: access, req: req}
+}

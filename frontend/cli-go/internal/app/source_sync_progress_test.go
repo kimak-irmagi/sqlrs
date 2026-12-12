@@ -103,8 +103,24 @@ func TestSourceSyncTTYProgressUsesDelayedSpinnerAndClears(t *testing.T) {
 	}
 	defer file.Close()
 	progress := newSourceSyncProgress(file, false)
+	defer progress.(interface{ Finish() }).Finish()
 	progress.Update(remotesource.ProgressEvent{Stage: remotesource.ProgressStageUploadStart, Path: "db/schema.sql"})
-	time.Sleep(8 * time.Millisecond)
+	// T01 in issue174-next-iteration-2026-11-14.md: observe the actual frame;
+	// the deadline bounds failure without assuming a scheduler latency.
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		data, err := os.ReadFile(file.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(data), "source sync: uploading db/schema.sql") {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("spinner produced no upload frame before deadline: %q", data)
+		}
+		time.Sleep(time.Millisecond)
+	}
 	progress.Update(remotesource.ProgressEvent{Stage: remotesource.ProgressStageComplete})
 	if _, err := file.Seek(0, 0); err != nil {
 		t.Fatal(err)

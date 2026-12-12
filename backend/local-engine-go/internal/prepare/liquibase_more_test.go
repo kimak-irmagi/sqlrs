@@ -75,9 +75,12 @@ func TestCollectLiquibasePathsSearchPathAliasAndRemoteDefaults(t *testing.T) {
 }
 
 func TestCollectLiquibasePathsEmptySearchValue(t *testing.T) {
-	_, _, err := collectLiquibasePaths([]string{"--searchPath="}, "")
-	if err == nil || !strings.Contains(err.Error(), "path is empty") {
-		t.Fatalf("expected empty path error, got %v", err)
+	locks, roots, err := collectLiquibasePaths([]string{"--searchPath="}, "")
+	if err != nil || len(locks) != 0 || len(roots) != 0 {
+		t.Fatalf("empty search must supply no configured paths: locks=%q roots=%q err=%v", locks, roots, err)
+	}
+	if _, _, err := collectLiquibasePaths([]string{"--searchPath"}, ""); err == nil {
+		t.Fatal("missing search operand accepted")
 	}
 }
 

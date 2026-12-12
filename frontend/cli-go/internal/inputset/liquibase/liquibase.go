@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -39,7 +40,10 @@ func (b *boolish) UnmarshalJSON(data []byte) error {
 }
 
 func (b boolish) useChangelogDir() bool {
-	return !strings.EqualFold(strings.TrimSpace(string(b)), "false")
+	// An omitted attribute uses roots, as pinned native Liquibase does. See
+	// issue173-relative-default-alignment-2026-12-08.md. Keep explicit handling.
+	value := strings.TrimSpace(string(b))
+	return value != "" && !strings.EqualFold(value, "false")
 }
 
 type xmlChangeLog struct {
@@ -67,6 +71,8 @@ type includeSpec struct {
 type includeAll struct {
 	Path                    string  `xml:"path,attr" yaml:"path" json:"path"`
 	RelativeToChangelogFile boolish `xml:"relativeToChangelogFile,attr" yaml:"relativeToChangelogFile" json:"relativeToChangelogFile"`
+	ResourceComparator      string  `xml:"resourceComparator,attr" yaml:"resourceComparator" json:"resourceComparator"`
+	Filter                  string  `xml:"filter,attr" yaml:"filter" json:"filter"`
 }
 
 type xmlChangeSet struct {
@@ -105,10 +111,15 @@ type declaredPath struct {
 	flag        string
 	path        string
 	requireFile bool
+	// operand retains the resource name separately from its provisional coordinate.
+	operand string
 }
 
 // NormalizeArgs applies shared Liquibase path-bearing normalization.
 func NormalizeArgs(args []string, resolver inputset.Resolver, canonicalSearchPath bool) ([]string, error) {
+	if err := validateSearchOptionShape(args); err != nil {
+		return nil, err
+	}
 	normalized := make([]string, 0, len(args))
 
 	for i := 0; i < len(args); i++ {
@@ -163,151 +174,142 @@ func NormalizeArgs(args []string, resolver inputset.Resolver, canonicalSearchPat
 
 // Collect builds the deterministic Liquibase direct-input and changelog-graph set.
 func Collect(args []string, resolver inputset.Resolver, fs inputset.FileSystem) (inputset.InputSet, error) {
-	declared, searchPaths, changelogPath, err := collectDeclared(args, resolver)
+	binding, err := BindInvocationInputs(args, resolver, fs)
 	if err != nil {
 		return inputset.InputSet{}, err
 	}
-	if changelogPath == "" {
+	if len(binding.Resources) == 0 {
 		return inputset.InputSet{}, fmt.Errorf("liquibase command has no --changelog-file (required for diff)")
 	}
-	return collectInputSet(declared, searchPaths, resolver, fs, nil)
+	return binding.Inputs, nil
 }
 
 // CollectInvocationInputs builds the deterministic Liquibase input set for a
 // concrete invocation and includes the changelog graph when a changelog file is
 // declared.
 func CollectInvocationInputs(args []string, resolver inputset.Resolver, fs inputset.FileSystem) (inputset.InputSet, error) {
-	declared, searchPaths, changelogPath, err := collectDeclared(args, resolver)
-	if err != nil {
-		return inputset.InputSet{}, err
-	}
-	var snapshots map[string]string
-	declared, searchPaths, snapshots, err = includeDefaultsPaths(declared, searchPaths, changelogPath, resolver, fs)
-	if err != nil {
-		return inputset.InputSet{}, err
-	}
-	return collectInputSet(declared, searchPaths, resolver, fs, snapshots)
+	binding, err := BindInvocationInputs(args, resolver, fs)
+	return binding.Inputs, err
 }
 
 // includeDefaultsPaths adds the explicit or automatically discovered settings
 // file and its file-bearing properties to the invocation closure. The
 // supported properties are documented in
 // docs/architecture/liquibase-container-component-structure.md.
-func includeDefaultsPaths(declared []declaredPath, searchPaths []string, changelogPath string, resolver inputset.Resolver, fs inputset.FileSystem) ([]declaredPath, []string, map[string]string, error) {
+func includeDefaultsPaths(declared []declaredPath, searchPaths []string, changelogPath string, resolver inputset.Resolver, fs inputset.FileSystem, binding *InvocationBinding) ([]declaredPath, []string, map[string]string, string, error) {
 	defaultsPath := ""
-	for _, path := range declared {
-		if path.flag == "--defaults-file" {
-			defaultsPath = path.path
+	for _, ref := range declared {
+		if ref.flag == "--defaults-file" {
+			defaultsPath = ref.path
 		}
 	}
 	if defaultsPath == "" {
 		candidate := filepath.Join(resolver.BaseDir, "liquibase.properties")
-		if info, err := fs.Stat(candidate); err == nil {
+		info, err := fs.Stat(candidate)
+		if err == nil {
 			if !info.Mode().IsRegular() {
-				return nil, nil, nil, inputset.Errorf("unsupported_resource", "automatic Liquibase settings must be a regular file: %s", candidate)
+				return nil, nil, nil, "", inputset.Errorf("unsupported_resource", "automatic Liquibase settings must be a regular file: %s", candidate)
 			}
 			defaultsPath = candidate
 			declared = append([]declaredPath{{flag: "--defaults-file", path: candidate, requireFile: true}}, declared...)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return nil, nil, nil, "", err
 		}
 	}
-	if defaultsPath == "" {
-		return declared, searchPaths, nil, nil
+	snapshots := make(map[string]string)
+	properties := defaultsFilePaths{}
+	if defaultsPath != "" {
+		boundary := &tracker{root: resolver.Root, fs: fs}
+		if err := boundary.validateFile(defaultsPath); err != nil {
+			return nil, nil, nil, "", err
+		}
+		content, err := fs.ReadFile(defaultsPath)
+		if err != nil {
+			return nil, nil, nil, "", fmt.Errorf("read %s: %w", defaultsPath, err)
+		}
+		properties, err = parseDefaultsFilePaths(content)
+		if err != nil {
+			return nil, nil, nil, "", err
+		}
+		snapshots[defaultsPath] = inputset.HashContent(content)
 	}
-	content, err := fs.ReadFile(defaultsPath)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	properties, err := parseDefaultsFilePaths(content)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	if len(searchPaths) == 0 && properties.searchPath != "" {
+	// nil means inherit; a nonnil empty slice means explicit_none. Defaults
+	// may replace only inheritance, never an explicitly configured empty list.
+	if searchPaths == nil && properties.searchPath != "" {
+		var err error
 		searchPaths, err = resolveSearchPathParts(properties.searchPath, resolver)
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, "", err
 		}
+	}
+	binding.DefaultsFile = defaultsPath
+	binding.Search = SearchSelection{Mode: "inherit"}
+	if searchPaths != nil {
+		binding.Search.Mode = "explicit_none"
+		binding.Search.Roots = append([]string{}, searchPaths...)
+		if len(searchPaths) > 0 {
+			binding.Search.Mode = "explicit_roots"
+		}
+	}
+	if binding.Origin.RawCLI != nil && *binding.Origin.RawCLI != "" {
+		binding.Origin.Source = "cli"
+	} else if properties.searchKey != "" {
+		binding.Origin.Source = "defaults"
+		binding.Origin.DefaultsKey = properties.searchKey
+	}
+	if searchPaths == nil {
+		base, err := resolveSearchCoordinate(".", resolver)
+		if err != nil {
+			return nil, nil, nil, "", err
+		}
+		searchPaths = []string{base}
 	}
 	if changelogPath == "" && properties.changelogFile != "" {
 		if err := validateResourceRef(properties.changelogFile); err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, "", err
 		}
-		resolved := ""
-		if !filepath.IsAbs(properties.changelogFile) {
-			for _, base := range searchPaths {
-				candidate := filepath.Clean(filepath.Join(base, filepath.FromSlash(properties.changelogFile)))
-				if _, err := fs.Stat(candidate); err == nil {
-					resolved = candidate
-					break
-				}
-			}
-		}
-		if resolved == "" {
-			resolved, err = resolver.ResolvePath(properties.changelogFile)
-			if err != nil {
-				return nil, nil, nil, err
-			}
-		}
-		declared = append(declared, declaredPath{flag: "--changelog-file", path: resolved, requireFile: true})
+		declared = append(declared, declaredPath{flag: "--changelog-file", operand: properties.changelogFile, requireFile: true})
 	}
-	return declared, searchPaths, map[string]string{defaultsPath: inputset.HashContent(content)}, nil
+	return declared, searchPaths, snapshots, properties.duplicateMode, nil
 }
 
-type defaultsFilePaths struct {
-	changelogFile string
-	searchPath    string
-}
-
-func parseDefaultsFilePaths(content []byte) (defaultsFilePaths, error) {
-	var paths defaultsFilePaths
-	for _, raw := range strings.Split(string(content), "\n") {
-		line := strings.TrimSpace(strings.TrimSuffix(raw, "\r"))
-		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "!") {
-			continue
-		}
-		if strings.Contains(line, "\\") {
-			return defaultsFilePaths{}, inputset.Errorf("unsupported_resource", "escaped Liquibase settings are not yet supported")
-		}
-		sep := strings.IndexAny(line, "=:")
-		if sep < 0 {
-			return defaultsFilePaths{}, inputset.Errorf("unsupported_resource", "unsupported Liquibase settings line: %s", line)
-		}
-		key := strings.TrimSpace(line[:sep])
-		value := strings.TrimSpace(line[sep+1:])
-		switch key {
-		case "liquibase.changelogFile", "changelogFile":
-			paths.changelogFile = value
-		case "liquibase.searchPath", "searchPath":
-			paths.searchPath = value
-		}
-	}
-	return paths, nil
-}
-
-func collectInputSet(declared []declaredPath, searchPaths []string, resolver inputset.Resolver, fs inputset.FileSystem, snapshots map[string]string) (inputset.InputSet, error) {
+func collectInputSet(declared []declaredPath, searchPaths []string, resolver inputset.Resolver, fs inputset.FileSystem, snapshots map[string]string, duplicateMode string, binding InvocationBinding) (InvocationBinding, error) {
 	if snapshots == nil {
 		snapshots = make(map[string]string)
 	}
 	tracker := &tracker{
-		fs:          fs,
-		root:        resolver.Root,
-		searchPaths: searchPaths,
-		seen:        make(map[string]struct{}),
-		snapshots:   snapshots,
+		fs:            fs,
+		root:          resolver.Root,
+		searchPaths:   searchPaths,
+		duplicateMode: duplicateMode,
+		selectionMode: binding.Search.Mode,
+		seen:          make(map[string]struct{}),
+		snapshots:     snapshots,
 	}
 	var order []string
 	for _, ref := range declared {
 		if ref.flag == "--changelog-file" {
-			if err := tracker.collect(ref.path, &order); err != nil {
-				return inputset.InputSet{}, err
+			resource, err := tracker.bindResource(ref.operand)
+			if err != nil {
+				return InvocationBinding{}, err
 			}
+			if err := tracker.collect(resource.Path, &order); err != nil {
+				return InvocationBinding{}, err
+			}
+			binding.Resources = append(binding.Resources, resource)
 			continue
 		}
 		if err := tracker.addLeaf(ref.path, &order); err != nil {
-			return inputset.InputSet{}, err
+			return InvocationBinding{}, err
 		}
 	}
 
-	return buildInputSetWithSnapshots(order, resolver.Root, fs, tracker.snapshots)
+	inputs, err := buildInputSetWithSnapshots(order, resolver.Root, fs, tracker.snapshots)
+	if err != nil {
+		return InvocationBinding{}, err
+	}
+	binding.Inputs = inputs
+	return binding, nil
 }
 
 func buildInputSet(order []string, root string, fs inputset.FileSystem) (inputset.InputSet, error) {
@@ -349,6 +351,9 @@ func buildInputSetWithSnapshots(order []string, root string, fs inputset.FileSys
 // ValidateArgs accumulates alias-check issues for the shared Liquibase path syntax.
 func ValidateArgs(args []string, resolver inputset.Resolver, fs inputset.FileSystem) []inputset.UserError {
 	issues := make([]inputset.UserError, 0, 2)
+	if err := validateSearchOptionShape(args); err != nil {
+		return []inputset.UserError{*err}
+	}
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
@@ -357,7 +362,7 @@ func ValidateArgs(args []string, resolver inputset.Resolver, fs inputset.FileSys
 				issues = append(issues, *inputset.Errorf("missing_path_arg", "missing value for %s", arg))
 				continue
 			}
-			if issue, ok := validateLocalArg(args[i+1], resolver, fs, true); ok {
+			if issue, ok := validateDeclaredOperand(arg, args[i+1], resolver, fs); ok {
 				issues = append(issues, issue)
 			}
 			i++
@@ -369,11 +374,11 @@ func ValidateArgs(args []string, resolver inputset.Resolver, fs inputset.FileSys
 			issues = append(issues, validateSearchPath(args[i+1], resolver, fs)...)
 			i++
 		case strings.HasPrefix(arg, "--changelog-file="):
-			if issue, ok := validateLocalArg(strings.TrimPrefix(arg, "--changelog-file="), resolver, fs, true); ok {
+			if issue, ok := validateDeclaredOperand("--changelog-file", strings.TrimPrefix(arg, "--changelog-file="), resolver, fs); ok {
 				issues = append(issues, issue)
 			}
 		case strings.HasPrefix(arg, "--defaults-file="):
-			if issue, ok := validateLocalArg(strings.TrimPrefix(arg, "--defaults-file="), resolver, fs, true); ok {
+			if issue, ok := validateDeclaredOperand("--defaults-file", strings.TrimPrefix(arg, "--defaults-file="), resolver, fs); ok {
 				issues = append(issues, issue)
 			}
 		case strings.HasPrefix(arg, "--searchPath="):
@@ -382,7 +387,35 @@ func ValidateArgs(args []string, resolver inputset.Resolver, fs inputset.FileSys
 			issues = append(issues, validateSearchPath(strings.TrimPrefix(arg, "--search-path="), resolver, fs)...)
 		}
 	}
+	if len(issues) == 0 {
+		if _, err := CollectInvocationInputs(args, resolver, fs); err != nil {
+			var issue *inputset.UserError
+			if errors.As(err, &issue) {
+				issues = append(issues, *issue)
+			} else if errors.Is(err, os.ErrNotExist) {
+				issues = append(issues, inputset.UserError{Code: "missing_path", Message: err.Error()})
+			} else {
+				issues = append(issues, inputset.UserError{Code: "invalid_resource", Message: err.Error()})
+			}
+		}
+	}
 	return issues
+}
+
+// validateDeclaredOperand validates syntax and explicit defaults coordinates.
+// Main resource lookup is deferred until the shared collector has selected its
+// roots/defaults; checking it against cwd alone would reject valid aliases.
+func validateDeclaredOperand(flag, value string, resolver inputset.Resolver, fs inputset.FileSystem) (inputset.UserError, bool) {
+	if strings.TrimSpace(value) == "" {
+		return *inputset.Errorf("empty_path", "file path is empty"), true
+	}
+	if err := validateResourceRef(value); err != nil {
+		return inputset.UserError{Code: "unsupported_resource", Message: err.Error()}, true
+	}
+	if flag == "--changelog-file" {
+		return inputset.UserError{}, false
+	}
+	return validateLocalArg(value, resolver, fs, true)
 }
 
 func normalizeFlag(flag string, canonicalSearchPath bool) string {
@@ -402,25 +435,32 @@ func rewriteValue(flag string, value string, resolver inputset.Resolver) (string
 	if inputset.LooksLikeLiquibaseRemoteRef(value) {
 		return value, nil
 	}
-	return resolver.ResolvePath(value)
+	resolved, err := resolver.ResolvePath(value)
+	if err != nil {
+		return "", err
+	}
+	if flag == "--changelog-file" && !filepath.IsAbs(value) {
+		return value, nil
+	}
+	return resolved, nil
 }
 
 func rewriteSearchPath(value string, resolver inputset.Resolver) (string, error) {
-	if strings.TrimSpace(value) == "" {
-		return "", inputset.Errorf("empty_search_path", "searchPath is empty")
+	selection := ParseSearchSelection(value)
+	switch selection.Mode {
+	case "inherit":
+		return "", nil
+	case "explicit_none":
+		return ",", nil
 	}
-	parts := strings.Split(value, ",")
-	out := make([]string, 0, len(parts))
-	for _, part := range parts {
-		item := strings.TrimSpace(part)
-		if item == "" {
-			return "", inputset.Errorf("empty_search_path", "searchPath is empty")
-		}
+	out := make([]string, 0, len(selection.Roots))
+	for _, item := range selection.Roots {
+		// Raw URI-preservation helpers do not authorize public collection.
 		if inputset.LooksLikeLiquibaseRemoteRef(item) {
 			out = append(out, item)
 			continue
 		}
-		path, err := resolver.ResolvePath(item)
+		path, err := resolveSearchCoordinate(item, resolver)
 		if err != nil {
 			return "", err
 		}
@@ -430,8 +470,11 @@ func rewriteSearchPath(value string, resolver inputset.Resolver) (string, error)
 }
 
 func collectDeclared(args []string, resolver inputset.Resolver) ([]declaredPath, []string, string, error) {
+	if err := validateSearchOptionShape(args); err != nil {
+		return nil, nil, "", err
+	}
 	declared := make([]declaredPath, 0, 2)
-	searchPaths := make([]string, 0, 2)
+	var searchPaths []string
 	changelogPath := ""
 
 	appendSearchPaths := func(value string) error {
@@ -439,7 +482,7 @@ func collectDeclared(args []string, resolver inputset.Resolver) ([]declaredPath,
 		if err != nil {
 			return err
 		}
-		searchPaths = append(searchPaths, parts...)
+		searchPaths = parts
 		return nil
 	}
 
@@ -457,9 +500,12 @@ func collectDeclared(args []string, resolver inputset.Resolver) ([]declaredPath,
 			if err := validateResourceRef(value); err != nil {
 				return nil, nil, "", err
 			}
-			declared = append(declared, declaredPath{flag: arg, path: value, requireFile: true})
+			declared = append(declared, declaredPath{flag: arg, path: value, operand: value, requireFile: true})
 			if arg == "--changelog-file" {
 				changelogPath = value
+				if !filepath.IsAbs(changelogPath) {
+					changelogPath = filepath.Join(resolver.BaseDir, filepath.FromSlash(changelogPath))
+				}
 			}
 			i++
 		case arg == "--searchPath" || arg == "--search-path":
@@ -478,8 +524,11 @@ func collectDeclared(args []string, resolver inputset.Resolver) ([]declaredPath,
 			if err := validateResourceRef(value); err != nil {
 				return nil, nil, "", err
 			}
-			declared = append(declared, declaredPath{flag: "--changelog-file", path: value, requireFile: true})
+			declared = append(declared, declaredPath{flag: "--changelog-file", path: value, operand: value, requireFile: true})
 			changelogPath = value
+			if !filepath.IsAbs(changelogPath) {
+				changelogPath = filepath.Join(resolver.BaseDir, filepath.FromSlash(changelogPath))
+			}
 		case strings.HasPrefix(arg, "--defaults-file="):
 			value, err := rewriteValue("--defaults-file", strings.TrimPrefix(arg, "--defaults-file="), resolver)
 			if err != nil {
@@ -503,20 +552,16 @@ func collectDeclared(args []string, resolver inputset.Resolver) ([]declaredPath,
 }
 
 func resolveSearchPathParts(value string, resolver inputset.Resolver) ([]string, error) {
-	if strings.TrimSpace(value) == "" {
-		return nil, inputset.Errorf("empty_search_path", "searchPath is empty")
+	selection := ParseSearchSelection(value)
+	if selection.Mode == "inherit" {
+		return nil, nil
 	}
-	parts := strings.Split(value, ",")
-	out := make([]string, 0, len(parts))
-	for _, part := range parts {
-		item := strings.TrimSpace(part)
-		if item == "" {
-			return nil, inputset.Errorf("empty_search_path", "searchPath is empty")
-		}
+	out := make([]string, 0, len(selection.Roots))
+	for _, item := range selection.Roots {
 		if inputset.LooksLikeLiquibaseRemoteRef(item) {
 			return nil, inputset.Errorf("unsupported_resource", "external Liquibase search path is unsupported: %s", item)
 		}
-		path, err := resolver.ResolvePath(item)
+		path, err := resolveSearchCoordinate(item, resolver)
 		if err != nil {
 			return nil, err
 		}
@@ -526,12 +571,14 @@ func resolveSearchPathParts(value string, resolver inputset.Resolver) ([]string,
 }
 
 type tracker struct {
-	fs           inputset.FileSystem
-	root         string
-	searchPaths  []string
-	seen         map[string]struct{}
-	snapshots    map[string]string
-	visitingDirs map[string]struct{}
+	fs            inputset.FileSystem
+	root          string
+	searchPaths   []string
+	duplicateMode string
+	selectionMode string
+	seen          map[string]struct{}
+	snapshots     map[string]string
+	visitingDirs  map[string]struct{}
 }
 
 func (t *tracker) addLeaf(path string, order *[]string) error {
@@ -579,16 +626,28 @@ func (t *tracker) collect(path string, order *[]string) error {
 			if err := validateResourceRef(inc.File); err != nil {
 				return err
 			}
-			next := t.resolveIncludePath(changelogDir, inc.File, inc.RelativeToChangelogFile.useChangelogDir())
+			next, err := t.lookupInclude(changelogDir, inc.File, inc.RelativeToChangelogFile.useChangelogDir())
+			if err != nil {
+				return err
+			}
 			if err := t.collect(next, order); err != nil {
 				return err
 			}
 		case ref.includeAll != nil:
 			inc := ref.includeAll
+			// F06/F11 require the same supported closure for every structured
+			// format. A custom Java loader cannot be silently approximated by
+			// ordinary directory enumeration (issue173 completion programme).
+			if inc.ResourceComparator != "" || inc.Filter != "" {
+				return inputset.Errorf("unsupported_resource", "custom Liquibase includeAll loader or ordering is unsupported")
+			}
 			if err := validateResourceRef(inc.Path); err != nil {
 				return err
 			}
-			dir := t.resolveIncludePath(changelogDir, inc.Path, inc.RelativeToChangelogFile.useChangelogDir())
+			dir, err := t.lookupInclude(changelogDir, inc.Path, inc.RelativeToChangelogFile.useChangelogDir())
+			if err != nil {
+				return err
+			}
 			if err := t.collectIncludeAll(dir, order); err != nil {
 				return err
 			}
@@ -597,7 +656,10 @@ func (t *tracker) collect(path string, order *[]string) error {
 			if err := validateResourceRef(leaf.rawPath()); err != nil {
 				return err
 			}
-			next := t.resolveIncludePath(changelogDir, leaf.rawPath(), leaf.RelativeToChangelogFile.useChangelogDir())
+			next, err := t.lookupInclude(changelogDir, leaf.rawPath(), leaf.RelativeToChangelogFile.useChangelogDir())
+			if err != nil {
+				return err
+			}
 			if err := t.addLeaf(next, order); err != nil {
 				return err
 			}
@@ -939,19 +1001,31 @@ func localPathRefsFromChangeSet(set changeSetSpec) []localPathRef {
 }
 
 func validateSearchPath(value string, resolver inputset.Resolver, fs inputset.FileSystem) []inputset.UserError {
-	if strings.TrimSpace(value) == "" {
-		return []inputset.UserError{*inputset.Errorf("empty_search_path", "searchPath is empty")}
-	}
-	parts := strings.Split(value, ",")
+	parts := ParseSearchSelection(value).Roots
 	issues := make([]inputset.UserError, 0, len(parts))
 	for _, part := range parts {
-		item := strings.TrimSpace(part)
-		if item == "" {
-			issues = append(issues, *inputset.Errorf("empty_search_path_item", "searchPath is empty"))
+		if inputset.LooksLikeLiquibaseRemoteRef(part) {
+			issues = append(issues, *inputset.Errorf("unsupported_resource", "external Liquibase search path is unsupported: %s", part))
 			continue
 		}
-		if issue, ok := validateLocalArg(item, resolver, fs, false); ok {
-			issues = append(issues, issue)
+		path, err := resolveSearchCoordinate(part, resolver)
+		if err != nil {
+			var issue *inputset.UserError
+			if errors.As(err, &issue) {
+				issues = append(issues, *issue)
+			} else {
+				issues = append(issues, inputset.UserError{Code: "invalid_path", Message: err.Error()})
+			}
+			continue
+		}
+		if info, err := fs.Stat(path); err != nil {
+			code := "invalid_resource"
+			if errors.Is(err, os.ErrNotExist) {
+				code = "missing_path"
+			}
+			issues = append(issues, *inputset.Errorf(code, "referenced search root unavailable: %s: %v", part, err))
+		} else if !info.IsDir() {
+			issues = append(issues, *inputset.Errorf("expected_directory", "Liquibase search root must be a directory: %s", part))
 		}
 	}
 	return issues

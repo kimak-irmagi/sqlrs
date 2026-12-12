@@ -203,7 +203,7 @@ func TestNormalizeLiquibaseArgsRewritesPaths(t *testing.T) {
 		t.Fatalf("normalizeLiquibaseArgs: %v", err)
 	}
 
-	wantChangelog := filepath.Join(cwd, "db", "changelog.xml")
+	wantChangelog := "db/changelog.xml"
 	wantSearch := filepath.Join(cwd, "db") + "," + filepath.Join(cwd, "extras")
 
 	if out[1] != "--changelog-file" || out[2] != wantChangelog {
@@ -236,9 +236,9 @@ func TestNormalizeLiquibaseArgsRejectsEmptyValues(t *testing.T) {
 		t.Fatalf("expected defaults-file error, got %v", err)
 	}
 
-	_, err = normalizeLiquibaseArgs([]string{"update", "--searchPath", ""}, "", "", nil)
-	if err == nil || !strings.Contains(err.Error(), "searchPath is empty") {
-		t.Fatalf("expected searchPath error, got %v", err)
+	got, err := normalizeLiquibaseArgs([]string{"update", "--searchPath", ""}, "", "", nil)
+	if err != nil || len(got) != 3 || got[2] != "" {
+		t.Fatalf("existing empty search operand must inherit: %q, %v", got, err)
 	}
 }
 

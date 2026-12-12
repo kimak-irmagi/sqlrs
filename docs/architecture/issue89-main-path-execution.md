@@ -41,6 +41,12 @@ replans it from mutable files or repeats SQL. Automatic continuation, protected
 cache handoff, extended SQLite qualification and expanded search/defaults/ref
 grammar remain #170–#173. The initial adapter uses nonempty local search roots.
 
+This describes the delivered #89 baseline. In the extracted #173 branch the
+expanded search/defaults binding replaces that initial adapter; its current
+implementation and outstanding qualification are recorded in the
+[#173 checkpoint](issue173-resumption-2026-12-05.md). This does not activate
+the separate recovery, cache lifecycle or SQLite work.
+
 ## Evidence and remaining gates
 
 Actual-service Docker checks cover three changes in the same runner/database,

@@ -1,0 +1,147 @@
+{
+  "date": "2026-10-28",
+  "timezone": "Asia/Novosibirsk",
+  "stage": "approved_test_preparation_before_product_changes",
+  "qualification": false,
+  "coverage_measured": false,
+  "toolchain": "go1.25.5",
+  "platforms": [
+    "windows/amd64",
+    "linux/amd64 (Ubuntu WSL, cross-compiled test binaries)"
+  ],
+  "runs": [
+    {
+      "module": "backend/local-engine-go",
+      "command": "go test ./internal/managedstore -run 'TestLiquibaseSearchPathStartup|TestLiquibaseSessionSchemaFreshStoreAndReopen' -json -count=1 -timeout=10m",
+      "windows": {
+        "pass": 4,
+        "fail": 26,
+        "skip": 0,
+        "exit": 1
+      },
+      "linux": {
+        "pass": 4,
+        "fail": 26,
+        "skip": 0,
+        "exit": 1
+      },
+      "linux_commands": [
+        "managedstore.test '-test.run=TestLiquibaseSearchPathStartup' '-test.v' '-test.count=1' '-test.timeout=10m' (3 pass, 26 fail)",
+        "managedstore.test '-test.run=TestLiquibaseSessionSchemaFreshStoreAndReopen' '-test.v' '-test.count=1' '-test.timeout=2m' (1 pass)"
+      ]
+    },
+    {
+      "module": "frontend/cli-go",
+      "command": "go test ./internal/inputset/liquibase -run '^TestLiquibaseSearchPathOverlappingRoots$' -v -count=1 -timeout=2m",
+      "windows": {
+        "pass": 3,
+        "fail": 1,
+        "skip": 0,
+        "exit": 1
+      },
+      "linux": {
+        "pass": 3,
+        "fail": 1,
+        "skip": 0,
+        "exit": 1
+      },
+      "linux_command": "inputset.test '-test.run=TestLiquibaseSearchPathOverlappingRoots' '-test.v' '-test.count=1' '-test.timeout=2m'"
+    }
+  ],
+  "counting": "Leaf tests only; no parent/subgroup records included. Linux managedstore prefix and fresh control were separate invocations, then combined as disjoint subsets.",
+  "linux_build": "Process-local GOOS=linux GOARCH=amd64 with standard caches, go test -c for each package; restore both variables afterward.",
+  "revision_cases": {
+    "statuses": [
+      "queued",
+      "running",
+      "recovery_required"
+    ],
+    "invalid_revisions": [
+      "missing",
+      "null",
+      "string",
+      "boolean",
+      "zero",
+      "negative",
+      "unknown_positive",
+      "fraction"
+    ],
+    "reopens_per_case": 2,
+    "observations": [
+      "Require ErrManagedPreflightUnavailable before DDL/DML and native inventory.",
+      "Compare complete semantic schema and table rows, including ownership/leases, before and after refusal."
+    ]
+  },
+  "read_cases": [
+    "Saved request query error.",
+    "Row stream interrupted after a valid request; restore read access to the same intact store as a positive control."
+  ],
+  "controls": [
+    "Current revision-1 inheritance snapshot reopened twice.",
+    "Old terminal Liquibase history reopened twice.",
+    "Unfinished psql work with no remaining LB fixture job reopened twice.",
+    "Existing fresh-store/session-schema reopen test unchanged."
+  ],
+  "findings": [
+    "Current initializer accepts invalid search revisions and issues three schema-install write statements per attempted reopen; no semantic catalog/row changes observed.",
+    "Request-read fault is not reached because current startup does not read the saved search snapshot. This is an expected missing-gate failure, not a passing fault-injection claim.",
+    "Absolute changelog coordinates bypass duplicate lookup under overlapping roots when the inner root is first."
+  ],
+  "fixture_review": [
+    "Copy only a checkpointed and closed seed database into independent owned test databases.",
+    "Remove the fixture-only LB job for the psql control through terminal queue update/delete, not by bypassing source-retention SQL guards."
+  ],
+  "pending_approval": {
+    "id": "OT14",
+    "old_test": "TestLiquibaseFinalizationSupportedUpgrade/current_unfinished_job/{queued,running,recovery_required,accepted_cancel,selected_failure}",
+    "request": "Add current search snapshot to positive fixtures while preserving two reopens and data/cancellation/failure assertions.",
+    "status": "Asked asynchronously; not approved or applied in this turn."
+  },
+  "limitations": [
+    "No product Go changes or old-test changes in this step.",
+    "Partial SP16/F7/F10 and SP06 preparation only; F8/F9 and combined worker-launch checks remain outstanding.",
+    "Source inventory is selected evidence, not a complete immutable release build manifest.",
+    "No actual worker, Docker, JVM or SQL transformation launched; no release/performance/coverage acceptance."
+  ],
+  "sources": [
+    {
+      "path": "backend/local-engine-go/internal/managedstore/liquibase_search_path_preflight_requirements_test.go",
+      "sha256": "0fcd16fc9141fabd857bc55e3548bd72bc821fa0b30fc55febdc30728e04abaf"
+    },
+    {
+      "path": "backend/local-engine-go/internal/managedstore/liquibase_search_path_read_fault_requirements_test.go",
+      "sha256": "2cd80762c3a963692e6a8ab16c3fd216e1c39f8cf89b3ecba696ce9e791e3dfa"
+    },
+    {
+      "path": "backend/local-engine-go/internal/managedstore/liquibase_finalization_guards_test.go",
+      "sha256": "e25937915874be86b108ca346b20d695692aed6a7d80d04743eb50df8e1567e1"
+    },
+    {
+      "path": "backend/local-engine-go/internal/managedstore/liquibase_finalization_requirements_test.go",
+      "sha256": "199ffb219af5118f2a9ecf703232e84b3fdbee2f96c845d1fdb278729226b41e"
+    },
+    {
+      "path": "backend/local-engine-go/internal/managedstore/common.go",
+      "sha256": "0d582eaf5e3b930cd4ba573534b6848bf32f7289c4b8f87d62d6c06cf5e57c11"
+    },
+    {
+      "path": "backend/local-engine-go/internal/managedstore/liquibase_session_schema_test.go",
+      "sha256": "eec1aae3f493f0e6c10d0eb2cb08a9d537e86c5247b63e64573dbd0857728f87"
+    },
+    {
+      "path": "frontend/cli-go/internal/inputset/liquibase/search_path_overlapping_roots_requirements_test.go",
+      "sha256": "eb5ffa21f805831464498f5da880a230305420f9c111a2f854b3f555338da6fc"
+    }
+  ],
+  "linux_binaries": [
+    {
+      "name": "managedstore.test",
+      "sha256": "4c11b9ea5fa33a4e5800a97adcdb4ab91d6a5f1d6553874014bdf2e1e9cf08d9"
+    },
+    {
+      "name": "inputset.test",
+      "sha256": "3b0ecb7fe5c88833a6b111ac7a0653f28e3c77108c3ab359880abc0d48eaf691"
+    }
+  ],
+  "cleanup": "Remove only the two generated binaries and their empty owned temporary directory; both are rebuildable."
+}

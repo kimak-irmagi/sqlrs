@@ -30,8 +30,10 @@ var commonLiquibaseHash = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // ProjectLiquibaseStepBinding derives the same generic step identity during
 // normal execution and verified v1-state migration. The adapter fingerprint
-// already binds the exact argument vector; the stored normalized command and
-// task metadata bind this particular changeset without re-reading a project.
+// already binds the exact argument vector; callers supply canonical logical
+// argv serialization so equivalent spelling preserves cached execution
+// authority (search-path amendment, SP13/SP14). The command and task metadata
+// bind this particular changeset without re-reading a project.
 func ProjectLiquibaseStepBinding(record LiquibaseExecutionRecord,
 	argsNormalized, taskHash, changesetID, changesetAuthor, changesetPath,
 	outputStateID string) (ExecutionBinding, error) {
