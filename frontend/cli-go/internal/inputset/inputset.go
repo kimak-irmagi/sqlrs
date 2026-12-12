@@ -204,7 +204,7 @@ type FileSystem interface {
 }
 
 // BlobOIDer is implemented by GitRevFileSystem. Diff-facing Collect uses Git's
-// blob object id (40 lowercase hex chars, SHA-1 of the stored blob) as the
+// blob object ID (SHA-1 or SHA-256, per repository object format) as the
 // entry Hash instead of HashContent's SHA-256 over raw file bytes.
 type BlobOIDer interface {
 	BlobOID(absPath string) (string, error)

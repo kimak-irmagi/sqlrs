@@ -237,6 +237,12 @@ func TestHandleLiquibasePathFlagAdditionalBranches(t *testing.T) {
 			if !handled {
 				t.Fatalf("expected handled flag for %q", arg)
 			}
+			if arg == "--searchPath=" || arg == "--search-path=" {
+				if err != nil || len(normalized) != 0 || len(mounts) != 0 || mountIndex != 0 || len(mounted) != 0 {
+					t.Fatalf("empty search generated an override/mount: args=%q mounts=%+v err=%v", normalized, mounts, err)
+				}
+				continue
+			}
 			if err == nil {
 				t.Fatalf("expected validation error for %q", arg)
 			}

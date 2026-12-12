@@ -75,7 +75,7 @@ func (m *PrepareService) buildPlanningExecutorRequest(ctx context.Context,
 	request, protected, err := m.liquibaseContainerRequestWithConfig(prepared, instance, args, password,
 		func(options effectiveconfig.ProtectedOptions) (*effectiveconfig.ProtectedConfig, error) {
 			options.Root = credentialRoot
-			return effectiveconfig.CreatePlannedProtected(options, saved.Capture.ProtectedInput)
+			return m.ownedConfigFactory().CreatePlannedProtected(options, saved.Capture.ProtectedInput)
 		})
 	if err != nil {
 		return engineRuntime.RunRequest{}, nil, captureDir, err

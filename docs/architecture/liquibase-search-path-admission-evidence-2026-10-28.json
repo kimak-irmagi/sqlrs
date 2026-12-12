@@ -1,0 +1,74 @@
+{
+  "date": "2026-10-28",
+  "stage": "approved_test_preparation_before_product_changes",
+  "qualification": false,
+  "coverage_measured": false,
+  "toolchain": "go1.25.5",
+  "module": "backend/local-engine-go",
+  "runs": [
+    {
+      "package": "./internal/prepare/queue",
+      "selector": "^TestLiquibaseSearchPathAdmissionTransaction$",
+      "count": 1,
+      "timeout": "4m",
+      "windows": {"pass": 10, "fail": 0, "skip": 0, "exit": 0, "package_seconds": 3.436},
+      "linux_wsl": {"pass": 10, "fail": 0, "skip": 0, "exit": 0, "test_seconds": 1.37}
+    },
+    {
+      "package": "./internal/prepare",
+      "selector": "^TestLiquibaseSearchPathAdmissionReplyLoss$",
+      "count": 1,
+      "timeout": "4m",
+      "windows": {"pass": 2, "fail": 2, "skip": 0, "exit": 1, "package_seconds": 22.732},
+      "linux_wsl": {"pass": 2, "fail": 2, "skip": 0, "exit": 1, "test_seconds": 8.56}
+    },
+    {
+      "package": "./internal/prepare/queue",
+      "selector": "^TestAdmitLiquibaseJobAtomicWithBundleLease$",
+      "count": 1,
+      "timeout": "2m",
+      "windows": {"pass": 1, "fail": 0, "skip": 0, "exit": 0, "package_seconds": 4.650},
+      "linux_wsl": {"pass": 1, "fail": 0, "skip": 0, "exit": 0, "test_seconds": 0.04},
+      "scope": "Existing atomic admission/lease control, unchanged."
+    }
+  ],
+  "commands": {
+    "windows": "go test <package> -run '<selector>' -v -count=1 -timeout=<timeout>",
+    "linux": "<package>.test '-test.run=<selector>' '-test.v' '-test.count=1' '-test.timeout=<timeout>' in Ubuntu WSL",
+    "linux_build": "Process-local GOOS=linux GOARCH=amd64; go test -c each package with standard caches; restore environment."
+  },
+  "counting": "Leaf tests only. Final corrected-source runs, not failed fixture-development attempts.",
+  "storage_cuts": [
+    "control", "F1_begin", "F1_before_job", "F2_after_job",
+    "F2_before_bundle_binding", "F2_after_bundle_binding",
+    "F2_before_source_lease", "F2_after_source_lease",
+    "F3_commit_rejected", "F4_committed_reply_lost"
+  ],
+  "storage_observations": [
+    "Named semantic SQL cuts delegate real writes and commits to SQLite; no successful rows are fabricated.",
+    "Precommit failures preserve the complete schema/row snapshot. Two physical reopens reconcile by stable job ID and preserve exact request JSON, bundle selector and one exact lease.",
+    "No execution binding, task or attempt is invented by admission. The storage API may return its lost-commit error; this alone does not qualify caller reconciliation."
+  ],
+  "caller_observations": [
+    "Control and known rejected commit pass on both platforms.",
+    "Committed reply loss returns the raw failure despite readable complete committed state: F4 caller reconciliation is missing.",
+    "The independent F5 request/binding read fault is not reached because no reconciliation read occurs. This is a missing-gate failure, not qualified handling of that read fault.",
+    "Complete committed job/source binding, source lease and readable manifest survive. Rejected commit leaves no job, selector or lease; no tasks or attempts are created."
+  ],
+  "fixture_review": "Set SnapshotMode=always explicitly to match the existing documented insert default before comparing the entire JobRecord; no product or old-test amendment.",
+  "source_sha256": {
+    "internal/prepare/queue/liquibase_search_path_admission_transaction_requirements_test.go": "90e4f571b799fbfe0616675bd562a8a8f83c65d745512b87fd9f717cc69f1df0",
+    "internal/prepare/liquibase_search_path_admission_reply_requirements_test.go": "3d505407479f05c66c385174668753ab601f86d0da271bb1811ec65e4416213e"
+  },
+  "linux_binary_sha256": {
+    "queue.test": "db94b859d0d898ae7440e26339becbf7e80a32d1585de1a6ed43311c9bd3221e",
+    "prepare.test": "eb2f3f220b243c0a6de4c2e0b9dd555fa00d593acb566d4ab09632e902c6a558"
+  },
+  "limitations": [
+    "Focused development tests, not full release/source-manifest qualification or accepted line coverage.",
+    "Queue snapshot is literal JSON for indivisible storage; semantic validation and source publication are tested separately, not proved by opaque byte preservation.",
+    "No actual Docker executor or database migration command is launched; SQLite and owned filesystem operations are real.",
+    "F5 remains unqualified and F6 compound rollback/cleanup failure remains unprepared. Other H/C, performance and coverage gates remain open.",
+    "No production or existing test changes in this step. Owned temporary Linux binaries removed after all runs; rebuildable."
+  ]
+}

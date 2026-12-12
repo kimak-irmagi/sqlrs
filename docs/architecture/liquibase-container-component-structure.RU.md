@@ -184,3 +184,22 @@ statefs 99,1%; приложение CLI 93,7%, команды CLI 97,0%, вес�
 без Closes #89, готовности к слиянию, заявления о выпуске или закрытия задачи до
 проверки настоящего контейнерного сценария, очистки, скорости и покрытия.
 Установка JDBC в WSL также остаётся открытой.
+
+
+## Точный source capture, утверждён 2026-12-06 (#173)
+
+[Утверждённая граница точного capture](issue173-engine-source-capture-proposal-2026-12-06.RU.md)
+уточняет source ownership адаптера #173 поверх delivered #89. Private collector
+`prepare/liquibase_source_closure*.go` использует frozen root/resource binding
+для выбора поддержанного changelog/SQL/data/defaults closure, необходимых
+logical directories и lookup/includeAll witnesses. Common host ancestor и
+родитель explicit defaults не становятся разрешёнными для перечисления.
+
+Существующий `inputbundle.Store` получает `SelectedFile{File, ExpectedDigest}` и
+`PublishView(ctx, files, directories)`: точный захват stable regular files,
+проверку expected hash до публикации manifest и прежнюю directory metadata для
+пустых roots/cwd. Контракты прежних методов публикации сохраняются. Collector
+перепроверяет witnesses до обычного atomic queue admission. После owned
+materialization closure вычисляется заново только из CAS bytes и сверяется с
+saved manifest/binding до image resolution. Новые public wire fields, SQL schema,
+runtime API, durable owner, cleanup и replay authority #170 не добавляются.

@@ -85,21 +85,21 @@ func TestPrepareLiquibaseArgsRewritesChangelogPath(t *testing.T) {
 	if len(out.mounts) != 1 {
 		t.Fatalf("expected one mount, got %+v", out.mounts)
 	}
-	if out.mounts[0].HostPath != changelog || out.mounts[0].ContainerPath != "/sqlrs/mnt/path1" {
+	if out.mounts[0].HostPath != dir || out.mounts[0].ContainerPath != "/sqlrs/view/project" || !out.mounts[0].ReadOnly {
 		t.Fatalf("unexpected mount mapping: %+v", out.mounts[0])
 	}
 	if !containsArg(out.normalizedArgs, "--changelog-file") {
 		t.Fatalf("expected changelog arg in normalized args: %v", out.normalizedArgs)
 	}
-	if !containsArg(out.normalizedArgs, "/sqlrs/mnt/path1") {
-		t.Fatalf("expected rewritten changelog path, got %v", out.normalizedArgs)
+	if !containsArgPair(out.normalizedArgs, "--changelog-file", "changelog.xml") || out.containerWorkDir != "/sqlrs/view/project" {
+		t.Fatalf("expected resource relative to independent cwd, got %v cwd=%q", out.normalizedArgs, out.containerWorkDir)
 	}
 }
 
 func TestPrepareLiquibaseArgsRewritesDefaultsFile(t *testing.T) {
 	dir := t.TempDir()
 	defaults := filepath.Join(dir, "lb.properties")
-	writeTempFile(t, defaults, "classpath=.")
+	writeTempFile(t, defaults, "logLevel=info\n")
 
 	out, err := prepareLiquibaseArgsContainer([]string{"update", "--defaults-file", defaults}, dir, false)
 	if err != nil {
@@ -108,27 +108,44 @@ func TestPrepareLiquibaseArgsRewritesDefaultsFile(t *testing.T) {
 	if len(out.mounts) != 1 {
 		t.Fatalf("expected one mount, got %+v", out.mounts)
 	}
-	if !containsArg(out.normalizedArgs, "--defaults-file") || !containsArg(out.normalizedArgs, "/sqlrs/mnt/path1") {
+	if !containsArgPair(out.normalizedArgs, "--defaults-file", "/sqlrs/view/project/lb.properties") || out.mounts[0].HostPath != dir || !out.mounts[0].ReadOnly {
 		t.Fatalf("expected rewritten defaults path, got %v", out.normalizedArgs)
+	}
+	writeTempFile(t, defaults, "classpath=.\n")
+	if _, err := prepareLiquibaseArgsContainer([]string{"update", "--defaults-file", defaults}, dir, false); err == nil {
+		t.Fatal("protected classpath property was accepted")
 	}
 }
 
 func TestPrepareLiquibaseArgsRewritesSearchPath(t *testing.T) {
-	dirA := t.TempDir()
-	dirB := t.TempDir()
+	root := t.TempDir()
+	dirA, dirB, cwd := filepath.Join(root, "a"), filepath.Join(root, "b"), filepath.Join(root, "cwd")
+	for _, dir := range []string{dirA, dirB, cwd} {
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
 	arg := strings.Join([]string{dirA, dirB}, ",")
 
-	out, err := prepareLiquibaseArgsContainer([]string{"update", "--searchPath", arg}, "", false)
+	out, err := prepareLiquibaseArgsContainer([]string{"update", "--searchPath", arg}, cwd, false)
 	if err != nil {
 		t.Fatalf("prepareLiquibaseArgs: %v", err)
 	}
-	if len(out.mounts) != 2 {
-		t.Fatalf("expected two mounts, got %+v", out.mounts)
+	if len(out.mounts) != 3 {
+		t.Fatalf("expected two roots and independent cwd view, got %+v", out.mounts)
+	}
+	for _, mount := range out.mounts {
+		if !mount.ReadOnly || (mount.HostPath != dirA && mount.HostPath != dirB && mount.HostPath != cwd) {
+			t.Fatalf("unexpected view: %+v", mount)
+		}
+	}
+	if out.containerWorkDir != "/sqlrs/view/project/cwd" || len(out.searchPaths) != 2 || out.searchPaths[0] != dirA || out.searchPaths[1] != dirB {
+		t.Fatalf("lost selected order/cwd: %+v", out)
 	}
 	if !containsArg(out.normalizedArgs, "--searchPath") {
 		t.Fatalf("expected searchPath arg, got %v", out.normalizedArgs)
 	}
-	if !containsArg(out.normalizedArgs, "/sqlrs/mnt/path1,/sqlrs/mnt/path2") {
+	if !containsArg(out.normalizedArgs, "/sqlrs/view/project/a,/sqlrs/view/project/b") {
 		t.Fatalf("expected rewritten searchPath, got %v", out.normalizedArgs)
 	}
 }
@@ -144,9 +161,17 @@ func TestPrepareLiquibaseArgsAcceptsSearchPathAlias(t *testing.T) {
 	}
 }
 
-func TestPrepareLiquibaseArgsRejectsMissingSearchPathEntry(t *testing.T) {
-	_, err := prepareLiquibaseArgsContainer([]string{"update", "--searchPath", ""}, "", false)
-	expectValidationError(t, err, "searchPath is empty")
+func TestPrepareLiquibaseArgsEmptySearchInherits(t *testing.T) {
+	cwd := t.TempDir()
+	out, err := prepareLiquibaseArgsContainer([]string{"update", "--searchPath", ""}, cwd, false)
+	if err != nil || out.searchBinding == nil || out.searchBinding.Mode != "inherit" || len(out.searchBinding.Roots) != 0 {
+		t.Fatalf("empty search must inherit: binding=%+v err=%v", out.searchBinding, err)
+	}
+	if containsArg(out.normalizedArgs, "--searchPath") || containsArg(out.normalizedArgs, "--search-path") {
+		t.Fatalf("empty search generated an override: %q", out.normalizedArgs)
+	}
+	_, err = prepareLiquibaseArgsContainer([]string{"update", "--searchPath"}, cwd, false)
+	expectValidationError(t, err, "missing value for flag")
 }
 
 func TestPrepareLiquibaseArgsRejectsUnknownSearchPathEntry(t *testing.T) {
@@ -164,8 +189,13 @@ func TestPrepareLiquibaseArgsResolvesRelativeSearchPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("prepareLiquibaseArgs: %v", err)
 	}
-	if len(out.mounts) != 1 || out.mounts[0].HostPath != sub {
-		t.Fatalf("expected resolved mount to %s, got %+v", sub, out.mounts)
+	if len(out.searchPaths) != 1 || out.searchPaths[0] != sub || !containsArgPair(out.normalizedArgs, "--searchPath", "/sqlrs/view/project/db") || out.containerWorkDir != "/sqlrs/view/project" {
+		t.Fatalf("expected bound root and independent cwd, got %+v", out)
+	}
+	for _, mount := range out.mounts {
+		if !mount.ReadOnly {
+			t.Fatalf("writable view: %+v", mount)
+		}
 	}
 }
 
@@ -207,8 +237,12 @@ func TestPrepareLiquibaseArgsWindowsModeNormalizesSearchPathAliasEquals(t *testi
 }
 
 func TestPrepareLiquibaseArgsWindowsModeCollectsSearchPathValueErrors(t *testing.T) {
-	_, err := prepareLiquibaseArgsContainer([]string{"update", "--searchPath="}, "C:\\work", true)
-	expectValidationError(t, err, "path is empty")
+	out, err := prepareLiquibaseArgsContainer([]string{"update", "--searchPath="}, "C:\\work", true)
+	if err != nil || containsArg(out.normalizedArgs, "--searchPath=") || len(out.mounts) != 0 {
+		t.Fatalf("empty Windows search must inherit: %+v %v", out, err)
+	}
+	_, err = prepareLiquibaseArgsContainer([]string{"update", "--searchPath"}, "C:\\work", true)
+	expectValidationError(t, err, "missing value for flag")
 }
 
 func TestPrepareLiquibaseArgsKeepsPreAndPostCommandFlags(t *testing.T) {
@@ -226,13 +260,15 @@ func TestPrepareLiquibaseArgsKeepsPreAndPostCommandFlags(t *testing.T) {
 
 func TestPrepareLiquibaseArgsReusesMountForSamePath(t *testing.T) {
 	dir := t.TempDir()
+	defaults := filepath.Join(dir, "lb.properties")
+	writeTempFile(t, defaults, "logLevel=info\n")
 	changelog := filepath.Join(dir, "changelog.xml")
 	writeTempFile(t, changelog, "<databaseChangeLog/>")
 
 	out, err := prepareLiquibaseArgsContainer([]string{
 		"update",
 		"--changelog-file", changelog,
-		"--defaults-file", changelog,
+		"--defaults-file", defaults,
 	}, dir, false)
 	if err != nil {
 		t.Fatalf("prepareLiquibaseArgs: %v", err)
@@ -240,8 +276,8 @@ func TestPrepareLiquibaseArgsReusesMountForSamePath(t *testing.T) {
 	if len(out.mounts) != 1 {
 		t.Fatalf("expected single mount reused for duplicate path, got %+v", out.mounts)
 	}
-	if strings.Count(strings.Join(out.normalizedArgs, " "), "/sqlrs/mnt/path1") < 2 {
-		t.Fatalf("expected same mapped path reused in args, got %v", out.normalizedArgs)
+	if out.mounts[0].HostPath != dir || out.mounts[0].ContainerPath != "/sqlrs/view/project" || !out.mounts[0].ReadOnly || !containsArgPair(out.normalizedArgs, "--changelog-file", "changelog.xml") || !containsArgPair(out.normalizedArgs, "--defaults-file", "/sqlrs/view/project/lb.properties") {
+		t.Fatalf("expected shared read-only parent and exact file coordinates, got %+v", out)
 	}
 }
 

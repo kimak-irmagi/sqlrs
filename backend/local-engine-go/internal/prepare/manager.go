@@ -21,6 +21,7 @@ import (
 	"github.com/sqlrs/engine-local/internal/instanceaccess"
 	"github.com/sqlrs/engine-local/internal/managedidentity"
 	"github.com/sqlrs/engine-local/internal/prepare/queue"
+	"github.com/sqlrs/engine-local/internal/prepare/searchbinding"
 	"github.com/sqlrs/engine-local/internal/preparecost"
 	"github.com/sqlrs/engine-local/internal/runtime"
 	"github.com/sqlrs/engine-local/internal/statefs"
@@ -35,8 +36,11 @@ const (
 )
 
 type Options struct {
-	Identity           *managedidentity.Owner
-	Access             *instanceaccess.Service
+	Identity *managedidentity.Owner
+	Access   *instanceaccess.Service
+	// ManagedAccess defaults to native verification/activation. The service
+	// retains this construction-time capability; see the #173 completion programme.
+	ManagedAccess      ManagedAccess
 	Store              store.Store
 	Queue              queue.Store
 	Runtime            runtime.Runtime
@@ -58,13 +62,14 @@ type Options struct {
 type PrepareService struct {
 	// Private startup-only diagnostics; nil means no recorder allocation or I/O.
 	// No request, debug level or execution binding can enable this observer.
-	costEmitter  *preparecost.Emitter
-	costSequence atomic.Uint64
-	costTimeline bool
-	costClock    *preparecost.TimelineClock
-	access       *instanceaccess.Service
-	managedMu    sync.Mutex
-	managedRoot  string
+	costEmitter   *preparecost.Emitter
+	costSequence  atomic.Uint64
+	costTimeline  bool
+	costClock     *preparecost.TimelineClock
+	access        *instanceaccess.Service
+	managedAccess ManagedAccess
+	managedMu     sync.Mutex
+	managedRoot   string
 	// Populated by the coordinated managed-store startup integration.
 	identity           *managedidentity.Owner
 	store              store.Store
@@ -81,6 +86,8 @@ type PrepareService struct {
 	projectionMu       sync.Mutex
 	projectionGates    map[string]*liquibaseProjectionGate
 	projectionOwner    *liquibaseProjectionOwner
+	ownedIO            ownedArtifactIO
+	selectedOwnedIO    *ownedArtifactIO
 	version            string
 	validateStore      func(root string) error
 	now                func() time.Time
@@ -133,6 +140,7 @@ type preparedRequest struct {
 	psqlWorkDir               string
 	liquibaseLockPaths        []string
 	liquibaseSearchPaths      []string
+	liquibaseSearchBinding    *searchbinding.Binding
 	liquibaseWorkDir          string
 	liquibaseContainerWorkDir string
 	liquibaseImageID          string
@@ -185,9 +193,14 @@ func NewPrepareService(opts Options) (*PrepareService, error) {
 			return opts.StateFS.Validate(root)
 		}
 	}
+	managedAccess := opts.ManagedAccess
+	if managedAccess == nil {
+		managedAccess = nativeManagedAccess{}
+	}
 	m := &PrepareService{
 		identity:           opts.Identity,
 		access:             opts.Access,
+		managedAccess:      managedAccess,
 		managedRoot:        opts.StateStoreRoot,
 		store:              opts.Store,
 		queue:              opts.Queue,
@@ -304,10 +317,8 @@ func (m *PrepareService) submitObservedForPurpose(ctx context.Context, req Reque
 		}
 	}
 	now := m.now().UTC().Format(time.RFC3339Nano)
-	reqJSON, err := json.Marshal(prepared.request)
-	if err != nil {
-		return Accepted{}, err
-	}
+	// Request is a closed scalar DTO; see issue173-closed-contract-cleanup-2026-12-09.md UC01.
+	reqJSON, _ := json.Marshal(prepared.request)
 
 	argsNormalized := prepared.argsNormalized
 	job := queue.JobRecord{
@@ -676,6 +687,29 @@ func (m *PrepareService) prepareFromJob(job queue.JobRecord) (preparedRequest, e
 	var req Request
 	if err := json.Unmarshal([]byte(*job.RequestJSON), &req); err != nil {
 		return preparedRequest{}, err
+	}
+
+	if req.PrepareKind == "lb" && m.containerLiquibase != nil {
+		// Decode saved meaning without reopening client paths. Source bytes
+		// are independently verified during execution binding (SP15/SP17).
+		snapshot, err := searchbinding.DecodeRequest([]byte(*job.RequestJSON))
+		if err != nil {
+			return preparedRequest{}, err
+		}
+		prepared := preparedRequest{
+			request: req, normalizedArgs: append([]string(nil), snapshot.NormalizedArgs...),
+			argsNormalized: strings.Join(snapshot.NormalizedArgs, " "), resolvedImageID: job.ResolvedImageID,
+			liquibaseContainerWorkDir: snapshot.ContainerWorkDir, liquibaseSearchBinding: snapshot.SearchBinding,
+		}
+		for _, mount := range snapshot.Mounts {
+			prepared.liquibaseMounts = append(prepared.liquibaseMounts, runtime.Mount{ContainerPath: mount, ReadOnly: true})
+		}
+		if m.identity != nil {
+			if err := m.bindManagedRequest(context.Background(), &prepared, &job); err != nil {
+				return preparedRequest{}, err
+			}
+		}
+		return prepared, nil
 	}
 	prepared, err := m.prepareRequest(req)
 	if err != nil {
@@ -1051,9 +1085,6 @@ func (m *PrepareService) computeJobSignature(prepared preparedRequest) (string, 
 	}
 	hasher.write("plan_only", fmt.Sprintf("%t", prepared.request.PlanOnly))
 	signature := hasher.sum()
-	if signature == "" {
-		return "", errorResponse("internal_error", "cannot compute job signature", "")
-	}
 	return signature, nil
 }
 
@@ -1090,9 +1121,6 @@ func (m *PrepareService) computeJobSignatureFromPlan(prepared preparedRequest, t
 		}
 	}
 	signature := hasher.sum()
-	if signature == "" {
-		return "", errorResponse("internal_error", "cannot compute job signature", "")
-	}
 	return signature, nil
 }
 
@@ -1647,9 +1675,6 @@ func (m *PrepareService) computeTaskHash(prepared preparedRequest) (string, *Err
 			return "", errorResponse("invalid_argument", "cannot compute psql content hash", err.Error())
 		}
 		taskHash := psqlTaskHash(prepared.request.PrepareKind, digest.hash, m.version)
-		if taskHash == "" {
-			return "", errorResponse("internal_error", "cannot compute task hash", "")
-		}
 		return taskHash, nil
 	}
 	hasher := newStateHasher()
@@ -1659,9 +1684,6 @@ func (m *PrepareService) computeTaskHash(prepared preparedRequest) (string, *Err
 	}
 	hasher.write("engine_version", m.version)
 	taskHash := hasher.sum()
-	if taskHash == "" {
-		return "", errorResponse("internal_error", "cannot compute task hash", "")
-	}
 	return taskHash, nil
 }
 
@@ -1686,9 +1708,6 @@ func (m *PrepareService) computeOutputStateID(inputKind, inputID, taskHash strin
 	hasher.write("input_id", inputID)
 	hasher.write("task_hash", taskHash)
 	stateID := hasher.sum()
-	if stateID == "" {
-		return "", errorResponse("internal_error", "cannot compute state id", "")
-	}
 	return stateID, nil
 }
 
@@ -1715,10 +1734,8 @@ func (m *PrepareService) markTasksSucceeded(ctx context.Context, jobID string, t
 func (m *PrepareService) updateTaskStatus(ctx context.Context, jobID string, taskID string, status string, startedAt *string, finishedAt *string, errResp *ErrorResponse) error {
 	var errJSON *string
 	if errResp != nil {
-		payload, err := json.Marshal(errResp)
-		if err != nil {
-			return err
-		}
+		// ErrorResponse has only string fields (UC03).
+		payload, _ := json.Marshal(errResp)
 		errJSON = strPtr(string(payload))
 	}
 	update := queue.TaskUpdate{
@@ -1749,10 +1766,8 @@ func (m *PrepareService) succeed(jobID string, result Result) error {
 	if m.access != nil {
 		result.DSN = ""
 	}
-	payload, err := json.Marshal(result)
-	if err != nil {
-		return err
-	}
+	// Result has only string fields (UC04); queue errors remain observable.
+	payload, _ := json.Marshal(result)
 	if err := m.queue.UpdateJob(context.Background(), jobID, queue.JobUpdate{
 		Status:     strPtr(StatusSucceeded),
 		FinishedAt: &now,
@@ -1801,10 +1816,8 @@ func (m *PrepareService) succeedPlan(jobID string) error {
 
 func (m *PrepareService) failJob(jobID string, errResp *ErrorResponse) error {
 	now := m.now().UTC().Format(time.RFC3339Nano)
-	payload, err := json.Marshal(errResp)
-	if err != nil {
-		return err
-	}
+	// ErrorResponse has only string fields (UC05).
+	payload, _ := json.Marshal(errResp)
 	if err := m.queue.UpdateJob(context.Background(), jobID, queue.JobUpdate{
 		Status:     strPtr(StatusFailed),
 		FinishedAt: &now,

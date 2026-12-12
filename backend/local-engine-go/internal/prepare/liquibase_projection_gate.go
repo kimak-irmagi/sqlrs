@@ -96,8 +96,21 @@ func (m *PrepareService) withLiquibaseProjectionGate(ctx context.Context, jobID 
 // localLiquibaseProjectionOwner binds a service to one installation root.
 // Changing configuration must not abandon locators owned by an earlier call.
 func (m *PrepareService) localLiquibaseProjectionOwner(allocate bool) (*liquibaseProjectionOwner, error) {
+	// Select/cache only metadata under the mutex. Every caller validates outside
+	// it, including cached owners: OA01 and the owned-artifact IO design.
 	m.projectionMu.Lock()
-	defer m.projectionMu.Unlock()
+	owner, err := m.selectLiquibaseProjectionOwnerLocked()
+	m.projectionMu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	if err := owner.directory(owner.root, allocate); err != nil && (allocate || !errors.Is(err, os.ErrNotExist)) {
+		return nil, err
+	}
+	return owner, nil
+}
+func (m *PrepareService) selectLiquibaseProjectionOwnerLocked() (*liquibaseProjectionOwner, error) {
+	io := m.selectOwnedArtifactIOLocked()
 	if m.containerLiquibase == nil {
 		return nil, errLiquibaseProjection
 	}
@@ -106,8 +119,7 @@ func (m *PrepareService) localLiquibaseProjectionOwner(allocate bool) (*liquibas
 		return nil, errLiquibaseProjection
 	}
 	root = filepath.Clean(root)
-	_, ok := m.queue.(projectionAuthority)
-	if !ok {
+	if _, ok := m.queue.(projectionAuthority); !ok {
 		return nil, errLiquibaseProjection
 	}
 	if m.projectionOwner != nil {
@@ -116,10 +128,7 @@ func (m *PrepareService) localLiquibaseProjectionOwner(allocate bool) (*liquibas
 		}
 		return m.projectionOwner, nil
 	}
-	if err := projectionDirectory(root, allocate); err != nil && (allocate || !errors.Is(err, os.ErrNotExist)) {
-		return nil, err
-	}
-	owner := &liquibaseProjectionOwner{root: root, authority: projectionServiceAuthority{service: m}}
+	owner := &liquibaseProjectionOwner{root: root, authority: projectionServiceAuthority{service: m}, io: io}
 	m.projectionOwner = owner
 	return owner, nil
 }

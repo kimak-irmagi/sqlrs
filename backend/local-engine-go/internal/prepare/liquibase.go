@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/sqlrs/engine-local/internal/prepare/searchbinding"
 	"github.com/sqlrs/engine-local/internal/runtime"
 )
 
@@ -21,15 +22,23 @@ type LiquibaseChangeset struct {
 }
 
 type liquibasePrepared struct {
-	normalizedArgs []string
-	argsNormalized string
-	mounts         []runtime.Mount
-	lockPaths      []string
-	searchPaths    []string
-	workDir        string
+	normalizedArgs   []string
+	argsNormalized   string
+	mounts           []runtime.Mount
+	lockPaths        []string
+	searchPaths      []string
+	workDir          string
+	containerWorkDir string
+	searchBinding    *searchbinding.Binding
 }
 
 func prepareLiquibaseArgs(args []string, cwd string, windowsMode bool, rewritePaths bool) (liquibasePrepared, error) {
+	originalArgs := args
+	// Reject aliases together before touching files. A repeated empty value is
+	// still a repeated option, not an absent setting (search-path amendment В§2).
+	if err := validateLiquibaseSearchOccurrences(args); err != nil {
+		return liquibasePrepared{}, err
+	}
 	preArgs := make([]string, 0, len(args))
 	postArgs := make([]string, 0, len(args))
 	mounts := []runtime.Mount{}
@@ -41,6 +50,21 @@ func prepareLiquibaseArgs(args []string, cwd string, windowsMode bool, rewritePa
 	if strings.TrimSpace(cwd) == "" {
 		if wd, err := os.Getwd(); err == nil {
 			cwd = wd
+		}
+	}
+	resourceName := ""
+	if rewritePaths && !windowsMode {
+		var err error
+		args, err = selectLiquibaseDefaultsSearch(args, cwd)
+		if err != nil {
+			return liquibasePrepared{}, err
+		}
+		// Classify a defaults-selected operand from its decoded value. The
+		// request itself remains unchanged for captured-byte verification.
+		originalArgs = args
+		args, resourceName, err = resolveLiquibaseMainLookup(args, cwd)
+		if err != nil {
+			return liquibasePrepared{}, err
 		}
 	}
 
@@ -59,6 +83,19 @@ func prepareLiquibaseArgs(args []string, cwd string, windowsMode bool, rewritePa
 		}
 		if isLiquibaseRuntimeFlag(arg) {
 			return liquibasePrepared{}, ValidationError{Code: "invalid_argument", Message: "runtime flags are not allowed", Details: arg}
+		}
+		// Exactly empty CLI search input supplies no override. Do not turn it
+		// into cwd; admitted defaults selection is handled separately.
+		if flag, value, equals := strings.Cut(args[i], "="); isSearchPathFlag(flag) {
+			if !equals {
+				value = args[i+1]
+			}
+			if value == "" {
+				if !equals {
+					i++
+				}
+				continue
+			}
 		}
 
 		if handled, err := handleLiquibasePathFlag(args, &i, cwd, windowsMode, rewritePaths, &preArgs, &mounts, &mountIndex, mounted); err != nil {
@@ -90,13 +127,25 @@ func prepareLiquibaseArgs(args []string, cwd string, windowsMode bool, rewritePa
 		return liquibasePrepared{}, ValidationError{Code: "invalid_argument", Message: "unsupported lb command", Details: command}
 	}
 
-	if rewritePaths && !windowsMode && len(mounts) == 0 && strings.TrimSpace(cwd) != "" {
-		mountIndex++
-		mounts = append(mounts, runtime.Mount{
-			HostPath:      cwd,
-			ContainerPath: fmt.Sprintf("/sqlrs/mnt/path%d", mountIndex),
-			ReadOnly:      true,
-		})
+	containerWorkDir := ""
+	if rewritePaths && !windowsMode && strings.TrimSpace(cwd) != "" {
+		cwd = filepath.Clean(cwd)
+		if mapped, ok := mounted[cwd]; ok {
+			containerWorkDir = mapped
+		} else {
+			info, err := os.Stat(cwd)
+			if err != nil || !info.IsDir() {
+				return liquibasePrepared{}, ValidationError{Code: "invalid_argument", Message: "Liquibase work_dir does not exist", Details: cwd}
+			}
+			mountIndex++
+			containerWorkDir = fmt.Sprintf("/sqlrs/mnt/path%d", mountIndex)
+			mounts = append(mounts, runtime.Mount{HostPath: cwd, ContainerPath: containerWorkDir, ReadOnly: true})
+		}
+	}
+	if rewritePaths && !windowsMode {
+		// The selected root, never a disposable mount name or private common
+		// parent, defines the Liquibase resource identity (amendment В§4).
+		rewriteContainerChangelogNames(preArgs, resourceName)
 	}
 
 	normalized := append(preArgs, postArgs...)
@@ -104,14 +153,36 @@ func prepareLiquibaseArgs(args []string, cwd string, windowsMode bool, rewritePa
 	if err != nil {
 		return liquibasePrepared{}, err
 	}
-	return liquibasePrepared{
-		normalizedArgs: normalized,
-		argsNormalized: strings.Join(normalized, " "),
-		mounts:         mounts,
-		lockPaths:      lockPaths,
-		searchPaths:    searchPaths,
-		workDir:        cwd,
-	}, nil
+	result := liquibasePrepared{
+		normalizedArgs:   normalized,
+		argsNormalized:   strings.Join(normalized, " "),
+		mounts:           mounts,
+		lockPaths:        lockPaths,
+		searchPaths:      searchPaths,
+		workDir:          cwd,
+		containerWorkDir: containerWorkDir,
+	}
+	if rewritePaths && !windowsMode {
+		if err := projectLiquibaseSearchView(&result, originalArgs, args); err != nil {
+			return liquibasePrepared{}, err
+		}
+	}
+	return result, nil
+}
+
+func rewriteContainerChangelogNames(args []string, resourceName string) {
+	if resourceName == "" {
+		return
+	}
+	for i := 0; i < len(args); i++ {
+		switch {
+		case args[i] == "--changelog-file" && i+1 < len(args):
+			args[i+1] = resourceName
+			i++
+		case strings.HasPrefix(args[i], "--changelog-file="):
+			args[i] = "--changelog-file=" + resourceName
+		}
+	}
 }
 
 func isLiquibaseConnectionFlag(arg string) bool {
@@ -141,6 +212,10 @@ func handleLiquibasePathFlag(args []string, index *int, cwd string, windowsMode 
 			return true, ValidationError{Code: "invalid_argument", Message: "missing value for flag", Details: arg}
 		}
 		value := args[*index+1]
+		if isSearchPathFlag(arg) && value == "" {
+			*index++
+			return true, nil
+		}
 		if windowsMode {
 			flag := arg
 			if flag == "--searchPath" {
@@ -193,6 +268,9 @@ func handleLiquibasePathFlag(args []string, index *int, cwd string, windowsMode 
 		return true, nil
 	case strings.HasPrefix(arg, "--searchPath="):
 		value := strings.TrimPrefix(arg, "--searchPath=")
+		if value == "" {
+			return true, nil
+		}
 		if windowsMode {
 			*normalized = append(*normalized, "--searchPath="+value)
 			return true, nil
@@ -205,6 +283,9 @@ func handleLiquibasePathFlag(args []string, index *int, cwd string, windowsMode 
 		return true, nil
 	case strings.HasPrefix(arg, "--search-path="):
 		value := strings.TrimPrefix(arg, "--search-path=")
+		if value == "" {
+			return true, nil
+		}
 		if windowsMode {
 			*normalized = append(*normalized, "--searchPath="+value)
 			return true, nil
@@ -229,17 +310,19 @@ func normalizeLiquibasePathValue(flag string, value string, cwd string, rewriteP
 
 func normalizeLiquibaseHostPathValue(flag string, value string, cwd string) (string, error) {
 	if flag == "--searchPath" || flag == "--search-path" {
-		if strings.TrimSpace(value) == "" {
-			return "", ValidationError{Code: "invalid_argument", Message: "searchPath is empty"}
+		parts := liquibaseSearchElements(value)
+		if value != "" && len(parts) == 0 {
+			return ",", nil
 		}
-		parts := strings.Split(value, ",")
 		out := make([]string, 0, len(parts))
 		for _, part := range parts {
-			item := strings.TrimSpace(part)
-			if item == "" {
-				return "", ValidationError{Code: "invalid_argument", Message: "searchPath is empty"}
+			if looksLikeRemoteRef(part) {
+				return "", ValidationError{Code: "unsupported_resource", Message: "external Liquibase input references are not supported"}
 			}
-			rewritten, err := normalizeHostPath(item, cwd, "searchPath path does not exist")
+			if cwd != "" && !filepath.IsAbs(part) {
+				part = filepath.Join(cwd, part)
+			}
+			rewritten, err := normalizeHostPath(part, cwd, "searchPath path does not exist")
 			if err != nil {
 				return "", err
 			}
@@ -255,7 +338,7 @@ func normalizeHostPath(value string, cwd string, notFoundMessage string) (string
 		return "", ValidationError{Code: "invalid_argument", Message: "path is empty"}
 	}
 	if looksLikeRemoteRef(value) {
-		return value, nil
+		return "", ValidationError{Code: "unsupported_resource", Message: "external Liquibase input references are not supported"}
 	}
 	path := value
 	if !filepath.IsAbs(path) {
@@ -272,17 +355,21 @@ func normalizeHostPath(value string, cwd string, notFoundMessage string) (string
 
 func rewriteLiquibasePathValue(flag string, value string, cwd string, mounts *[]runtime.Mount, mountIndex *int, mounted map[string]string) (string, error) {
 	if flag == "--searchPath" || flag == "--search-path" {
-		if strings.TrimSpace(value) == "" {
-			return "", ValidationError{Code: "invalid_argument", Message: "searchPath is empty"}
+		parts := liquibaseSearchElements(value)
+		if value != "" && len(parts) == 0 {
+			return ",", nil
 		}
-		parts := strings.Split(value, ",")
 		out := make([]string, 0, len(parts))
 		for _, part := range parts {
-			item := strings.TrimSpace(part)
-			if item == "" {
-				return "", ValidationError{Code: "invalid_argument", Message: "searchPath is empty"}
+			if looksLikeRemoteRef(part) {
+				return "", ValidationError{Code: "unsupported_resource", Message: "external Liquibase input references are not supported"}
 			}
-			rewritten, err := rewriteSinglePath(item, cwd, mounts, mountIndex, mounted, "searchPath path does not exist")
+			// Bind before generic host validation, whose whitespace-only input
+			// check is intentionally unchanged for other file-bearing flags.
+			if cwd != "" && !filepath.IsAbs(part) {
+				part = filepath.Join(cwd, part)
+			}
+			rewritten, err := rewriteSinglePath(part, cwd, mounts, mountIndex, mounted, "searchPath path does not exist")
 			if err != nil {
 				return "", err
 			}
@@ -298,7 +385,7 @@ func rewriteSinglePath(value string, cwd string, mounts *[]runtime.Mount, mountI
 		return "", ValidationError{Code: "invalid_argument", Message: "path is empty"}
 	}
 	if looksLikeRemoteRef(value) {
-		return value, nil
+		return "", ValidationError{Code: "unsupported_resource", Message: "external Liquibase input references are not supported"}
 	}
 	path := value
 	if !filepath.IsAbs(path) {
@@ -307,28 +394,42 @@ func rewriteSinglePath(value string, cwd string, mounts *[]runtime.Mount, mountI
 		}
 		path = filepath.Join(cwd, path)
 	}
-	if _, err := os.Stat(path); err != nil {
+	info, err := os.Stat(path)
+	if err != nil {
 		return "", ValidationError{Code: "invalid_argument", Message: notFoundMessage, Details: path}
 	}
-	if mapped, ok := mounted[path]; ok {
-		return mapped, nil
+	path = filepath.Clean(path)
+	mountRoot := path
+	if !info.IsDir() {
+		// Liquibase resolves relative include/sqlFile paths beside the declared
+		// changelog. Mounting only the file breaks those supported dependencies.
+		mountRoot = filepath.Dir(path)
+	}
+	if mapped, ok := mounted[mountRoot]; ok {
+		if info.IsDir() {
+			return mapped, nil
+		}
+		return mapped + "/" + filepath.Base(path), nil
 	}
 	*mountIndex++
 	mapped := fmt.Sprintf("/sqlrs/mnt/path%d", *mountIndex)
 	*mounts = append(*mounts, runtime.Mount{
-		HostPath:      path,
+		HostPath:      mountRoot,
 		ContainerPath: mapped,
 		ReadOnly:      true,
 	})
-	mounted[path] = mapped
-	return mapped, nil
+	mounted[mountRoot] = mapped
+	if info.IsDir() {
+		return mapped, nil
+	}
+	return mapped + "/" + filepath.Base(path), nil
 }
 
 func collectLiquibasePaths(args []string, cwd string) ([]string, []string, error) {
 	var lockPaths []string
 	var searchPaths []string
 	for i := 0; i < len(args); i++ {
-		arg := strings.TrimSpace(args[i])
+		arg := args[i]
 		if arg == "" || arg == "--" {
 			continue
 		}
@@ -337,7 +438,7 @@ func collectLiquibasePaths(args []string, cwd string) ([]string, []string, error
 			if i+1 >= len(args) {
 				return nil, nil, ValidationError{Code: "invalid_argument", Message: "missing value for flag", Details: arg}
 			}
-			value := strings.TrimSpace(args[i+1])
+			value := args[i+1]
 			i++
 			paths, err := normalizeLiquibasePathValues(arg, value, cwd)
 			if err != nil {
@@ -382,23 +483,29 @@ func collectLiquibasePaths(args []string, cwd string) ([]string, []string, error
 }
 
 func normalizeLiquibasePathValues(flag string, value string, cwd string) ([]string, error) {
-	if strings.TrimSpace(value) == "" {
-		return nil, ValidationError{Code: "invalid_argument", Message: "path is empty", Details: flag}
-	}
 	if isSearchPathFlag(flag) {
-		parts := strings.Split(value, ",")
+		parts := liquibaseSearchElements(value)
 		out := make([]string, 0, len(parts))
 		for _, part := range parts {
-			item := strings.TrimSpace(part)
-			if item == "" {
-				return nil, ValidationError{Code: "invalid_argument", Message: "searchPath is empty"}
-			}
-			if looksLikeRemoteRef(item) {
+			if looksLikeRemoteRef(part) {
 				continue
 			}
-			out = append(out, normalizeLiquibasePath(item, cwd))
+			// Preserve the existing host-coordinate spelling when no base is
+			// available. Unlike normalizeLiquibasePath, do not Unicode-trim
+			// roots: NBSP is a significant filename character in Liquibase.
+			if cwd == "" || looksLikeWindowsPath(part) {
+				out = append(out, part)
+				continue
+			}
+			if !filepath.IsAbs(part) {
+				part = filepath.Join(cwd, part)
+			}
+			out = append(out, filepath.Clean(part))
 		}
 		return out, nil
+	}
+	if strings.TrimSpace(value) == "" {
+		return nil, ValidationError{Code: "invalid_argument", Message: "path is empty", Details: flag}
 	}
 	if looksLikeRemoteRef(value) {
 		return nil, nil

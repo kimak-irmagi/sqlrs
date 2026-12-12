@@ -1,6 +1,7 @@
 package alias
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -281,57 +282,37 @@ func TestCreateRelativizeHelpers(t *testing.T) {
 	})
 
 	t.Run("relativizeLiquibaseCreateArgs", func(t *testing.T) {
-		args := []string{
-			"--changelog-file", "db/changelog.xml",
-			"--defaults-file=db/defaults.properties",
-			"--searchPath", "db/migrations,classpath:db,https://example.com/db",
-			"--search-path=db/shared",
-			"--verbose",
+		writePlainFile(t, aliasDir, "changelog.xml", "<databaseChangeLog/>\n")
+		writePlainFile(t, aliasDir, "defaults.properties", "x=y\n")
+		mkdirAll(t, filepath.Join(aliasDir, "migrations"))
+		mkdirAll(t, filepath.Join(aliasDir, "shared"))
+		for _, option := range [][]string{{"--searchPath", "db,db/migrations,db/shared"}, {"--search-path=db,db/migrations,db/shared"}} {
+			args := append([]string{"--changelog-file", "changelog.xml", "--defaults-file=db/defaults.properties"}, option...)
+			args = append(args, "--verbose")
+			got, err := relativizeLiquibaseCreateArgs(args, workspace, cwd, aliasDir)
+			want := []string{"--changelog-file", "changelog.xml", "--defaults-file=defaults.properties"}
+			if len(option) == 2 {
+				want = append(want, "--searchPath", ".,migrations,shared")
+			} else {
+				want = append(want, "--search-path=.,migrations,shared")
+			}
+			want = append(want, "--verbose")
+			if err != nil || !reflect.DeepEqual(got, want) {
+				t.Fatalf("projection(%q) = %q, %v; want %q", args, got, err, want)
+			}
 		}
-		got, err := relativizeLiquibaseCreateArgs(args, workspace, cwd, aliasDir)
-		if err != nil {
-			t.Fatalf("relativizeLiquibaseCreateArgs: %v", err)
-		}
-		want := []string{
-			"--changelog-file", "changelog.xml",
-			"--defaults-file=defaults.properties",
-			"--searchPath", "migrations,classpath:db,https://example.com/db",
-			"--search-path=shared",
-			"--verbose",
-		}
-		if !reflect.DeepEqual(got, want) {
-			t.Fatalf("relativizeLiquibaseCreateArgs = %v, want %v", got, want)
-		}
-		got, err = relativizeLiquibaseCreateArgs([]string{"--searchPath"}, workspace, cwd, aliasDir)
-		if err != nil {
-			t.Fatalf("relativizeLiquibaseCreateArgs trailing flag: %v", err)
-		}
-		if !reflect.DeepEqual(got, []string{"--searchPath"}) {
-			t.Fatalf("relativizeLiquibaseCreateArgs trailing flag = %v", got)
-		}
-		for _, tc := range []struct {
-			name string
-			args []string
-		}{
-			{name: "missing changelog value", args: []string{"--changelog-file"}},
-			{name: "missing search path value", args: []string{"--searchPath"}},
-			{name: "outside changelog path", args: []string{"--changelog-file", filepath.Join("..", "outside.sql")}},
+		for _, args := range [][]string{
+			{"--searchPath"}, {"--changelog-file"},
+			{"--changelog-file", "changelog.xml", "--searchPath=db", "--search-path=db"},
+			{"--changelog-file", "changelog.xml", "--searchPath=classpath:db"},
+			{"--changelog-file", "changelog.xml", "--search-path=https://example.com/db"},
 		} {
-			t.Run(tc.name, func(t *testing.T) {
-				got, err := relativizeLiquibaseCreateArgs(tc.args, workspace, cwd, aliasDir)
-				if strings.Contains(tc.name, "outside") {
-					if err == nil || !strings.Contains(err.Error(), "within workspace root") {
-						t.Fatalf("relativizeLiquibaseCreateArgs(%v) error = %v, want workspace-bound error", tc.args, err)
-					}
-					return
-				}
-				if err != nil {
-					t.Fatalf("relativizeLiquibaseCreateArgs(%v) = %v", tc.args, err)
-				}
-				if !reflect.DeepEqual(got, tc.args) {
-					t.Fatalf("relativizeLiquibaseCreateArgs(%v) = %v, want %v", tc.args, got, tc.args)
-				}
-			})
+			if got, err := relativizeLiquibaseCreateArgs(args, workspace, cwd, aliasDir); err == nil || len(got) != 0 {
+				t.Fatalf("invalid invocation accepted: %q -> %q, %v", args, got, err)
+			}
+		}
+		if _, err := relativizeLiquibaseCreateArgs([]string{"--changelog-file", filepath.Join("..", "outside.sql")}, workspace, cwd, aliasDir); err == nil || !strings.Contains(err.Error(), "within workspace root") {
+			t.Fatalf("expected workspace-bound refusal: %v", err)
 		}
 	})
 
@@ -368,7 +349,7 @@ func TestCreateRelativizeHelpers(t *testing.T) {
 		if err != nil {
 			t.Fatalf("relativizeCreateLiquibaseSearchPath: %v", err)
 		}
-		if got != "migrations,,classpath:db,https://example.com/db" {
+		if got != "migrations,..,classpath:db,https://example.com/db" {
 			t.Fatalf("relativizeCreateLiquibaseSearchPath = %q", got)
 		}
 	})
@@ -400,61 +381,75 @@ func TestCreateEndToEndCoverage(t *testing.T) {
 		cwd := workspace
 		aliasDir := filepath.Join(workspace, "db")
 		mkdirAll(t, aliasDir)
-		writePlainFile(t, aliasDir, "changelog.xml", "<xml/>\n")
+		writePlainFile(t, aliasDir, "changelog.xml", "<databaseChangeLog/>\n")
 		writePlainFile(t, aliasDir, "defaults.properties", "x=y\n")
 		mkdirAll(t, filepath.Join(aliasDir, "migrations"))
 		mkdirAll(t, filepath.Join(aliasDir, "shared"))
 
-		result, err := Create(CreateOptions{
-			WorkspaceRoot: workspace,
-			CWD:           cwd,
-			Ref:           "db/chinook",
-			Class:         ClassPrepare,
-			Kind:          "lb",
-			Args: []string{
-				"--image=postgres:17",
-				"--",
+		for i, option := range [][]string{{"--searchPath", "db,db/migrations,db/shared"}, {"--search-path=db,db/migrations,db/shared"}} {
+			ref := fmt.Sprintf("db/chinook%d", i)
+			result, err := Create(CreateOptions{
+				WorkspaceRoot: workspace,
+				CWD:           cwd,
+				Ref:           ref,
+				Class:         ClassPrepare,
+				Kind:          "lb",
+				Args: append([]string{
+					"--image=postgres:17",
+					"--",
+					"update",
+					"--changelog-file",
+					"changelog.xml",
+					"--defaults-file=db/defaults.properties",
+				}, option...),
+			})
+			if err != nil {
+				t.Fatalf("Create: %v", err)
+			}
+			if result.Type != ClassPrepare || result.Kind != "lb" || result.Image != "postgres:17" {
+				t.Fatalf("unexpected result: %+v", result)
+			}
+			if result.File != filepath.ToSlash(filepath.Join("db", fmt.Sprintf("chinook%d.prep.s9s.yaml", i))) {
+				t.Fatalf("unexpected file: %+v", result)
+			}
+
+			data, err := os.ReadFile(result.Path)
+			if err != nil {
+				t.Fatalf("read result: %v", err)
+			}
+			var rendered struct {
+				Kind  string   `yaml:"kind"`
+				Image string   `yaml:"image"`
+				Args  []string `yaml:"args"`
+			}
+			if err := yaml.Unmarshal(data, &rendered); err != nil {
+				t.Fatalf("unmarshal result: %v", err)
+			}
+			wantArgs := []string{
 				"update",
-				"--changelog-file",
-				"db/changelog.xml",
-				"--defaults-file=db/defaults.properties",
-				"--searchPath",
-				"db/migrations,classpath:db,https://example.com/db",
-				"--search-path=db/shared",
-			},
-		})
-		if err != nil {
-			t.Fatalf("Create: %v", err)
+				"--changelog-file", "changelog.xml",
+				"--defaults-file=defaults.properties",
+			}
+			if len(option) == 2 {
+				wantArgs = append(wantArgs, "--searchPath", ".,migrations,shared")
+			} else {
+				wantArgs = append(wantArgs, "--search-path=.,migrations,shared")
+			}
+			if rendered.Kind != "lb" || rendered.Image != "postgres:17" || !reflect.DeepEqual(rendered.Args, wantArgs) {
+				t.Fatalf("unexpected payload: %+v", rendered)
+			}
 		}
-		if result.Type != ClassPrepare || result.Kind != "lb" || result.Image != "postgres:17" {
-			t.Fatalf("unexpected result: %+v", result)
-		}
-		if result.File != filepath.ToSlash(filepath.Join("db", "chinook.prep.s9s.yaml")) {
-			t.Fatalf("unexpected file: %+v", result)
+		for i, option := range [][]string{{"--searchPath=classpath:db"}, {"--search-path=https://example.com/db"}, {"--searchPath=db", "--search-path=db"}} {
+			ref := fmt.Sprintf("db/refused%d", i)
+			args := append([]string{"--image=postgres:17", "--", "update", "--changelog-file", "changelog.xml"}, option...)
+			if _, err := Create(CreateOptions{WorkspaceRoot: workspace, CWD: cwd, Ref: ref, Class: ClassPrepare, Kind: "lb", Args: args}); err == nil {
+				t.Fatalf("unsafe create accepted: %q", args)
+			}
+			if _, err := os.Stat(filepath.Join(workspace, filepath.FromSlash(ref)+".prep.s9s.yaml")); !os.IsNotExist(err) {
+				t.Fatalf("refused create left a file: %v", err)
+			}
 		}
 
-		data, err := os.ReadFile(result.Path)
-		if err != nil {
-			t.Fatalf("read result: %v", err)
-		}
-		var rendered struct {
-			Kind  string   `yaml:"kind"`
-			Image string   `yaml:"image"`
-			Args  []string `yaml:"args"`
-		}
-		if err := yaml.Unmarshal(data, &rendered); err != nil {
-			t.Fatalf("unmarshal result: %v", err)
-		}
-		wantArgs := []string{
-			"update",
-			"--changelog-file", "changelog.xml",
-			"--defaults-file=defaults.properties",
-			"--searchPath", "migrations,classpath:db,https://example.com/db",
-			"--search-path=shared",
-		}
-		if rendered.Kind != "lb" || rendered.Image != "postgres:17" || !reflect.DeepEqual(rendered.Args, wantArgs) {
-			t.Fatalf("unexpected payload: %+v", rendered)
-		}
 	})
 
 	t.Run("run psql alias", func(t *testing.T) {

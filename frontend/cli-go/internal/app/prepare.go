@@ -458,10 +458,6 @@ func normalizeLiquibaseArgs(args []string, workspaceRoot string, cwd string, con
 			return nil, ExitErrorf(2, "Missing value for --changelog-file")
 		case strings.HasPrefix(arg, "--defaults-file=") && strings.TrimSpace(strings.TrimPrefix(arg, "--defaults-file=")) == "":
 			return nil, ExitErrorf(2, "Missing value for --defaults-file")
-		case strings.HasPrefix(arg, "--searchPath=") && strings.TrimSpace(strings.TrimPrefix(arg, "--searchPath=")) == "":
-			return nil, ExitErrorf(2, "Missing value for --searchPath")
-		case strings.HasPrefix(arg, "--search-path=") && strings.TrimSpace(strings.TrimPrefix(arg, "--search-path=")) == "":
-			return nil, ExitErrorf(2, "Missing value for --search-path")
 		}
 	}
 

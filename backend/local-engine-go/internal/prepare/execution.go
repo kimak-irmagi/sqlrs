@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/sqlrs/engine-local/internal/instanceaccess"
+	"github.com/sqlrs/engine-local/internal/prepare/fileops"
 	"github.com/sqlrs/engine-local/internal/prepare/queue"
 	engineRuntime "github.com/sqlrs/engine-local/internal/runtime"
 	"github.com/sqlrs/engine-local/internal/statefs"
@@ -457,7 +458,7 @@ func (e *taskExecutor) executeStateTask(ctx context.Context, jobID string, prepa
 			}
 			return errStateBuildFailed
 		}
-		if err := writeStateBuildMarker(paths.stateDir, kind); err != nil {
+		if err := m.writeOwnedStateBuildMarker(paths.stateDir, kind); err != nil {
 			if noSpaceResp := noSpaceErrorResponse("insufficient storage during metadata commit", "metadata_commit", err); noSpaceResp != nil {
 				errResp = noSpaceResp
 			} else {
@@ -1133,9 +1134,6 @@ func hasPGVersion(baseDir string) (bool, error) {
 		if _, err := os.Stat(path); err == nil {
 			return true, nil
 		} else if !errors.Is(err, os.ErrNotExist) {
-			if os.IsPermission(err) {
-				return false, err
-			}
 			return false, err
 		}
 	}
@@ -1301,11 +1299,20 @@ func stateBuildMarkerExists(stateDir string, kind string) bool {
 }
 
 func writeStateBuildMarker(stateDir string, kind string) error {
+	return writeStateBuildMarkerWithOps(stateDir, kind, fileops.Native{})
+}
+func (m *PrepareService) writeOwnedStateBuildMarker(stateDir, kind string) error {
+	return writeStateBuildMarkerWithOps(stateDir, kind, m.localOwnedArtifactIO().ops)
+}
+
+// The marker is local publication metadata, not PGDATA or StateFS ownership
+// (owned-artifact IO design, OA07).
+func writeStateBuildMarkerWithOps(stateDir string, kind string, ops fileops.Ops) error {
 	path := stateBuildMarkerPath(stateDir, kind)
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+	if err := ops.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(path, []byte("ok"), 0o600)
+	return ops.WriteFile(path, []byte("ok"), 0o600)
 }
 
 const stateBuildLockDirName = ".build"

@@ -234,7 +234,7 @@ func TestRunPlanAliasRefLiquibaseUsesAliasDirWorkDir(t *testing.T) {
 			}
 
 			args := mustStringSliceField(t, gotRequest, "liquibase_args")
-			want := "update|--changelog-file|" + filepath.Join(workDir, "config", "liquibase", "master.xml")
+			want := "update|--changelog-file|config/liquibase/master.xml"
 			if got := strings.Join(args, "|"); got != want {
 				t.Fatalf("liquibase_args = %q, want %q", got, want)
 			}

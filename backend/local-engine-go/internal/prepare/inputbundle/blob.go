@@ -18,17 +18,17 @@ func (s Store) PublishBlob(ctx context.Context, data []byte) (string, error) {
 		return "", fmt.Errorf("empty artifact store or blob")
 	}
 	digest := hash(data)
-	if err := os.MkdirAll(filepath.Join(s.Root, "blobs"), 0700); err != nil {
+	if err := s.fileOps().MkdirAll(filepath.Join(s.Root, "blobs"), 0700); err != nil {
 		return "", err
 	}
-	if info, err := os.Lstat(s.blobPath(digest)); err == nil {
+	if info, err := s.fileOps().Lstat(s.blobPath(digest)); err == nil {
 		if !info.Mode().IsRegular() {
 			return "", fmt.Errorf("blob destination is not a regular file")
 		}
 	} else if !os.IsNotExist(err) {
 		return "", err
 	}
-	if err := publishBytes(s.blobPath(digest), data); err != nil {
+	if err := s.publishBytes(s.blobPath(digest), data); err != nil {
 		return "", err
 	}
 	return digest, nil
@@ -45,14 +45,14 @@ func (s Store) ReadBlob(ctx context.Context, digest string, maxBytes int64) ([]b
 		return nil, fmt.Errorf("invalid blob reference")
 	}
 	path := s.blobPath(digest)
-	info, err := os.Lstat(path)
+	info, err := s.fileOps().Lstat(path)
 	if err != nil {
 		return nil, err
 	}
 	if !info.Mode().IsRegular() || info.Size() > maxBytes {
 		return nil, fmt.Errorf("blob is not a bounded regular file")
 	}
-	data, err := os.ReadFile(path)
+	data, err := s.fileOps().ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
@@ -75,15 +75,15 @@ func (s Store) MaterializeBlob(ctx context.Context, digest, destination string, 
 	if destination == "" {
 		return fmt.Errorf("empty blob destination")
 	}
-	if info, err := os.Lstat(destination); err == nil {
+	if info, err := s.fileOps().Lstat(destination); err == nil {
 		if !info.Mode().IsRegular() {
 			return fmt.Errorf("blob destination is not a regular file")
 		}
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(destination), 0700); err != nil {
+	if err := s.fileOps().MkdirAll(filepath.Dir(destination), 0700); err != nil {
 		return err
 	}
-	return publishBytes(destination, data)
+	return s.publishBytes(destination, data)
 }

@@ -1,0 +1,120 @@
+{
+  "date": "2026-10-28",
+  "timezone": "Asia/Novosibirsk",
+  "stage": "approved_test_preparation",
+  "qualification": false,
+  "coverage_measured": false,
+  "toolchain": "go1.25.5",
+  "source_inventory_scope": "Selected tests, fixtures and relevant production dependencies, not a complete immutable build manifest.",
+  "runs": [
+    {
+      "package": "frontend/cli-go/internal/app",
+      "test": "TestLiquibaseSearchPathSelectedRevision",
+      "platforms": [
+        "windows/amd64",
+        "linux/amd64 (Ubuntu WSL)"
+      ],
+      "pass": 0,
+      "fail": 11,
+      "skip": 0,
+      "exit": 1,
+      "command": "go test ./internal/app -run '^TestLiquibaseSearchPathSelectedRevision$' -v -count=1 -timeout=4m",
+      "linux_command": "app.test '-test.run=TestLiquibaseSearchPathSelectedRevision' '-test.v' '-test.count=1' '-test.timeout=4m'"
+    },
+    {
+      "package": "backend/local-engine-go/internal/prepare",
+      "test": "TestLiquibaseSearchPathBoundIdentity",
+      "platforms": [
+        "windows/amd64",
+        "linux/amd64 (Ubuntu WSL)"
+      ],
+      "pass": 3,
+      "fail": 4,
+      "skip": 0,
+      "exit": 1,
+      "command": "go test ./internal/prepare -run '^TestLiquibaseSearchPathBoundIdentity$' -v -count=1 -timeout=4m",
+      "linux_command": "prepare.test '-test.run=TestLiquibaseSearchPathBoundIdentity' '-test.v' '-test.count=1' '-test.timeout=4m'"
+    }
+  ],
+  "linux_build": "Process-local GOOS=linux GOARCH=amd64, standard Go caches, go test -c for each package; restored both environment variables afterward.",
+  "findings": [
+    "Ordinary Git controls select committed bytes and preserve live dirty worktrees, but resource operands are rewritten to absolute disposable paths.",
+    "Nine retained-empty/empty-override/zero-root Git cases are blocked by the old empty-search parser.",
+    "Equivalent split/equals/alias spelling changes declaration and execution fingerprints.",
+    "Search root order, root repetition and resource-name changes are not included in EffectiveConfigDigest; execution fingerprint already changes via other fields, so this is not evidence of a whole-fingerprint cache collision."
+  ],
+  "controls": [
+    "Relocated identical source trees preserve declaration/effective/bundle/execution binding within a fixed target/platform fixture.",
+    "Ordinary config change invalidates effective and execution fingerprints.",
+    "Replay policy remains lb-container-v2.",
+    "Both ordinary Git controls validate staged committed bytes, independent Git SHA-1 versus content SHA-256 trace identities, exact dependency order, cleanup and preservation of poisoned live files."
+  ],
+  "test_review_corrections": [
+    "Declare explicit defaults before changelog so expected dependency order follows invocation; no universal defaults-first contract added.",
+    "Do not call non-idempotent worktree cleanup twice.",
+    "Check live source preservation and stage absence on early-refusal paths too.",
+    "Use a test-owned config path instead of relative caller config.yaml."
+  ],
+  "limitations": [
+    "Product Go code and old tests are unchanged in this step.",
+    "SP09 and SP13/SP14 are only partially prepared; full task/state identity relocation, local versus manifest acquisition and cache-adoption execution-spy checks remain outstanding.",
+    "No Docker, JVM, SQL execution, private izess, full-regression, performance or coverage qualification."
+  ],
+  "sources": [
+    {
+      "path": "frontend/cli-go/internal/app/liquibase_search_path_revision_requirements_test.go",
+      "sha256": "6fb9640304c4dbcf3a89c5c149155d26f8810661fd92e5be47aeafa6decfadca"
+    },
+    {
+      "path": "frontend/cli-go/internal/app/liquibase_search_path_consumers_requirements_test.go",
+      "sha256": "e54e2d7f67af4de1b97ca76d7e09a103c19ccbf004d8ef6795435847ff67d42a"
+    },
+    {
+      "path": "backend/local-engine-go/internal/prepare/liquibase_search_path_identity_requirements_test.go",
+      "sha256": "cd2c60906588d793feefd858a289b954cb9b568ffc3965a4b50a5af3be51c093"
+    },
+    {
+      "path": "backend/local-engine-go/internal/prepare/managed_execution_test.go",
+      "sha256": "bc350a1d4cacec41a9be56e128e37033e5228be764e88ecd162927bf305ee3f9"
+    },
+    {
+      "path": "backend/local-engine-go/internal/prepare/liquibase_container_binding_test.go",
+      "sha256": "ca26db8c0315c751b50ee1b6a071d8c1594e427880ffa52da44651e8d1e8dd39"
+    },
+    {
+      "path": "frontend/cli-go/internal/app/ref_prepare.go",
+      "sha256": "1231156166b909f21bad8a952af2f7aca8dd2e3523291828d85a17d5872c6a47"
+    },
+    {
+      "path": "frontend/cli-go/internal/app/provenance.go",
+      "sha256": "308ff48fa8ce333505405f09655e42dde5fc63d9b3e2e79979510055a65aec32"
+    },
+    {
+      "path": "frontend/cli-go/internal/refctx/context.go",
+      "sha256": "bfd8eef6d32d4eaca4d9ea9d7c881b0c6e8d47d11c688ba8f012895b5c6894f0"
+    },
+    {
+      "path": "backend/local-engine-go/internal/prepare/liquibase_container_binding.go",
+      "sha256": "35cc4dcfd3851ff6ef6ac0bce829447d38b11d9a0b47dd67f96915bb144bff2a"
+    },
+    {
+      "path": "backend/local-engine-go/internal/prepare/liquibase_effective_settings.go",
+      "sha256": "af0ef26416e0edfaf411b743e1fa5aac12000168bf1637810a823306dd960c89"
+    },
+    {
+      "path": "backend/local-engine-go/internal/prepare/liquibase_resolved_fingerprint.go",
+      "sha256": "bdf3008eb4b319afd3087e3eada74466d852eb235a75aa39b4769d0dca883f85"
+    }
+  ],
+  "linux_binaries": [
+    {
+      "name": "app.test",
+      "sha256": "e30478937d26736b7a7e90a134a6a0760c247aa80ca6f3fa7102c5d33d5e8b99"
+    },
+    {
+      "name": "prepare.test",
+      "sha256": "374cfb0fc63931acb144361d848428d18c3fcc475471d385bd564b2e4e65f9c3"
+    }
+  ],
+  "temporary_cleanup": "Remove only the two owned generated binaries and their empty temporary directory after runs; binaries are rebuildable."
+}

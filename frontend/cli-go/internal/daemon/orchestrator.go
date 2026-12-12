@@ -415,19 +415,10 @@ func ensureWSLStoreMount(ctx context.Context, opts ConnectOptions) error {
 
 	var mountUnitErr error
 	if err := ensureWSLMountUnitActive(ctx, opts.WSLDistro, unit); err != nil {
-		mountUnitErr = err
-		if runtime.GOOS == "windows" && strings.TrimSpace(opts.WSLVHDXPath) != "" {
-			if attachErr := attachVHDXToWSL(ctx, opts.WSLVHDXPath, opts.Verbose); attachErr != nil {
-				return appendWSLMountLogs(ctx, opts.WSLDistro, unit, attachErr)
-			}
-			if err := ensureWSLMountUnitActive(ctx, opts.WSLDistro, unit); err != nil {
-				mountUnitErr = err
-				logVerbose(opts.Verbose, "WSL mount unit not active after attach: %v", err)
-			} else {
-				mountUnitErr = nil
-			}
-		} else {
-			return err
+		var verify bool
+		verify, mountUnitErr = recoverWSLMountStart(ctx, opts, unit, err)
+		if !verify {
+			return mountUnitErr
 		}
 	}
 	out, err := runWSLCommandInInitNamespace(ctx, opts.WSLDistro, "findmnt", "-n", "-o", "FSTYPE", "-T", storeDir)
@@ -449,45 +440,7 @@ func ensureWSLStoreMount(ctx context.Context, opts ConnectOptions) error {
 		return fmt.Errorf("WSL store mount is not available (empty fstype)")
 	}
 	if fs != fstype {
-		if runtime.GOOS == "windows" && strings.TrimSpace(opts.WSLVHDXPath) != "" {
-			logVerbose(opts.Verbose, "WSL store mount is %s, retrying attach/start", fs)
-			if attachErr := attachVHDXToWSL(ctx, opts.WSLVHDXPath, opts.Verbose); attachErr != nil {
-				return appendWSLMountLogs(ctx, opts.WSLDistro, unit, attachErr)
-			}
-			if err := ensureWSLMountUnitActive(ctx, opts.WSLDistro, unit); err != nil {
-				mountUnitErr = err
-				logVerbose(opts.Verbose, "WSL mount unit still not active after retry attach: %v", err)
-			} else {
-				mountUnitErr = nil
-			}
-			out, err = runWSLCommandInInitNamespace(ctx, opts.WSLDistro, "findmnt", "-n", "-o", "FSTYPE", "-T", storeDir)
-			if err != nil {
-				if mountUnitErr == nil && shouldIgnoreWSLStoreMountVerificationError(opts, err) {
-					logVerbose(opts.Verbose, "ignoring transient WSL store verification retry failure: %v", err)
-					return nil
-				}
-				if mountUnitErr != nil {
-					return fmt.Errorf("%v; findmnt retry failed: %w", mountUnitErr, err)
-				}
-				return err
-			}
-			fs = strings.TrimSpace(out)
-			if fs == "" {
-				if mountUnitErr != nil {
-					return fmt.Errorf("%v; WSL store mount is not available (empty fstype)", mountUnitErr)
-				}
-				return fmt.Errorf("WSL store mount is not available (empty fstype)")
-			}
-			if fs != fstype {
-				mismatchErr := fmt.Errorf("WSL store mount is %s, expected %s", fs, fstype)
-				if mountUnitErr != nil {
-					mismatchErr = fmt.Errorf("%v; %w", mountUnitErr, mismatchErr)
-				}
-				return appendWSLMountLogs(ctx, opts.WSLDistro, unit, mismatchErr)
-			}
-			return nil
-		}
-		return appendWSLMountLogs(ctx, opts.WSLDistro, unit, fmt.Errorf("WSL store mount is %s, expected %s", fs, fstype))
+		return recoverWSLMountMismatch(ctx, opts, unit, storeDir, fstype, fs)
 	}
 	return nil
 }

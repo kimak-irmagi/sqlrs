@@ -9,10 +9,11 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"regexp"
 	"strings"
+
+	"github.com/sqlrs/engine-local/internal/prepare/searchbinding"
 )
 
 // ErrLiquibaseBinding means the job is not admitted and unbound, or immutable
@@ -147,16 +148,11 @@ func (s *SQLiteStore) AdmitLiquibaseJob(ctx context.Context, job JobRecord, requ
 	if job.RequestJSON == nil {
 		return ErrLiquibaseBinding
 	}
-	// The main delivery retains the original portable input snapshot only.
-	// Expanded search modes/revision validation are the separate #173 contract.
-	var admitted struct {
-		Container *struct {
-			NormalizedArgs []string `json:"normalized_args"`
-			Mounts         []string `json:"mounts"`
-			WorkDir        string   `json:"container_work_dir"`
-		} `json:"_sqlrs_container_admission"`
-	}
-	if err := json.Unmarshal([]byte(*job.RequestJSON), &admitted); err != nil || admitted.Container == nil || len(admitted.Container.NormalizedArgs) == 0 || len(admitted.Container.Mounts) == 0 || admitted.Container.WorkDir == "" {
+	// Admission, saved-request restoration and startup interpret one revisioned
+	// format. Structural validation conveys no source or execution authority;
+	// those remain owned by this transaction and the immutable bundle boundary.
+	// See liquibase-search-path-component-amendment.md §§5,7 and SP15–SP17.
+	if _, err := searchbinding.DecodeRequest([]byte(*job.RequestJSON)); err != nil {
 		return ErrLiquibaseBinding
 	}
 	tx, err := s.db.BeginTx(ctx, nil)

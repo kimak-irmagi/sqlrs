@@ -1,0 +1,39 @@
+{
+  "date":"2026-10-28",
+  "stage":"approved_test_preparation_before_product_changes",
+  "qualification":false,
+  "coverage_measured":false,
+  "toolchain":"go1.25.5",
+  "module":"backend/local-engine-go",
+  "runs":[
+    {"selector":"^TestLiquibaseSearchPathProjectionFaults$","windows":{"pass":6,"fail":0,"skip":0,"exit":0,"package_seconds":56.678},"linux_wsl":{"pass":6,"fail":0,"skip":0,"exit":0,"test_seconds":30.27},"linux_binary":"prepare-projection.test"},
+    {"selector":"^TestLiquibaseSearchPathProtectedSettings$","windows":{"pass":1,"fail":1,"skip":0,"exit":1,"package_seconds":14.316},"linux_wsl":{"pass":1,"fail":1,"skip":0,"exit":1,"test_seconds":2.40},"linux_binary":"prepare-settings-current.test"},
+    {"selector":"^TestLiquibaseSearchPathSavedRoots$","windows":{"pass":0,"fail":7,"skip":0,"exit":1,"package_seconds":11.867},"linux_wsl":{"pass":0,"fail":7,"skip":0,"exit":1,"test_seconds":4.21},"linux_binary":"prepare.test"}
+  ],
+  "commands":{"windows":"go test ./internal/prepare -run '<selector>' -v -count=1 -timeout=4m","linux":"<linux_binary> '-test.run=<selector>' '-test.v' '-test.count=1' '-test.timeout=4m' in Ubuntu WSL"},
+  "counting":"Leaf cases only, excluding native tagged tests.",
+  "observations":[
+    "Allocation/materialization failures precede image resolution; an allocated error retains the exact copy handle/locator.",
+    "Unavailable CAS blob is moved to an owned retained path, not deleted. Restoring it permits retry without recapturing the moved original project.",
+    "Existing semantic owner hook tests before/after real removal; cleanup retry/idempotence preserve source selector/lease/manifest/bytes and an unrelated sentinel. Successful execution binding may fill only the source owner's execution_fingerprint.",
+    "Blocked settings root passes. Both searchPath aliases incorrectly remain in generated settings on both platforms.",
+    "Other settings assertions pass: ordinary context once, selected defaults/search once, read-only mounts, retained locator after partial Close and safe retry without source release.",
+    "SavedRoots has seven explicit prerequisite failures: actual admission has no search_binding. Named root/source/resource mutations are NOT reached or qualified."
+  ],
+  "source_sha256":{
+    "internal/prepare/liquibase_search_path_projection_faults_requirements_test.go":"75d24ce32244a5737e2432ae86438eb9d7d045897ae99ad961ea870743e98911",
+    "internal/prepare/liquibase_search_path_settings_requirements_test.go":"de1e968f8a0eaabba1e63cce3f52679430b45de93930187e58d35a9d9c04613c",
+    "internal/prepare/liquibase_search_path_saved_roots_requirements_test.go":"0ced1213630eb2df2bb6f3cdf95afe98bf651774853fbf4bebd8b0603477c8e5"
+  },
+  "linux_binary_sha256":{
+    "prepare-projection.test":"bb1ee223e6f3209f81ac3122b2373b67b15154c4b5ca7493213c7d09078bb3fc",
+    "prepare-settings-current.test":"4b60f20915b1d8c1c6bad9c98c7654fb54a8862447ef0240e34307bc6d3b8c7c",
+    "prepare.test":"c99f5d73cae79300719496294c3dbe816937ad09bf3082e99747bcdff98d3193"
+  },
+  "limitations":[
+    "Focused development evidence, not a complete immutable release manifest or accepted coverage.",
+    "No Docker executor/SQL migration launched. SQLite, source publication and owned filesystem failures are real.",
+    "Lifecycle success does not qualify the new coherent logical view or every F11/F12 branch; native D tests and other #89 gates remain separate.",
+    "No product or old-test changes in this step."
+  ]
+}

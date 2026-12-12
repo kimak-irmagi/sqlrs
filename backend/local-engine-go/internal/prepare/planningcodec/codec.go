@@ -50,10 +50,9 @@ func PlanDigest(revision, outputDigest, executionDigest string, changesets []Cha
 		}
 	}
 	doc := planDocument{CodecRevision: revision, ParsedOutputDigest: outputDigest, ExecutionDigest: executionDigest, Changesets: append([]Changeset{}, changesets...)}
-	encoded, err := json.Marshal(doc)
-	if err != nil {
-		return "", err
-	}
+	// This closed string/slice DTO has no custom marshaler or cycles;
+	// encoding cannot fail (approved F08).
+	encoded, _ := json.Marshal(doc)
 	return digest(encoded), nil
 }
 
@@ -78,10 +77,9 @@ func CanonicalDecision(result Decision) (string, string, error) {
 			return "", "", fmt.Errorf("invalid cache explanation decision encoding")
 		}
 	}
-	encoded, err := json.Marshal(result)
-	if err != nil {
-		return "", "", err
-	}
+	// This closed string/slice DTO has no custom marshaler or cycles;
+	// encoding cannot fail (approved F08).
+	encoded, _ := json.Marshal(result)
 	return string(encoded), digest(encoded), nil
 }
 

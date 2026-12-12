@@ -1,0 +1,131 @@
+{
+  "date": "2026-10-27",
+  "status": "Test-plan reference experiment, not product acceptance",
+  "platform": "Windows amd64, Temurin 21.0.2+13",
+  "harness": ".tmp/issue89-searchpath/ReviewCompletionProbe.java",
+  "harness_sha256": "13f34c3924768daaa6695af1d71ff4cd134ca2123cac4b7f7d1d82963e28dba4",
+  "invocations": 18,
+  "safety": "Offline PostgreSQL validate/update-sql only; no DB server, SQL execution or Docker containers; writes only in owned temporary directories",
+  "versions": [
+    {
+      "version": "5.0.3",
+      "core_sha256": "3ccd4608829836b4c0f7fb1d23a4619bac16c68ca725d623aae0838bce734156",
+      "cases": [
+        {
+          "case": "duplicate-error",
+          "log_sha256": "250342b6518576544c4eb50db338780574f3910b03d76c8e31f7f623e83fb4da",
+          "selected_sql": null,
+          "reason": "duplicate_resource"
+        },
+        {
+          "case": "duplicate-warn-ab",
+          "log_sha256": "67e68da56fc28b7735740e6c183bcdfce1c90742d1b1b44ec6ca8ea9ace88eb3",
+          "selected_sql": "first",
+          "reason": "duplicate_resource"
+        },
+        {
+          "case": "duplicate-warn-ba",
+          "log_sha256": "1230c23114f165f7e49efd267fe03d19b42739c42df0e4f45251b36ec61fe3d6",
+          "selected_sql": "second",
+          "reason": "duplicate_resource"
+        },
+        {
+          "case": "mixed-cli-aliases",
+          "log_sha256": "42ac5877c38c2aa9cc5ab56995ac4d3145c7e6c9975b95597bc0a4ac4a43a67e",
+          "selected_sql": null,
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "prefixed-empty-first",
+          "log_sha256": "6c56b5ddcdb93d5b0f4da97700f5c17beeced40b126cc206f98a936fbe346433",
+          "selected_sql": null,
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "prefixed-empty-last",
+          "log_sha256": "1a85bab6c4a5580ee50d7b52991923d8837aec3797e46b9fad6cccbf0ef03077",
+          "selected_sql": null,
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "prefixed-spaces",
+          "log_sha256": "c02a2448fd11911669d0eef3e09886b6dac9b72d82cf911d3d55ff36bb1ed860",
+          "selected_sql": null,
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "repeated-root",
+          "log_sha256": "d0c6fcaef42bfcafa2e3864be490c84df9f2758f2094b668c7a2f493bc41b5f7",
+          "selected_sql": "first",
+          "reason": "sql_generated_offline"
+        },
+        {
+          "case": "unprefixed-only-db",
+          "log_sha256": "3aee84d425a1e918c8eef51061815d3ebeafa432d57cab072f75229101ad52b2",
+          "selected_sql": null,
+          "reason": "resource_not_found"
+        }
+      ]
+    },
+    {
+      "version": "5.0.4",
+      "core_sha256": "00d0a18af81a12583d03524b6e685b26e3734183d965a6d79c1e9479d5e1c115",
+      "cases": [
+        {
+          "case": "duplicate-error",
+          "log_sha256": "0371da30501d2987f16c4e1dec4d2d2078af9c140ee06e224572bfd10254b428",
+          "selected_sql": null,
+          "reason": "duplicate_resource"
+        },
+        {
+          "case": "duplicate-warn-ab",
+          "log_sha256": "a5ac6941c3c09fc43582e7022860e1079b18e95ae5310949584f57f2ad4ed2f5",
+          "selected_sql": "first",
+          "reason": "duplicate_resource"
+        },
+        {
+          "case": "duplicate-warn-ba",
+          "log_sha256": "f4f5342978bd09e31d70c63225a26cf6d382b10511b08f3a1b85f41db3c5c9f7",
+          "selected_sql": "second",
+          "reason": "duplicate_resource"
+        },
+        {
+          "case": "mixed-cli-aliases",
+          "log_sha256": "293ffb1595d280f36b428cc8e054bbce499d33d417cd18bd6cdb582ff2caecfd",
+          "selected_sql": null,
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "prefixed-empty-first",
+          "log_sha256": "855b3e3fc2231079f0ce2dbedf7424ab069ca788d41862cf246bbdb10c0f3d11",
+          "selected_sql": null,
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "prefixed-empty-last",
+          "log_sha256": "36713917999e0389f46e1faa9c2d90e3b917003dc1208184f749123e1ea42d06",
+          "selected_sql": null,
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "prefixed-spaces",
+          "log_sha256": "4efc635604ab2eb1ddeb741584cf5481f16d5d89013ec4c13cbcb89b079de028",
+          "selected_sql": null,
+          "reason": "resource_not_found"
+        },
+        {
+          "case": "repeated-root",
+          "log_sha256": "2fd57e2f932ffe0eafa63acea04c8ea5a69625e678344cab6f674690c60639f8",
+          "selected_sql": "first",
+          "reason": "sql_generated_offline"
+        },
+        {
+          "case": "unprefixed-only-db",
+          "log_sha256": "ed27f7564e9c3742df2814da4bcfdd744d8a488ff086f635c9eb330ecd7c65c4",
+          "selected_sql": null,
+          "reason": "resource_not_found"
+        }
+      ]
+    }
+  ]
+}

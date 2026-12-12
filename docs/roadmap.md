@@ -74,6 +74,29 @@ gantt
 
 ---
 
+## #173 search-path delivery (updated 2026-12-12)
+
+Search-path selection, exact dependency capture, resource names, persisted
+bindings and semantic cache identities are implemented. The approved coverage
+programme and supplement passed separate Windows/Linux engine runs: 95.4883%
+and 95.5582%, every one of 31 packages at least 95%. Fresh complete CLI
+receipts after the boundary review meet 95% in every package on both OSes. No new skips were introduced.
+Normal/reference native checks and all twelve full public-project variants passed.
+
+Final review corrected missing-candidate checks across physical path aliases.
+Workspace and selected-root boundaries do not depend on project-controlled
+synthetic child names.
+
+On December 12 the user approved closing #173 after PR review, required CI and
+merge. K2–K4/D04–D06 remain mandatory unpassed recovery cases in #170 with #171
+lifecycle authority; they no longer block this search-path delivery. A live
+external source_manifest gateway is outside the public delivery scope. No new
+comparative performance budget or successful recovery is claimed. Implementation
+and local qualification are complete. PR review, CI and merge govern the
+approved closure transition; GitHub records its actual state.
+See the [acceptance index](architecture/issue173-acceptance-checkpoint-2026-12-09.md)
+and [approved boundary](architecture/issue173-closure-boundary-2026-12-12.md).
+
 ## #89 O5–O7 delivery acceptance (2026-11-14)
 
 The [approved overhead reduction](architecture/issue89-measured-overhead-reduction.md)
