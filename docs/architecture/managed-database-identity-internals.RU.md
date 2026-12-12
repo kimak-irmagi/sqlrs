@@ -277,3 +277,12 @@ seal опубликованного состояния и работающей �
 с противоречащими предположениями о фиксированной роли разрешено привести
 к этому контракту; новые существенные отклонения требуют согласования.
 Проверка настоящего PostgreSQL локально предшествует приёмке в облаке.
+
+## Зависимость доступа local prepare, утверждена 2026-11-18
+
+Local prepare использует отдельный managed-access port через `prepare.ManagedAccess`
+(Verify/EnsurePassword), принадлежащий сервису с момента создания через Options.
+Обычный default вызывает прежние native dbms functions; snapshot Connector,
+SQLite/access ownership, ephemeral credentials и точные proof checks сохраняются.
+Явные consumer-test doubles не квалифицируют native authentication. См.
+[утверждённую программу реализации](issue174-coverage-program-2026-11-18.RU.md).

@@ -2,7 +2,11 @@
 
 package prepare
 
-import "os"
+import (
+	"os"
+
+	"github.com/sqlrs/engine-local/internal/prepare/fileops"
+)
 
 func projectionPlainPlatform(_ string, info os.FileInfo) bool {
 	return info.Mode()&os.ModeSymlink == 0
@@ -20,3 +24,5 @@ func syncProjectionDirectory(path string) error {
 }
 
 func prepareProjectionRemoval(string, os.FileInfo) error { return nil }
+
+func prepareProjectionRemovalWithOps(string, os.FileInfo, fileops.Ops) error { return nil }

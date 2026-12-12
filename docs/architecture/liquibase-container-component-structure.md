@@ -184,3 +184,21 @@ branch is **not deployable as the completed #89 fix**. It must stay a draft PR:
 no `Closes #89`, ready-for-review status, release claim or issue closure until
 the complete real container workflow, cleanup, performance and coverage gates
 are satisfied. WSL JDBC installation also remains open.
+
+Provider filesystem ownership: inputbundle, driverbundle and effectiveconfig retain
+one process-local FileOps capability per provider/returned cleanup handle, with
+stateless native defaults. Nested driver/bundle operations retain the same
+capability. Validation, immutable content identity, credentials and namespace
+authority remain in their existing providers; no client option or schema changes.
+See the approved [S01 structure](issue174-s01-residual-plan-2026-11-18.md).
+
+
+Owned local artifact IO: PrepareService freezes one private FileOps/projection-marker
+pair and retains it on projection/job/copy/config handles. Selection/cache uses
+the projection mutex; filesystem and SQLite work occur outside it. Every owner
+lookup revalidates its root, including cached owners. A marked OpenJob revalidates
+SQLite/marker authority and successfully syncs its directory before allocation.
+Effectiveconfig's trusted factory retains the selected Ops through Close; normal
+worker helper removal and local state-build markers use the same capability.
+CAS providers keep their own selected capabilities; PGDATA/runtime and StateFS
+ownership are unchanged. See the approved [flow, structure and OA01–OA07](issue174-owned-artifact-io-proposal-2026-11-25.md).

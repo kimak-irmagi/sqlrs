@@ -148,6 +148,9 @@ func ObserveClose(conn *sql.Conn) (CloseObserver, error) {
 	}
 	var observer CloseObserver
 	err := conn.Raw(func(value any) error {
+		if protected, ok := value.(*protectedConn); ok {
+			value = protected.native
+		}
 		if wrapped, ok := value.(*observedConn); ok {
 			observer = wrapped.observation
 		}

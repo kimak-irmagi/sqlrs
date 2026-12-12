@@ -164,6 +164,12 @@ func (s *Store) ListMaterializations(ctx context.Context, stateID runtimev2.Stat
 		}
 		items = append(items, value)
 	}
+	// A failed stream is not a complete (possibly empty) page. Close alone
+	// does not report an earlier Next error; see issue174 S01/Q01.
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return runtimev2store.MaterializationPage{}, err
+	}
 	if err := rows.Close(); err != nil {
 		return runtimev2store.MaterializationPage{}, err
 	}

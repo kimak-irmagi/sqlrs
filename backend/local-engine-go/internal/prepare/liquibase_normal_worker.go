@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/sqlrs/engine-local/internal/dbms"
 	"github.com/sqlrs/engine-local/internal/instanceaccess"
 	"github.com/sqlrs/engine-local/internal/managedidentity"
 	"github.com/sqlrs/engine-local/internal/prepare/effectiveconfig"
@@ -512,7 +511,7 @@ func (m *PrepareService) observePlanNormalContainerLiquibase(ctx context.Context
 			}
 		}
 		helper := filepath.Join(m.stateStoreRoot, "jobs", jobID, "planning-helpers", launch.Clone.ID, "capture.sh")
-		if err := os.Remove(helper); err != nil && !os.IsNotExist(err) {
+		if err := m.localOwnedArtifactIO().ops.Remove(helper); err != nil && !os.IsNotExist(err) {
 			return err
 		}
 		return nil
@@ -704,7 +703,7 @@ func (m *PrepareService) observeStartNormalLiquibaseSession(ctx context.Context,
 		var problem error
 		request, protected, problem = m.liquibaseContainerRequestWithConfig(p, rt.instance, applyLiquibaseTaskArgs(p.normalizedArgs, task), connection.Password, func(options effectiveconfig.ProtectedOptions) (*effectiveconfig.ProtectedConfig, error) {
 			options.Root = p.liquibaseProjection.Settings
-			return effectiveconfig.CreatePlannedProtected(options, protectedRef)
+			return m.ownedConfigFactory().CreatePlannedProtected(options, protectedRef)
 		})
 		return problem
 	})
@@ -754,9 +753,22 @@ func (m *PrepareService) executeNormalLiquibaseStep(ctx context.Context, q norma
 }
 
 func (m *PrepareService) observeExecuteNormalLiquibaseStep(ctx context.Context, q normalLiquibaseJournal, runtime normalLiquibaseRuntime, p preparedRequest, task taskState, binding queue.ExecutionBinding, w *normalLiquibaseWorking) error {
-	var err error
-	w.session, _, err = q.ReadLiquibaseSession(ctx, w.session.SessionID)
-	if err != nil {
+	// Preserve the last exact cleanup locator when the saved session is absent
+	// or has changed, while retaining the reached journal error (CT08).
+	// Identity requirements match the coordinator's execution gate; see
+	// issue89 working-instance handoff and issue174 NW06.
+	readSession := func() error {
+		saved, found, err := q.ReadLiquibaseSession(ctx, w.session.SessionID)
+		if err != nil {
+			return err
+		}
+		if !found || saved.RetiredAt != nil || !sameLiquibaseSessionIdentity(saved, w.session) {
+			return fmt.Errorf("saved Liquibase session identity is unavailable")
+		}
+		w.session = saved
+		return nil
+	}
+	if err := readSession(); err != nil {
 		return err
 	}
 	if w.session.DBPhase == "stopped" {
@@ -776,8 +788,7 @@ func (m *PrepareService) observeExecuteNormalLiquibaseStep(ctx context.Context, 
 		if err := q.MarkLiquibaseSessionDBReady(ctx, w.session, w.clone.PlannedRuntimeName, w.rt.instance.ID); err != nil {
 			return err
 		}
-		w.session, _, err = q.ReadLiquibaseSession(ctx, w.session.SessionID)
-		if err != nil {
+		if err := readSession(); err != nil {
 			return err
 		}
 	}
@@ -837,7 +848,7 @@ func (m *PrepareService) observeExecuteNormalLiquibaseStep(ctx context.Context, 
 		}); err != nil {
 			return err
 		}
-		if err := writeStateBuildMarker(paths.stateDir, kind); err != nil {
+		if err := m.writeOwnedStateBuildMarker(paths.stateDir, kind); err != nil {
 			return err
 		}
 		size, err := preparecost.Observe(ctx, preparecost.StateSize, func(context.Context) (int64, error) {
@@ -853,8 +864,7 @@ func (m *PrepareService) observeExecuteNormalLiquibaseStep(ctx context.Context, 
 			return err
 		}
 		w.rt.stateID = task.OutputStateID
-		w.session, _, err = q.ReadLiquibaseSession(ctx, w.session.SessionID)
-		if err != nil {
+		if err := readSession(); err != nil {
 			return err
 		}
 		return m.appendEvent(w.session.JobID, Event{Type: "task", Status: StatusSucceeded, TaskID: task.TaskID, Ts: m.normalTimestamp()})
@@ -892,7 +902,7 @@ func (m *PrepareService) disposeNormalLiquibaseSessionResources(ctx context.Cont
 	if err := w.protected.Close(); err != nil {
 		return absence, err
 	}
-	if err := os.Remove(w.helper); err != nil && !os.IsNotExist(err) {
+	if err := m.localOwnedArtifactIO().ops.Remove(w.helper); err != nil && !os.IsNotExist(err) {
 		return absence, err
 	}
 	return absence, nil
@@ -915,7 +925,7 @@ func (m *PrepareService) publishNormalLiquibaseInstance(ctx context.Context, q n
 	var intent queue.FinalizationSnapshot
 	var publicationError error
 	err = m.access.Activate(ctx, instanceID, rt.instance.Binding, func(secret instanceaccess.Secret) error {
-		return dbms.EnsureManagedPassword(ctx, connection, secret.Password)
+		return m.managedAccess.EnsurePassword(ctx, connection, secret.Password)
 	}, func() error {
 		active := store.InstanceStatusActive
 		var err error
@@ -981,7 +991,7 @@ func (m *PrepareService) publishNormalLiquibaseWorkingInstance(ctx context.Conte
 	var publicationError error
 	err = preparecost.ObserveCall(ctx, preparecost.PublicationActivate, func(ctx context.Context) error {
 		return m.access.Activate(ctx, instanceID, w.rt.instance.Binding, func(secret instanceaccess.Secret) error {
-			return dbms.EnsureManagedPassword(ctx, connection, secret.Password)
+			return m.managedAccess.EnsurePassword(ctx, connection, secret.Password)
 		}, func() error {
 			active := store.InstanceStatusActive
 			intent, publicationError = preparecost.Observe(ctx, preparecost.PublicationCommit, func(child context.Context) (queue.FinalizationSnapshot, error) {
@@ -1009,7 +1019,7 @@ func (m *PrepareService) publishNormalLiquibaseWorkingInstance(ctx context.Conte
 		if err := w.protected.Close(); err != nil {
 			return err
 		}
-		if err := os.Remove(w.helper); err != nil && !os.IsNotExist(err) {
+		if err := m.localOwnedArtifactIO().ops.Remove(w.helper); err != nil && !os.IsNotExist(err) {
 			return err
 		}
 		if err := q.RetireTransferredLiquibaseSession(ctx, w.session, absence, m.normalTimestamp()); err != nil {

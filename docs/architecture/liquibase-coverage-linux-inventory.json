@@ -1,0 +1,937 @@
+{
+  "version": 1,
+  "status": "qualified-linux-unit-and-native-union-not-acceptance",
+  "measurement_date": "2026-10-17",
+  "measured_platform": {
+    "goos": "linux",
+    "goarch": "amd64",
+    "goversion": "go1.25.5"
+  },
+  "unprivileged_user_ids": [
+    10001,
+    1000
+  ],
+  "scope": "Ordinary Linux container tests plus native WSL psql/PostgreSQL recovery; no Windows coverage merged.",
+  "accepted_profiles": [
+    {
+      "run": "closure-linux-unprivileged-after-psql-20261017",
+      "profile_sha256": "410c9781a97bd2a533d3517d744945f3de75d55d375bce494951c7033b1b79cd",
+      "user_id": 10001,
+      "finished_utc": "2026-10-17T10:34:32.6130877Z",
+      "expected_tests": [
+        "TestPsqlCaptureRejectsSourceChangedAfterFingerprint",
+        "TestPsqlDiscoveryRequiresOneVersionAcrossRepeatedIncludes",
+        "TestPsqlCaptureRequiresOriginalDiscoveryObservations",
+        "TestHasPGVersionPermissionError",
+        "TestCapturePsqlInputsRejectsChangedSource",
+        "TestLiquibaseJobAdmissionAtomicityMatrix",
+        "TestLiquibaseExecutionBindingAtomicityMatrix",
+        "TestLiquibasePinnedBindingReadFailureMatrix",
+        "TestSessionCacheRestoreAtomicityMatrix"
+      ],
+      "environment": "container-user",
+      "container_image": "golang@sha256:ac09a5f469f307e5da71e766b0bd59c9c49ea460a528cc3e6686513d64a6f1fb"
+    },
+    {
+      "run": "closure-linux-completion-program-20261017",
+      "profile_sha256": "bcee79d4fa9a95a898ba875e6d5613e62ad9e397c6e55394fee87b22f6bb15cd",
+      "user_id": 10001,
+      "finished_utc": "2026-10-17T11:00:24.3956806Z",
+      "expected_tests": [
+        "TestSavedPlanningCoordinatorRecoversCompletionBoundaries",
+        "TestPlanningFreshReplacementAtomicityMatrix",
+        "TestSavedPlanningRecoveryReadFailureMatrix",
+        "TestInterruptedSessionRestoreAtomicityMatrix",
+        "TestCommonCachedExecutionRequiresExactReadablePublication",
+        "TestUnstartedJobRetentionAndDeletionAtomicityMatrix"
+      ],
+      "environment": "container-user",
+      "container_image": "golang@sha256:ac09a5f469f307e5da71e766b0bd59c9c49ea460a528cc3e6686513d64a6f1fb"
+    },
+    {
+      "run": "closure-wsl-native-common-psql-20261017",
+      "profile_sha256": "9e13ca67d50f8543f70fc58f3c82cb315f7259ab30b7e5965f30b64a05923d68",
+      "user_id": 1000,
+      "finished_utc": "2026-10-17T11:16:10.4556234Z",
+      "environment": "wsl-host",
+      "toolchain_origin_image": "golang@sha256:ac09a5f469f307e5da71e766b0bd59c9c49ea460a528cc3e6686513d64a6f1fb"
+    }
+  ],
+  "dependencies": {
+    "go_mod_sha256": "e1041ccf6f12ad09ae19cd55ae7838fe0cfab7d88be28b3e982b1d13745d5fe0",
+    "go_sum_sha256": "65d5d2eef8a5d2a4eb3506b34f324615d97fddc10261624f90067e809e14c024"
+  },
+  "acceptance_minimum_percent_per_package": 95,
+  "totals": [
+    {
+      "package": "prepare",
+      "total": 7002,
+      "covered": 5517,
+      "uncovered": 1485,
+      "percent": 78.79
+    },
+    {
+      "package": "queue",
+      "total": 3826,
+      "covered": 3290,
+      "uncovered": 536,
+      "percent": 85.99
+    }
+  ],
+  "detailed_report": "backend/local-engine-go/coverage/closure-linux-provenance-union-20261017.json",
+  "files": [
+    {
+      "file": "internal/prepare/bound_clone_launch.go",
+      "source_sha256": "79e83a5f851240ff07d13216506f4dc47c5155da28d753385b0332ac6c61d86e",
+      "total": 13,
+      "missing_statements": 1
+    },
+    {
+      "file": "internal/prepare/cache_explain.go",
+      "source_sha256": "28b1133ca0289bdc822de97a2d51b64408b04502bcb640b7d40bc5e9b8f0f4e0",
+      "total": 34,
+      "missing_statements": 3
+    },
+    {
+      "file": "internal/prepare/cache_explain_admission.go",
+      "source_sha256": "9bfb49b5eec317a71760c843d1147dbc7f62953fcd751dbdb88c9cb484b037b9",
+      "total": 18,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/cache_explain_decision.go",
+      "source_sha256": "cf44ce4a7c2c9164bffdcd65482941b5ef7cc2bccba1717b0fff7cac141e360a",
+      "total": 6,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/cache_explain_durable.go",
+      "source_sha256": "bc969d1b869a65a5bdc938f3b8d173098188f4fbfed0175cea172854aaf07b77",
+      "total": 37,
+      "missing_statements": 7
+    },
+    {
+      "file": "internal/prepare/cache_explain_projection.go",
+      "source_sha256": "b84ac2bb3951bd5b5de599955a0601e8f24e60aba60d571824c8879bd65c5c42",
+      "total": 12,
+      "missing_statements": 1
+    },
+    {
+      "file": "internal/prepare/cache_status.go",
+      "source_sha256": "020ee4efab6f761ff200bb51bd7f1e3653952156f756c80336704a457c5665e1",
+      "total": 43,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/capacity.go",
+      "source_sha256": "b5ea907209e12bf6dfe54cd787734370b7d676cc045807ab50651427a4bc19eb",
+      "total": 387,
+      "missing_statements": 26
+    },
+    {
+      "file": "internal/prepare/common_attempt_credentials.go",
+      "source_sha256": "81bed3ae86df7ea601a810e21bb6e714dbfc8a6795428d094acffcb23050d9f9",
+      "total": 44,
+      "missing_statements": 10
+    },
+    {
+      "file": "internal/prepare/common_attempt_execution.go",
+      "source_sha256": "4271ea51e8937cbdbdcc436773dbbce5c60cf98c861be2dc62506c3659760701",
+      "total": 179,
+      "missing_statements": 55
+    },
+    {
+      "file": "internal/prepare/common_attempt_launch.go",
+      "source_sha256": "efe23fdac05e071df6193ea68e6946933d1ccfc0d130280e58c24512cd9f0643",
+      "total": 29,
+      "missing_statements": 2
+    },
+    {
+      "file": "internal/prepare/common_attempt_pause.go",
+      "source_sha256": "039247efa58d9fcc22f8947573f2c88e3c185aa3e03376e732c9660e12dfa53f",
+      "total": 24,
+      "missing_statements": 6
+    },
+    {
+      "file": "internal/prepare/common_attempt_recovery.go",
+      "source_sha256": "bd3ad4340a9d67aa40b766f36a707ccd9adda97e854b6cb1951f684d4a09c99e",
+      "total": 236,
+      "missing_statements": 47
+    },
+    {
+      "file": "internal/prepare/common_never_started.go",
+      "source_sha256": "516b7403a455d892d980456e312bbeb3d675bc94cd56170b786d0f17a4a97d36",
+      "total": 60,
+      "missing_statements": 60
+    },
+    {
+      "file": "internal/prepare/common_never_started_policy.go",
+      "source_sha256": "9323433f86a0c28697a85631057f4e3ee86bb726bf78de47c344d4ccd74b89c8",
+      "total": 8,
+      "missing_statements": 2
+    },
+    {
+      "file": "internal/prepare/common_replay_builder.go",
+      "source_sha256": "17116a598e47c1a16c17822efd086f424762e324c4052d4d7066d914e641b32c",
+      "total": 17,
+      "missing_statements": 4
+    },
+    {
+      "file": "internal/prepare/common_replay_execution.go",
+      "source_sha256": "f30c5699c231e2b94666c565b272aabc53c2cfe2b3af7686af8e47981cce9b6c",
+      "total": 40,
+      "missing_statements": 40
+    },
+    {
+      "file": "internal/prepare/common_step_binding.go",
+      "source_sha256": "0d7430027e60ac75711d9cb04b48ba629a905f9ff258791b53ba61cd95308fbc",
+      "total": 30,
+      "missing_statements": 10
+    },
+    {
+      "file": "internal/prepare/components.go",
+      "source_sha256": "3d40c65895f031b88e818d2746102a59a3704f1890ae6526d296986a19a46b91",
+      "total": 16,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/container_liquibase_config.go",
+      "source_sha256": "84aea6d7c9655b4c8c6722fafa168b74795ff302e13499a3de2e746ad7137b11",
+      "total": 26,
+      "missing_statements": 3
+    },
+    {
+      "file": "internal/prepare/content_lock.go",
+      "source_sha256": "4f0f71f36e551523938340e6b43628cbb426cb70014f06cfbb4c1424511ef040",
+      "total": 47,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/content_lock_unix.go",
+      "source_sha256": "1f448450999b097f46804d167d6336b277bcbca81554de600651a419135b4e39",
+      "total": 2,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/errors.go",
+      "source_sha256": "404e8a750da937b3b491c9a3c74825775bae71fa0c9485f04f9ae19b9fddbf7e",
+      "total": 14,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/execution.go",
+      "source_sha256": "bcf74fcf5a97895cf11c6732313f9d84aaa0e1b9bd0eec04f760543eb02b5a58",
+      "total": 823,
+      "missing_statements": 96
+    },
+    {
+      "file": "internal/prepare/filesystem_stats.go",
+      "source_sha256": "97f5337c6e201c1af33caf85a5a0e313575ef629b2ee8b4245cc895a63dab24e",
+      "total": 20,
+      "missing_statements": 1
+    },
+    {
+      "file": "internal/prepare/filesystem_stats_unix.go",
+      "source_sha256": "3506b9fed4a885163972420a83b096fd2b7d6586dfabfec57723fcbc2deb46a4",
+      "total": 9,
+      "missing_statements": 1
+    },
+    {
+      "file": "internal/prepare/hash.go",
+      "source_sha256": "2f9ea5a96d52d0a859ea3ad94204cda5cbae65c65d5065065194956d48fac3d4",
+      "total": 3,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/liquibase.go",
+      "source_sha256": "04b1910e9d0c72183a8cd93e2a457f22a183542328e778814fce66a70c828b5e",
+      "total": 451,
+      "missing_statements": 35
+    },
+    {
+      "file": "internal/prepare/liquibase_attempt_execution.go",
+      "source_sha256": "c50cedff7dbfe8bc2a044cb3124c4de7f2c8f31fa1c1482b3f437bf5b8bce684",
+      "total": 111,
+      "missing_statements": 30
+    },
+    {
+      "file": "internal/prepare/liquibase_common_binding.go",
+      "source_sha256": "110b1d71c39cb1d1a74f065fc17253544202ea49774b3b1c40e1e4d5dc3b47e4",
+      "total": 3,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/liquibase_container_binding.go",
+      "source_sha256": "ae712631cc6b9582002fd6b36361dd4607d80c598b639caf0edf8451193e500c",
+      "total": 142,
+      "missing_statements": 24
+    },
+    {
+      "file": "internal/prepare/liquibase_content.go",
+      "source_sha256": "d96266be8a6298000d7e0eb7cd955e68df9130b260cf048c4ef3951394f1e7db",
+      "total": 55,
+      "missing_statements": 10
+    },
+    {
+      "file": "internal/prepare/liquibase_effective_settings.go",
+      "source_sha256": "84e0a3d3e776afaeaaf0c36379f2348b43796361011bffb87d101e25f0e6c752",
+      "total": 61,
+      "missing_statements": 17
+    },
+    {
+      "file": "internal/prepare/liquibase_input_platform.go",
+      "source_sha256": "c8536e435d70d941eb4da542136009242f3987c470468e0e5a3a7a4bf9b333d5",
+      "total": 13,
+      "missing_statements": 10
+    },
+    {
+      "file": "internal/prepare/liquibase_resolved_fingerprint.go",
+      "source_sha256": "bdf3008eb4b319afd3087e3eada74466d852eb235a75aa39b4769d0dca883f85",
+      "total": 23,
+      "missing_statements": 2
+    },
+    {
+      "file": "internal/prepare/liquibase_selection.go",
+      "source_sha256": "28522b6c75406357b15787fd1c46ed6bef9b2006761153b457d22bd1d0a23895",
+      "total": 9,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/liquibase_session_cancel.go",
+      "source_sha256": "3ffb97713cacb080b3a8c43c9e596a8829120e851de607001d49f85dcbeac968",
+      "total": 77,
+      "missing_statements": 34
+    },
+    {
+      "file": "internal/prepare/liquibase_session_cleanup.go",
+      "source_sha256": "42c0def69a6a698cd7c469f9beb332217f9ce3b508f6171d3bfcd409d6b53560",
+      "total": 89,
+      "missing_statements": 31
+    },
+    {
+      "file": "internal/prepare/liquibase_session_coordinator.go",
+      "source_sha256": "5bd07b89a90a4cb6f3094abc9205aa2f6777d0b5f2c0945100f52041266c3c3c",
+      "total": 116,
+      "missing_statements": 28
+    },
+    {
+      "file": "internal/prepare/liquibase_session_database_reconnect.go",
+      "source_sha256": "cc52cb7eb4ed7f24a692263d17ee48bf0c0c73e7afdb04d6092eabd4eb34ca16",
+      "total": 42,
+      "missing_statements": 39
+    },
+    {
+      "file": "internal/prepare/liquibase_session_execution.go",
+      "source_sha256": "1941b27ec3cd77dfdbd3613e972b6591fa4b8edc6d989d58b268a1302364679b",
+      "total": 283,
+      "missing_statements": 163
+    },
+    {
+      "file": "internal/prepare/liquibase_session_lock.go",
+      "source_sha256": "689952c4cb8d815010fd202cbf8aefb925f4f7f1411c2b114f614b4e07c631d7",
+      "total": 18,
+      "missing_statements": 4
+    },
+    {
+      "file": "internal/prepare/liquibase_session_reconnect.go",
+      "source_sha256": "d01ea40e21776f6ae5c40fe0c4c232443446f13c06d8a7eba70fc1f910bbd0c1",
+      "total": 88,
+      "missing_statements": 12
+    },
+    {
+      "file": "internal/prepare/liquibase_session_replay.go",
+      "source_sha256": "bdc3e95a730b44296ef44798587f9630180f08afabd3d1ea5851433596c54bdd",
+      "total": 39,
+      "missing_statements": 39
+    },
+    {
+      "file": "internal/prepare/liquibase_session_restore.go",
+      "source_sha256": "6322f60f3d1b5f9bf258e262918e67e92c234a238b8d77f7044391979fcf2ffe",
+      "total": 106,
+      "missing_statements": 83
+    },
+    {
+      "file": "internal/prepare/liquibase_session_supersession.go",
+      "source_sha256": "7bbfe42ca9301fab622d1cf887bf719e60f150ed756059be0e8521a880c9418a",
+      "total": 18,
+      "missing_statements": 18
+    },
+    {
+      "file": "internal/prepare/liquibase_termination.go",
+      "source_sha256": "4bc0566c9b2dcf089c4bae9b0adb4bf70f50d5c5eba109fba3a76adbf99044cb",
+      "total": 30,
+      "missing_statements": 3
+    },
+    {
+      "file": "internal/prepare/managed_execution.go",
+      "source_sha256": "a287d068270cfb90e1f11d398394ec2427f743f3e490cf6ac416b09bf140d700",
+      "total": 207,
+      "missing_statements": 28
+    },
+    {
+      "file": "internal/prepare/managed_request.go",
+      "source_sha256": "1440451eeff4be797375a1446a47e0f77265a52e5d8c9916359a6e3c538593f9",
+      "total": 69,
+      "missing_statements": 10
+    },
+    {
+      "file": "internal/prepare/manager.go",
+      "source_sha256": "9f2d4a33f58b8b9ee2ab57bfa68fc660e5462d06707cac9096b541dc414c8af0",
+      "total": 1529,
+      "missing_statements": 100
+    },
+    {
+      "file": "internal/prepare/planning_cache_decision.go",
+      "source_sha256": "ae6c2ef0bd7403d9937fc9bd9d74c91b2fe6f3abf35b6c20bae9cacffc74c552",
+      "total": 29,
+      "missing_statements": 8
+    },
+    {
+      "file": "internal/prepare/planning_capture_reconcile.go",
+      "source_sha256": "0e0050b8f7ebe991bc9d12b4f193dcb5b49ed42e4b3deaf6256ae82fcb0c9b93",
+      "total": 47,
+      "missing_statements": 12
+    },
+    {
+      "file": "internal/prepare/planning_cleanup.go",
+      "source_sha256": "b8d9f84125a8f22443fe4858468fd5695dcde90a0c32d0353a19a86886b15d5c",
+      "total": 136,
+      "missing_statements": 26
+    },
+    {
+      "file": "internal/prepare/planning_clone_launch.go",
+      "source_sha256": "e6e941d7aa92b2b539e7c8a86cf23a99afa1937d0ae1dce1436c9538d7c8db6a",
+      "total": 13,
+      "missing_statements": 4
+    },
+    {
+      "file": "internal/prepare/planning_digest.go",
+      "source_sha256": "33d07e3a9c0bc6105fd3bf58fdde811a0c0840fead3d782b0f927ebe78fd9297",
+      "total": 4,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/planning_execute.go",
+      "source_sha256": "deb2ad50a3a7130db84b6ff257e4cd47b5e670d0da0fcaf45719f765c645a2a2",
+      "total": 80,
+      "missing_statements": 56
+    },
+    {
+      "file": "internal/prepare/planning_executor_request.go",
+      "source_sha256": "7118bfae623cae968607490b1d52dca94b77f5ba5f5bad758a840e5feb69fed8",
+      "total": 31,
+      "missing_statements": 8
+    },
+    {
+      "file": "internal/prepare/planning_helper_artifact.go",
+      "source_sha256": "cefdc8eec0a26e7ace5f0281c57078da382e7038f215bd77b5c0616994cfbfd7",
+      "total": 12,
+      "missing_statements": 4
+    },
+    {
+      "file": "internal/prepare/planning_launch_builder.go",
+      "source_sha256": "99fa17f0f799ce15bcd5dd68bc4d9a597e6388c861e45c00624f8fe204187cbd",
+      "total": 26,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/planning_never_started.go",
+      "source_sha256": "6f71aedb8c7a0686670c1f0b16c60e242c21bf697320201dac547757291bf3dc",
+      "total": 48,
+      "missing_statements": 48
+    },
+    {
+      "file": "internal/prepare/planning_recover_stopped.go",
+      "source_sha256": "38905722a9a2d206bad6241fbbae5a3aadf8266e9d7762ab87a6962f3f16ee7b",
+      "total": 49,
+      "missing_statements": 26
+    },
+    {
+      "file": "internal/prepare/planning_replay_builder.go",
+      "source_sha256": "aef6c4174c0a9bc0abffec4b9ae3ad745aebe5a61c7010880ef0b9f7d3cdd771",
+      "total": 18,
+      "missing_statements": 4
+    },
+    {
+      "file": "internal/prepare/planning_replay_execute.go",
+      "source_sha256": "35499f78ffb69fce86e84d447a024387620c5848e9d151db56ff7b3a716546cf",
+      "total": 87,
+      "missing_statements": 87
+    },
+    {
+      "file": "internal/prepare/planning_replay_policy.go",
+      "source_sha256": "abc467bc77fa7d3747797c89efb4dd279c36f56ba81b594bd447937515482ab2",
+      "total": 10,
+      "missing_statements": 2
+    },
+    {
+      "file": "internal/prepare/planning_second_prestart.go",
+      "source_sha256": "f9ddb4e092ab7164e8670a45b44ea68e79c8abe82b57ce22cc42bdffa0de349e",
+      "total": 1,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/planning_suffix.go",
+      "source_sha256": "3c37bace04b80cb212e1d1e529a2fb8ff9ab4eb2d15350c0430782dc636e2e9d",
+      "total": 43,
+      "missing_statements": 43
+    },
+    {
+      "file": "internal/prepare/psql.go",
+      "source_sha256": "86427f7d7fe1fec719932d505a4fdc1a2a4cabf0fb84a770777141baab8898ba",
+      "total": 151,
+      "missing_statements": 1
+    },
+    {
+      "file": "internal/prepare/psql_container.go",
+      "source_sha256": "551e4291c476a81901827d6e50b39938bce1267eb04ac1bfd57e0458e6279a65",
+      "total": 81,
+      "missing_statements": 4
+    },
+    {
+      "file": "internal/prepare/psql_content.go",
+      "source_sha256": "641d6e3c218d494227ec1bbfc56e6d4e9febb0c4f6f6efa28bb379e8ddd0034b",
+      "total": 113,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/psql_credential.go",
+      "source_sha256": "f6b28764328855a7222661255fe9ac41dc19b89784d8daef35f0eb5f117af4f0",
+      "total": 27,
+      "missing_statements": 10
+    },
+    {
+      "file": "internal/prepare/psql_execution_binding.go",
+      "source_sha256": "2a5f3758817082089db6c31ee6e51e2ee1fcc60792181a15b617c8a1de7672ee",
+      "total": 30,
+      "missing_statements": 13
+    },
+    {
+      "file": "internal/prepare/psql_input_bundle.go",
+      "source_sha256": "8f3d23e8677461529394ce0cdfc40baa523ea560ee492884c1d72b3d105e4a25",
+      "total": 66,
+      "missing_statements": 9
+    },
+    {
+      "file": "internal/prepare/psql_sidecar.go",
+      "source_sha256": "014982365053477ced0ac84d8823a9a9cfe2e37bf3b76affb11f17839f591bc2",
+      "total": 36,
+      "missing_statements": 6
+    },
+    {
+      "file": "internal/prepare/psql_steps.go",
+      "source_sha256": "4d23492ad45b3f80f01951e8430cf4bd847391a72bb154d4bf576ae26fbe808f",
+      "total": 66,
+      "missing_statements": 1
+    },
+    {
+      "file": "internal/prepare/tracked_executor.go",
+      "source_sha256": "6b33cc95db04a12b2ef78e58ea8003e31d094debc978e69b8fe1a9658e249346",
+      "total": 42,
+      "missing_statements": 8
+    },
+    {
+      "file": "internal/prepare/queue/artifact_lease_table.go",
+      "source_sha256": "429dcae175beefdc24a8c832f44cd42ce408184bb411f294e53be97196929df5",
+      "total": 8,
+      "missing_statements": 1
+    },
+    {
+      "file": "internal/prepare/queue/attempt_termination.go",
+      "source_sha256": "bd396de773533e7134eb270a5368dc5fdcaf1975d5ff7f6c03975a1d1fb3091f",
+      "total": 72,
+      "missing_statements": 15
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_clone_activation.go",
+      "source_sha256": "ba1180b252a426946b88b4776336d497562bbd9be3a0e9734a424af374e48eca",
+      "total": 6,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_evidence.go",
+      "source_sha256": "9c4c0d3a2f7cb2090eaae900432e4585912fc6288e7fb347ae5fd802fadea8c3",
+      "total": 55,
+      "missing_statements": 7
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_launch.go",
+      "source_sha256": "37827f75372d9dc3611b3f9b9347e7a75872a20b963a5077d3e84d9b54a1fd1d",
+      "total": 112,
+      "missing_statements": 11
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_migration.go",
+      "source_sha256": "4f7aa1cb99521a963871c03559551fe23c278c71d39a6663a571c27ac7643f1e",
+      "total": 183,
+      "missing_statements": 13
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_never_started.go",
+      "source_sha256": "d22b85acdb6a93f90eb929696c35e92f51431577a04b4a2fb00b48f92b1b8bb8",
+      "total": 59,
+      "missing_statements": 2
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_observation.go",
+      "source_sha256": "c4fd2f136f94a55fe128ff0b6380767d24e554274a58856df956c348bfb667ca",
+      "total": 28,
+      "missing_statements": 7
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_pause.go",
+      "source_sha256": "42092bd9b5de12b0634a0cffc1597039f6c30b76522c3d771004e409efa96bb6",
+      "total": 62,
+      "missing_statements": 17
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_publication.go",
+      "source_sha256": "b6824d8217a99461607d935eb8ae7f0e4346389ffb991354596b541b1a418594",
+      "total": 53,
+      "missing_statements": 4
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_quiescence.go",
+      "source_sha256": "cf7eb9b5b153aa336f003615ad36c2d3fbca3434a7e075408630541e002d7c62",
+      "total": 18,
+      "missing_statements": 2
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_release.go",
+      "source_sha256": "36075b168254481f1825d4b1d3519e5c139aea018062fd4666a037ca9ff10f08",
+      "total": 15,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_replay.go",
+      "source_sha256": "f7f96228b07f695e8b80ffffd3bd8a8280e8a3ffff70c833ec5d59d1ce0df6c9",
+      "total": 82,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_retry.go",
+      "source_sha256": "0a388721474ad56816aeb4c61ff2cf375eab9ba173483ddfbfe40f37233d892a",
+      "total": 75,
+      "missing_statements": 14
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_schema.go",
+      "source_sha256": "547ac220651580bb6c1d918863071b20e96f859ddad5e912a58da7c9b7d9d94a",
+      "total": 50,
+      "missing_statements": 8
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_step_binding.go",
+      "source_sha256": "7ebe0b1b37198b2f0e3c2aece7bd993eae8b846edf7486fcb545362b301a3ae1",
+      "total": 22,
+      "missing_statements": 7
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_store.go",
+      "source_sha256": "68c4a253c775adf22edc98c14066195f614b79508e4e2b3452c247ea384029e8",
+      "total": 65,
+      "missing_statements": 15
+    },
+    {
+      "file": "internal/prepare/queue/common_attempt_v2.go",
+      "source_sha256": "99ae25e3e80ab04af9c3a712b293b500ecd54622ef8ab64c620f1b0634e07cd0",
+      "total": 218,
+      "missing_statements": 35
+    },
+    {
+      "file": "internal/prepare/queue/common_discarded_release.go",
+      "source_sha256": "147fb29267bc6d60a1973f0308f5d81a6c82216d2084f51cc872e8802ec5a712",
+      "total": 17,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/queue/common_liquibase_projection.go",
+      "source_sha256": "6c95bf8cca2a514c43ddc5a6d80319b996c59609a2abb5cd5769833af8164a5f",
+      "total": 8,
+      "missing_statements": 1
+    },
+    {
+      "file": "internal/prepare/queue/common_state_binding.go",
+      "source_sha256": "8c60e4595fabc94e2bdb649f6f188cda4922b612ff0941229b34ff8f81a83398",
+      "total": 9,
+      "missing_statements": 2
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_attempt.go",
+      "source_sha256": "97e77c51921ae55271a4c4e5461dad5d68a0a98ea47e1298dc5dd4b43e68b339",
+      "total": 59,
+      "missing_statements": 14
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_binding.go",
+      "source_sha256": "0e0ed6955f544b049486c89782adc7cddc43f1d501b40749b7da55a363195bbf",
+      "total": 113,
+      "missing_statements": 11
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_schema.go",
+      "source_sha256": "71e8fa9137ac92634d37ea52141680d67bc91e5ec720c5c20600936365f408e5",
+      "total": 73,
+      "missing_statements": 18
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_boundary_cancel.go",
+      "source_sha256": "33950cba4674c59e08e0829c71a55bedbf465e4c7c33df0d603d206c04d8b332",
+      "total": 26,
+      "missing_statements": 2
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_cancel.go",
+      "source_sha256": "9833a459a33339769b2becc11927e7327ab742f49cb6a83c6a79a5d12c00a638",
+      "total": 18,
+      "missing_statements": 1
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_cancel_schema.go",
+      "source_sha256": "94b45f30f8e11c6406c220571c947171be070a75c5b08ab154c25180462d6200",
+      "total": 24,
+      "missing_statements": 8
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_failure.go",
+      "source_sha256": "deac3b09d49165cbf45cf6408f62ad6e83e258f69d4b63ce4a8646afb98a4e29",
+      "total": 63,
+      "missing_statements": 16
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_invocation.go",
+      "source_sha256": "74a6af694972dbdfc1319815343a153cc1de1318d11e24feafd71ca265d6ecdf",
+      "total": 87,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_launch.go",
+      "source_sha256": "586387731880a60148402c12147b415441c62b1b493024c9d190b09157684217",
+      "total": 45,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_pins.go",
+      "source_sha256": "a52b53f5eaa1b9b71ebd5a32f5ba9487e2706c611a24fdd627316b9c3ca9dfc3",
+      "total": 21,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_publication.go",
+      "source_sha256": "53e537b388c5ca44b1458df0e1ca02e21a0dccde95febd9b866ed062b4975843",
+      "total": 88,
+      "missing_statements": 9
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_recovery_load.go",
+      "source_sha256": "39bd08d72931445c0eb12fa67da5e7b39a1d6b89bf4fd83f5658d07b28acf30e",
+      "total": 29,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_replay.go",
+      "source_sha256": "f4e3bd3b913f80b2ddc91200f5fc3a4de9f705fe20b661a0ed8a2abcdbe5a0b3",
+      "total": 94,
+      "missing_statements": 12
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_replay_schema.go",
+      "source_sha256": "9e385cc2f759c01793504e108bad18443d442a83b430c100de0830bbfb211639",
+      "total": 27,
+      "missing_statements": 9
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_restore.go",
+      "source_sha256": "60f9e3c1b089bd75835d97cfdd6a68a02022f1de229de1facb9543e92f3e93f0",
+      "total": 77,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_restore_recovery.go",
+      "source_sha256": "04ab048dc06528f1b5483a758faf9506797d112ae4ccc030925f04df14efb712",
+      "total": 66,
+      "missing_statements": 3
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_restore_schema.go",
+      "source_sha256": "ea05b975d6cc3bfe63f6dc3114e9d5fa27bc5b523ca10f7975d54be9961198e1",
+      "total": 33,
+      "missing_statements": 13
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_retirement.go",
+      "source_sha256": "e5633b86a4125f4f563cf7426ce1e6c3445ba62ee2bdb95e47dee3bed60af2c2",
+      "total": 32,
+      "missing_statements": 1
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_runner.go",
+      "source_sha256": "991a90fd9a198ca5b0a0fd899fef0c3be34873f0519b1dcf72ebc2955963090e",
+      "total": 54,
+      "missing_statements": 8
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_schema.go",
+      "source_sha256": "98d77daa1aa94716a1c2f83a98f071de47e0e761e3abeb7042e5d59ea57dbb5f",
+      "total": 203,
+      "missing_statements": 30
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_supersession.go",
+      "source_sha256": "fb29f479bc7b782ab50b86f90695915e946d2f13132013039d42fa2547468639",
+      "total": 77,
+      "missing_statements": 14
+    },
+    {
+      "file": "internal/prepare/queue/liquibase_session_supersession_schema.go",
+      "source_sha256": "66a8585e659a48f10fa2e8a0ae5bcd17f94cf5fe170eb6279d53410b25328d99",
+      "total": 22,
+      "missing_statements": 7
+    },
+    {
+      "file": "internal/prepare/queue/managed_schema.go",
+      "source_sha256": "77e9e3abf1a8fdd1973e1212a5010ad9a707cea7a026a575733bcd16cc04c712",
+      "total": 16,
+      "missing_statements": 2
+    },
+    {
+      "file": "internal/prepare/queue/planning_artifact_retirement.go",
+      "source_sha256": "ce9f7f544ea192907dac6d9ac413922f1f1098c8c86bb5d2631e7c2f637402b3",
+      "total": 29,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/queue/planning_binding.go",
+      "source_sha256": "0f28cfb76d506aa6c2dea77113bea7d9f7b4d65931cb381107eff51a60e46e55",
+      "total": 5,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/queue/planning_clone_activation.go",
+      "source_sha256": "4d5239718a706281de4803391b4d24d554fc026224acac3234e52da7ca223bbb",
+      "total": 6,
+      "missing_statements": 2
+    },
+    {
+      "file": "internal/prepare/queue/planning_completion.go",
+      "source_sha256": "2f8b61e6e1a8c9d167056c273c0b20901a9ad81ebfb727d67ed098b4f98935e0",
+      "total": 75,
+      "missing_statements": 15
+    },
+    {
+      "file": "internal/prepare/queue/planning_decision_store.go",
+      "source_sha256": "e6426cac4cd10f12f0715387071be3499c1416a8494aba79dd535bb65b406603",
+      "total": 47,
+      "missing_statements": 9
+    },
+    {
+      "file": "internal/prepare/queue/planning_discarded_release.go",
+      "source_sha256": "9d1556f317fceee0583e90b5facdf05de145e09db000e118f4d42a9f93e3725f",
+      "total": 17,
+      "missing_statements": 3
+    },
+    {
+      "file": "internal/prepare/queue/planning_finalization.go",
+      "source_sha256": "67bdc3eb7df51919c4e93693dc01a2d9dd801e6ba8f4dbafc3bd492abe290086",
+      "total": 40,
+      "missing_statements": 7
+    },
+    {
+      "file": "internal/prepare/queue/planning_job_migration.go",
+      "source_sha256": "6b412f13cd018110cb176b5733ca168b33b98916a671eb304451c0fc7ed9d308",
+      "total": 123,
+      "missing_statements": 15
+    },
+    {
+      "file": "internal/prepare/queue/planning_launch.go",
+      "source_sha256": "fa193189640fe20991b7a9c98e69ace5ec8540bba88a489e530c32135c211331",
+      "total": 47,
+      "missing_statements": 4
+    },
+    {
+      "file": "internal/prepare/queue/planning_managed_binding.go",
+      "source_sha256": "552234c6c96d655fac7c557354fbcd6977d1796b21322b6aaa70baa79a3e32ef",
+      "total": 18,
+      "missing_statements": 4
+    },
+    {
+      "file": "internal/prepare/queue/planning_output_evidence.go",
+      "source_sha256": "2f6868ccf1828cde9dde5bb90233685fac4d699e8ee51c92b8e83a4d9e2b450d",
+      "total": 17,
+      "missing_statements": 7
+    },
+    {
+      "file": "internal/prepare/queue/planning_prebinding_failure.go",
+      "source_sha256": "9a6f10b44744d7d997823903b35ac8b0867e1ef996b0e96d54fe97d9f929ab55",
+      "total": 33,
+      "missing_statements": 10
+    },
+    {
+      "file": "internal/prepare/queue/planning_projection_store.go",
+      "source_sha256": "fffc9c77f44b5c2f1edcd7ea70092bd36b29fce2c12ee225a50ce6f880a73f8b",
+      "total": 84,
+      "missing_statements": 13
+    },
+    {
+      "file": "internal/prepare/queue/planning_quiescence.go",
+      "source_sha256": "40ee97308148f0b2de38a601ae392944cc6602455fc8f87aa4e81c2d0c27bf47",
+      "total": 18,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/queue/planning_recovery_load.go",
+      "source_sha256": "8043dcfde857cf460f2a57eb1b8a8d5530cd0acc354d5531a4ea76dfa6564c6f",
+      "total": 81,
+      "missing_statements": 9
+    },
+    {
+      "file": "internal/prepare/queue/planning_release.go",
+      "source_sha256": "e2b462d9115aaa27e58aa6e4ed960404fa878a83d227999493e6b6f6fd2ba211",
+      "total": 17,
+      "missing_statements": 3
+    },
+    {
+      "file": "internal/prepare/queue/planning_result_store.go",
+      "source_sha256": "f25f55b5e58b46e6651b82dd3db35c3148f8e3eca2580759e4301d4dcacfa501",
+      "total": 79,
+      "missing_statements": 15
+    },
+    {
+      "file": "internal/prepare/queue/planning_schema.go",
+      "source_sha256": "f7cb8f5dc82b937f2e142cfd3052814e25c4a59612402629896877d04c7918f3",
+      "total": 9,
+      "missing_statements": 3
+    },
+    {
+      "file": "internal/prepare/queue/planning_suffix.go",
+      "source_sha256": "38b8a424bbc0d12b34b13151f3268e7a6d186d5496e85373184a167c6b607075",
+      "total": 46,
+      "missing_statements": 12
+    },
+    {
+      "file": "internal/prepare/queue/recovery_guard.go",
+      "source_sha256": "40844a04589c7557afb307f6455581647515a8849e99eb0e0c6365b1e229657a",
+      "total": 7,
+      "missing_statements": 2
+    },
+    {
+      "file": "internal/prepare/queue/recovery_status.go",
+      "source_sha256": "569336f3c8a9820a9eb722e6e2683e552de5053f52eac63c2656ddbc137e4e67",
+      "total": 19,
+      "missing_statements": 5
+    },
+    {
+      "file": "internal/prepare/queue/schema.go",
+      "source_sha256": "148aa0e6795fee31039e33af9c05d0d034ec4c6dd4dd4497847d0d539efba2c1",
+      "total": 1,
+      "missing_statements": 0
+    },
+    {
+      "file": "internal/prepare/queue/sqlite_store.go",
+      "source_sha256": "dd8573d6718e9c31d33f827f94e9f5775fe6deec5d0b286b48d13d9abac4694f",
+      "total": 444,
+      "missing_statements": 14
+    }
+  ]
+}
+

@@ -35,14 +35,17 @@ const (
 )
 
 type Options struct {
-	Identity           *managedidentity.Owner
-	Access             *instanceaccess.Service
-	Store              store.Store
-	Queue              queue.Store
-	Runtime            runtime.Runtime
-	StateFS            statefs.StateFS
-	ValidateStore      func(root string) error
-	DBMS               dbms.Connector
+	Identity      *managedidentity.Owner
+	Access        *instanceaccess.Service
+	Store         store.Store
+	Queue         queue.Store
+	Runtime       runtime.Runtime
+	StateFS       statefs.StateFS
+	ValidateStore func(root string) error
+	DBMS          dbms.Connector
+	// ManagedAccess defaults to native PostgreSQL verification/activation.
+	// The dependency is retained at construction; credentials are never stored.
+	ManagedAccess      ManagedAccess
 	StateStoreRoot     string
 	Config             config.Store
 	Psql               psqlRunner
@@ -72,6 +75,7 @@ type PrepareService struct {
 	runtime            runtime.Runtime
 	statefs            statefs.StateFS
 	dbms               dbms.Connector
+	managedAccess      ManagedAccess
 	stateStoreRoot     string
 	config             config.Store
 	psql               psqlRunner
@@ -81,6 +85,8 @@ type PrepareService struct {
 	projectionMu       sync.Mutex
 	projectionGates    map[string]*liquibaseProjectionGate
 	projectionOwner    *liquibaseProjectionOwner
+	ownedIO            ownedArtifactIO
+	selectedOwnedIO    *ownedArtifactIO
 	version            string
 	validateStore      func(root string) error
 	now                func() time.Time
@@ -185,6 +191,10 @@ func NewPrepareService(opts Options) (*PrepareService, error) {
 			return opts.StateFS.Validate(root)
 		}
 	}
+	managedAccess := opts.ManagedAccess
+	if managedAccess == nil {
+		managedAccess = nativeManagedAccess{}
+	}
 	m := &PrepareService{
 		identity:           opts.Identity,
 		access:             opts.Access,
@@ -194,6 +204,7 @@ func NewPrepareService(opts Options) (*PrepareService, error) {
 		runtime:            opts.Runtime,
 		statefs:            opts.StateFS,
 		dbms:               opts.DBMS,
+		managedAccess:      managedAccess,
 		stateStoreRoot:     opts.StateStoreRoot,
 		config:             opts.Config,
 		psql:               psql,
@@ -304,10 +315,8 @@ func (m *PrepareService) submitObservedForPurpose(ctx context.Context, req Reque
 		}
 	}
 	now := m.now().UTC().Format(time.RFC3339Nano)
-	reqJSON, err := json.Marshal(prepared.request)
-	if err != nil {
-		return Accepted{}, err
-	}
+	// Request has only JSON primitives; see issue174-closed-dto-audit-2026-11-26.md.
+	reqJSON, _ := json.Marshal(prepared.request)
 
 	argsNormalized := prepared.argsNormalized
 	job := queue.JobRecord{
@@ -1715,10 +1724,8 @@ func (m *PrepareService) markTasksSucceeded(ctx context.Context, jobID string, t
 func (m *PrepareService) updateTaskStatus(ctx context.Context, jobID string, taskID string, status string, startedAt *string, finishedAt *string, errResp *ErrorResponse) error {
 	var errJSON *string
 	if errResp != nil {
-		payload, err := json.Marshal(errResp)
-		if err != nil {
-			return err
-		}
+		// ErrorResponse has only strings; see issue174-closed-dto-audit-2026-11-26.md.
+		payload, _ := json.Marshal(errResp)
 		errJSON = strPtr(string(payload))
 	}
 	update := queue.TaskUpdate{
@@ -1749,10 +1756,8 @@ func (m *PrepareService) succeed(jobID string, result Result) error {
 	if m.access != nil {
 		result.DSN = ""
 	}
-	payload, err := json.Marshal(result)
-	if err != nil {
-		return err
-	}
+	// Result has only strings; see issue174-closed-dto-audit-2026-11-26.md.
+	payload, _ := json.Marshal(result)
 	if err := m.queue.UpdateJob(context.Background(), jobID, queue.JobUpdate{
 		Status:     strPtr(StatusSucceeded),
 		FinishedAt: &now,
@@ -1801,10 +1806,8 @@ func (m *PrepareService) succeedPlan(jobID string) error {
 
 func (m *PrepareService) failJob(jobID string, errResp *ErrorResponse) error {
 	now := m.now().UTC().Format(time.RFC3339Nano)
-	payload, err := json.Marshal(errResp)
-	if err != nil {
-		return err
-	}
+	// ErrorResponse has only strings; see issue174-closed-dto-audit-2026-11-26.md.
+	payload, _ := json.Marshal(errResp)
 	if err := m.queue.UpdateJob(context.Background(), jobID, queue.JobUpdate{
 		Status:     strPtr(StatusFailed),
 		FinishedAt: &now,

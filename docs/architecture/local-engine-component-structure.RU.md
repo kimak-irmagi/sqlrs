@@ -39,6 +39,7 @@
   - Полная оркестрация prepare остаётся в этом пакете: валидация, план, выполнение, snapshot, создание state/instance.
   - Поддерживает prepare kind `psql` и `lb`.
   - Обрабатывает `plan_only`, стрим событий и жизненный цикл job.
+  - Managed verification/activation использует принадлежащую сервису зависимость `ManagedAccess`, по умолчанию вызывающую native PostgreSQL. Credentials остаются ephemeral, proof bindings перепроверяются. См. [утверждённую программу](issue174-coverage-program-2026-11-18.RU.md).
 - `internal/prepare/queue`
   - Персистентная очередь jobs/tasks/events в SQLite.
   - Recovery для queued/running jobs и retention trimming по сигнатуре.
@@ -69,6 +70,12 @@
   - Интерфейсы хранения и фильтры для names/instances/states.
 - `internal/store/sqlite`
   - SQLite-реализация legacy/current-runtime `internal/store`.
+- `internal/sqliteconn`
+  - Настроенная общая фабрика SQLite и независимые наблюдения physical Close.
+  - [Утверждённая граница panic #174](issue174-sqlite-driver-panic-boundary-2026-11-19.RU.md)
+    добавляет защиту объектов драйвера, карантин и независимую запись первого
+    panic владельца. Реализация и квалификация идут; расширение сохраняет
+    одно общее соединение и fail-fast, не оборачивает прежние caller pools.
 - `internal/stream`
   - Хелперы list/NDJSON стриминга для HTTP-ответов.
 
@@ -220,3 +227,14 @@ flowchart TD
 Эти helper-контракты должны быть явно задокументированы и покрыты тестами по
 ожидаемому поведению, а не только по текущей реализации.
 
+
+
+IO собственных локальных артефактов: PrepareService фиксирует одну закрытую пару
+FileOps/projection-marker и сохраняет её на projection/job/copy/config handles.
+Выбор и cache выполняются под projection mutex; файловый и SQLite IO — вне mutex.
+Каждое получение owner заново проверяет root, включая cached owner. Marked OpenJob
+проверяет SQLite/marker authority и успешно синхронизирует каталог до allocation.
+Trusted factory effectiveconfig сохраняет выбранный Ops до Close; удаление helper
+обычного worker и локальные state-build markers используют ту же capability.
+CAS-провайдеры сохраняют свой выбор; PGDATA/runtime и StateFS сохраняют своих
+владельцев. См. утверждённые [flow, structure и OA01–OA07](issue174-owned-artifact-io-proposal-2026-11-25.RU.md).

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 
+	"github.com/sqlrs/engine-local/internal/prepare/fileops"
 	"github.com/sqlrs/engine-local/internal/prepare/queue"
 )
 
@@ -31,6 +32,7 @@ type projectionAuthority interface {
 // Requirements: liquibase-local-projection-cleanup-design.md, protected namespace.
 type liquibaseProjectionOwner struct {
 	root      string
+	io        ownedArtifactIO
 	authority projectionAuthority
 	hook      func(string) error
 }
@@ -62,35 +64,44 @@ func projectionJobKey(jobID string) string {
 }
 
 func newLiquibaseProjectionOwner(root string, authority projectionAuthority) (*liquibaseProjectionOwner, error) {
+	return newLiquibaseProjectionOwnerWithIO(root, authority, ownedArtifactIO{})
+}
+
+// newLiquibaseProjectionOwnerWithIO retains the selected pair before inspecting
+// the root. It grants no SQLite allocation authority (OA01).
+func newLiquibaseProjectionOwnerWithIO(root string, authority projectionAuthority, io ownedArtifactIO) (*liquibaseProjectionOwner, error) {
 	if !filepath.IsAbs(root) || authority == nil {
 		return nil, errLiquibaseProjection
 	}
-	root = filepath.Clean(root)
-	if err := projectionDirectory(root, true); err != nil {
+	owner := &liquibaseProjectionOwner{root: filepath.Clean(root), authority: authority, io: io.withDefaults()}
+	if err := owner.directory(owner.root, true); err != nil {
 		return nil, err
 	}
-	return &liquibaseProjectionOwner{root: root, authority: authority}, nil
+	return owner, nil
 }
 
 // projectionDirectory checks every ancestor without adopting links/reparse
 // points. A missing directory is created only when explicitly requested; cleanup
 // never creates missing parents to make an ambiguous target look owned.
 func projectionDirectory(path string, create bool) error {
+	return projectionDirectoryWithOps(path, create, fileops.Native{})
+}
+func projectionDirectoryWithOps(path string, create bool, ops fileops.Ops) error {
 	if !filepath.IsAbs(path) {
 		return errLiquibaseProjection
 	}
 	parent := filepath.Dir(path)
 	if parent != path {
-		if err := projectionDirectory(parent, create); err != nil {
+		if err := projectionDirectoryWithOps(parent, create, ops); err != nil {
 			return err
 		}
 	}
-	info, err := os.Lstat(path)
+	info, err := ops.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) && create {
-		if err := os.Mkdir(path, 0700); err != nil && !errors.Is(err, os.ErrExist) {
+		if err := ops.Mkdir(path, 0700); err != nil && !errors.Is(err, os.ErrExist) {
 			return errLiquibaseProjection
 		}
-		info, err = os.Lstat(path)
+		info, err = ops.Lstat(path)
 	}
 	if err != nil {
 		return err
@@ -160,7 +171,7 @@ func (o *liquibaseProjectionOwner) reopenCopy(ctx context.Context, jobID, protec
 	}
 	copy := projectionCopyHandle(job, filepath.Join(job.root, "copies", parts[1]))
 	for _, path := range []string{copy.Settings, copy.Sources, copy.Driver} {
-		if err := projectionDirectory(path, false); err != nil {
+		if err := o.directory(path, false); err != nil {
 			return nil, errLiquibaseProjection
 		}
 	}
@@ -175,10 +186,10 @@ func (o *liquibaseProjectionOwner) OpenJob(ctx context.Context, jobID string) (*
 		return nil, err
 	}
 	j := o.job(jobID)
-	if err := projectionDirectory(filepath.Dir(j.root), true); err != nil {
+	if err := o.directory(filepath.Dir(j.root), true); err != nil {
 		return nil, err
 	}
-	if err := os.Mkdir(j.root, 0700); err != nil && !errors.Is(err, os.ErrExist) {
+	if err := o.files().Mkdir(j.root, 0700); err != nil && !errors.Is(err, os.ErrExist) {
 		return nil, errLiquibaseProjection
 	}
 	marked, _, err := j.validate()
@@ -186,14 +197,20 @@ func (o *liquibaseProjectionOwner) OpenJob(ctx context.Context, jobID string) (*
 		return nil, err
 	}
 	if marked {
+		if err := o.io.withDefaults().marker.SyncDirectory(j.root); err != nil {
+			return nil, errLiquibaseProjection
+		}
 		return j, nil
 	}
 	pending := filepath.Join(j.root, "owner.pending")
-	if err := os.Remove(pending); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := o.files().Remove(pending); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, errLiquibaseProjection
 	}
-	file, err := os.OpenFile(pending, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	file, err := o.io.withDefaults().marker.CreatePending(pending)
 	if err != nil {
+		if file != nil {
+			_ = file.Close()
+		}
 		return nil, errLiquibaseProjection
 	}
 	encoded, _ := json.Marshal(projectionOwnership{Revision: 1, JobID: jobID, Key: projectionJobKey(jobID)})
@@ -208,10 +225,10 @@ func (o *liquibaseProjectionOwner) OpenJob(ctx context.Context, jobID string) (*
 	if err := o.checkpoint(ctx, "before:ownership_publish"); err != nil {
 		return nil, err
 	}
-	if err := publishProjectionOwner(pending, filepath.Join(j.root, "owner.json")); err != nil {
+	if err := o.io.withDefaults().marker.PublishOwner(pending, filepath.Join(j.root, "owner.json")); err != nil {
 		return nil, errLiquibaseProjection
 	}
-	if err := syncProjectionDirectory(j.root); err != nil {
+	if err := o.io.withDefaults().marker.SyncDirectory(j.root); err != nil {
 		return nil, errLiquibaseProjection
 	}
 	if err := o.checkpoint(ctx, "after:ownership_publish"); err != nil {
@@ -231,7 +248,7 @@ func (j *liquibaseProjectionJob) AllocateCopy(ctx context.Context) (*liquibasePr
 		return nil, errLiquibaseProjection
 	}
 	parent := filepath.Join(j.root, "copies")
-	if err := projectionDirectory(parent, true); err != nil {
+	if err := j.owner.directory(parent, true); err != nil {
 		return nil, err
 	}
 	var nonce [16]byte
@@ -239,13 +256,13 @@ func (j *liquibaseProjectionJob) AllocateCopy(ctx context.Context) (*liquibasePr
 		return nil, errLiquibaseProjection
 	}
 	root := filepath.Join(parent, "copy-"+hex.EncodeToString(nonce[:]))
-	if err := os.Mkdir(root, 0700); err != nil {
+	if err := j.owner.files().Mkdir(root, 0700); err != nil {
 		// Never return ownership of a pre-existing copy on collision.
 		return nil, errLiquibaseProjection
 	}
 	copy := projectionCopyHandle(j, root)
 	for _, destination := range []string{copy.Settings, copy.Sources, copy.Driver} {
-		if err := os.Mkdir(destination, 0700); err != nil {
+		if err := j.owner.files().Mkdir(destination, 0700); err != nil {
 			return copy, errLiquibaseProjection
 		}
 	}
@@ -256,10 +273,10 @@ func (j *liquibaseProjectionJob) AllocateCopy(ctx context.Context) (*liquibasePr
 // returned list is postorder; structural unknowns/links cannot be encountered
 // only after an earlier legitimate payload has already been deleted.
 func (j *liquibaseProjectionJob) validate() (bool, []string, error) {
-	if err := projectionDirectory(j.root, false); err != nil {
+	if err := j.owner.directory(j.root, false); err != nil {
 		return false, nil, err
 	}
-	entries, err := os.ReadDir(j.root)
+	entries, err := j.owner.files().ReadDir(j.root)
 	if err != nil {
 		return false, nil, errLiquibaseProjection
 	}
@@ -267,7 +284,7 @@ func (j *liquibaseProjectionJob) validate() (bool, []string, error) {
 	var paths []string
 	for _, entry := range entries {
 		path := filepath.Join(j.root, entry.Name())
-		info, err := os.Lstat(path)
+		info, err := j.owner.files().Lstat(path)
 		if err != nil || !plainProjectionEntry(path, info) {
 			return false, nil, errLiquibaseProjection
 		}
@@ -276,7 +293,7 @@ func (j *liquibaseProjectionJob) validate() (bool, []string, error) {
 			if !info.Mode().IsRegular() || info.Size() > 65536 {
 				return false, nil, errLiquibaseProjection
 			}
-			bytes, err := os.ReadFile(path)
+			bytes, err := j.owner.files().ReadFile(path)
 			var owner projectionOwnership
 			if err != nil || json.Unmarshal(bytes, &owner) != nil || owner.Revision != 1 || owner.JobID != j.jobID || owner.Key != projectionJobKey(j.jobID) {
 				return false, nil, errLiquibaseProjection
@@ -294,7 +311,7 @@ func (j *liquibaseProjectionJob) validate() (bool, []string, error) {
 			if !info.IsDir() {
 				return false, nil, errLiquibaseProjection
 			}
-			copies, err := os.ReadDir(path)
+			copies, err := j.owner.files().ReadDir(path)
 			if err != nil {
 				return false, nil, errLiquibaseProjection
 			}
@@ -303,7 +320,7 @@ func (j *liquibaseProjectionJob) validate() (bool, []string, error) {
 				if !projectionCopyPattern.MatchString(copy.Name()) {
 					return false, nil, errLiquibaseProjection
 				}
-				items, err := validateProjectionCopy(copyPath)
+				items, err := validateProjectionCopyWithOps(copyPath, j.owner.files())
 				if err != nil {
 					return false, nil, err
 				}
@@ -326,10 +343,13 @@ func (j *liquibaseProjectionJob) validate() (bool, []string, error) {
 }
 
 func validateProjectionCopy(root string) ([]string, error) {
-	if err := projectionDirectory(root, false); err != nil {
+	return validateProjectionCopyWithOps(root, fileops.Native{})
+}
+func validateProjectionCopyWithOps(root string, ops fileops.Ops) ([]string, error) {
+	if err := projectionDirectoryWithOps(root, false, ops); err != nil {
 		return nil, err
 	}
-	entries, err := os.ReadDir(root)
+	entries, err := ops.ReadDir(root)
 	if err != nil {
 		return nil, errLiquibaseProjection
 	}
@@ -339,14 +359,14 @@ func validateProjectionCopy(root string) ([]string, error) {
 			return nil, errLiquibaseProjection
 		}
 		path := filepath.Join(root, entry.Name())
-		if err := projectionDirectory(path, false); err != nil {
+		if err := projectionDirectoryWithOps(path, false, ops); err != nil {
 			return nil, err
 		}
-		if err := filepath.WalkDir(path, func(path string, entry os.DirEntry, walkErr error) error {
+		if err := ops.WalkDir(path, func(path string, entry os.DirEntry, walkErr error) error {
 			if walkErr != nil {
 				return errLiquibaseProjection
 			}
-			info, err := os.Lstat(path)
+			info, err := ops.Lstat(path)
 			if err != nil || !plainProjectionEntry(path, info) || !info.IsDir() && !info.Mode().IsRegular() {
 				return errLiquibaseProjection
 			}
@@ -367,20 +387,20 @@ func (o *liquibaseProjectionOwner) remove(ctx context.Context, path, point strin
 	if err := o.checkpoint(ctx, "before:"+point); err != nil {
 		return err
 	}
-	if err := projectionDirectory(filepath.Dir(path), false); err != nil {
+	if err := o.directory(filepath.Dir(path), false); err != nil {
 		return err
 	}
-	info, err := os.Lstat(path)
+	info, err := o.files().Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
 	if err != nil || !plainProjectionEntry(path, info) || !info.IsDir() && !info.Mode().IsRegular() {
 		return errLiquibaseProjection
 	}
-	if err := prepareProjectionRemoval(path, info); err != nil {
+	if err := prepareProjectionRemovalWithOps(path, info, o.files()); err != nil {
 		return errLiquibaseProjection
 	}
-	if err := os.Remove(path); err != nil {
+	if err := o.files().Remove(path); err != nil {
 		return errLiquibaseProjection
 	}
 	return o.checkpoint(ctx, "after:"+point)
@@ -407,7 +427,7 @@ func (o *liquibaseProjectionOwner) CleanupJob(ctx context.Context, intent queue.
 			return err
 		}
 	}
-	if _, err := os.Lstat(filepath.Join(j.root, "owner.pending")); err == nil {
+	if _, err := o.files().Lstat(filepath.Join(j.root, "owner.pending")); err == nil {
 		if err := o.remove(ctx, filepath.Join(j.root, "owner.pending"), "staging_remove"); err != nil {
 			return err
 		}
@@ -427,10 +447,10 @@ func (o *liquibaseProjectionOwner) VerifyLiquibaseProjectionsAbsent(ctx context.
 		return err
 	}
 	root := o.job(intent.JobID).root
-	if err := projectionDirectory(filepath.Dir(root), false); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := o.directory(filepath.Dir(root), false); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	if _, err := os.Lstat(root); !errors.Is(err, os.ErrNotExist) {
+	if _, err := o.files().Lstat(root); !errors.Is(err, os.ErrNotExist) {
 		return errLiquibaseProjection
 	}
 	return nil
@@ -440,12 +460,12 @@ func (c *liquibaseProjectionCopy) Close() error {
 	if c == nil {
 		return nil
 	}
-	if err := projectionDirectory(filepath.Dir(c.root), false); errors.Is(err, os.ErrNotExist) {
+	if err := c.job.owner.directory(filepath.Dir(c.root), false); errors.Is(err, os.ErrNotExist) {
 		return nil
 	} else if err != nil {
 		return err
 	}
-	if _, err := os.Lstat(c.root); errors.Is(err, os.ErrNotExist) {
+	if _, err := c.job.owner.files().Lstat(c.root); errors.Is(err, os.ErrNotExist) {
 		return nil
 	} else if err != nil {
 		return errLiquibaseProjection
@@ -453,7 +473,7 @@ func (c *liquibaseProjectionCopy) Close() error {
 	if _, _, err := c.job.validate(); err != nil {
 		return err
 	}
-	paths, err := validateProjectionCopy(c.root)
+	paths, err := validateProjectionCopyWithOps(c.root, c.job.owner.files())
 	if err != nil {
 		return err
 	}

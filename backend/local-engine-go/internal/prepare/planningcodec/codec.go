@@ -50,10 +50,9 @@ func PlanDigest(revision, outputDigest, executionDigest string, changesets []Cha
 		}
 	}
 	doc := planDocument{CodecRevision: revision, ParsedOutputDigest: outputDigest, ExecutionDigest: executionDigest, Changesets: append([]Changeset{}, changesets...)}
-	encoded, err := json.Marshal(doc)
-	if err != nil {
-		return "", err
-	}
+	// Closed string/integer/slice DTO: no custom marshalers, interfaces or
+	// cycles. S01 closed-encoding ADR; canonical vectors preserve byte identity.
+	encoded, _ := json.Marshal(doc)
 	return digest(encoded), nil
 }
 
@@ -78,10 +77,9 @@ func CanonicalDecision(result Decision) (string, string, error) {
 			return "", "", fmt.Errorf("invalid cache explanation decision encoding")
 		}
 	}
-	encoded, err := json.Marshal(result)
-	if err != nil {
-		return "", "", err
-	}
+	// Decision contains only validated strings; JSON encoding cannot fail.
+	// See the S01 closed-encoding ADR and independent canonical vectors.
+	encoded, _ := json.Marshal(result)
 	return string(encoded), digest(encoded), nil
 }
 

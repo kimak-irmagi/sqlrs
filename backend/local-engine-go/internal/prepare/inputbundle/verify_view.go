@@ -16,7 +16,7 @@ func (s Store) VerifyMaterialized(ctx context.Context, ref BundleRef, destinatio
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if !filepath.IsAbs(destination) || rejectSymlinks(destination) != nil {
+	if !filepath.IsAbs(destination) || s.rejectSymlinks(destination) != nil {
 		return fmt.Errorf("retained input projection is unavailable")
 	}
 	manifest, err := s.ReadManifest(ref)
@@ -39,7 +39,7 @@ func (s Store) VerifyMaterialized(ctx context.Context, ref BundleRef, destinatio
 		addParents(path.Dir(file.Path))
 	}
 	seen := 0
-	err = filepath.WalkDir(destination, func(local string, entry os.DirEntry, walkErr error) error {
+	err = s.fileOps().WalkDir(destination, func(local string, entry os.DirEntry, walkErr error) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -51,7 +51,7 @@ func (s Store) VerifyMaterialized(ctx context.Context, ref BundleRef, destinatio
 			return err
 		}
 		name := filepath.ToSlash(relative)
-		info, err := os.Lstat(local)
+		info, err := s.fileOps().Lstat(local)
 		if err != nil || info.Mode()&os.ModeSymlink != 0 {
 			return fmt.Errorf("retained input projection entry is unavailable")
 		}
@@ -65,7 +65,7 @@ func (s Store) VerifyMaterialized(ctx context.Context, ref BundleRef, destinatio
 		if !exists || !info.Mode().IsRegular() || info.Size() != expected.Size {
 			return fmt.Errorf("retained input projection differs")
 		}
-		data, err := os.ReadFile(local)
+		data, err := s.fileOps().ReadFile(local)
 		if err != nil || hash(data) != expected.Digest {
 			return fmt.Errorf("retained input projection bytes differ")
 		}
@@ -80,7 +80,7 @@ func (s Store) VerifyMaterialized(ctx context.Context, ref BundleRef, destinatio
 	}
 	// Empty directories are part of PublishRoots too, not optional decoration.
 	for directory := range directories {
-		info, err := os.Lstat(filepath.Join(destination, filepath.FromSlash(directory)))
+		info, err := s.fileOps().Lstat(filepath.Join(destination, filepath.FromSlash(directory)))
 		if err != nil || !info.IsDir() {
 			return fmt.Errorf("retained input projection has missing directories")
 		}

@@ -38,6 +38,7 @@ This document defines the current internal component layout of the local `sqlrs-
     - `snapshotOrchestrator`: base state init, dirty cache invalidation, snapshot guard logic.
   - End-to-end prepare orchestration remains in this package: validation, planning, execution, snapshotting, state/instance creation.
   - Supports both `psql` and `lb` prepare kinds.
+  - Managed credential verification/activation uses constructor-owned `ManagedAccess`; its default delegates to native PostgreSQL operations. Credentials remain ephemeral and proof bindings are rechecked. See the approved [coverage programme](issue174-coverage-program-2026-11-18.md).
   - Handles `plan_only`, event streaming, and per-job lifecycle.
 - `internal/prepare/queue`
   - Persistent job/task/event queue in SQLite.
@@ -69,6 +70,12 @@ This document defines the current internal component layout of the local `sqlrs-
   - Storage interfaces and filter models for names/instances/states.
 - `internal/store/sqlite`
   - SQLite implementation of the legacy/current-runtime `internal/store`.
+- `internal/sqliteconn`
+  - Configured shared SQLite factory and independent physical-close observations.
+  - The [accepted #174 panic boundary](issue174-sqlite-driver-panic-boundary-2026-11-19.md)
+    adds protected driver objects, quarantine and an independent first-panic
+    owner record. Implementation/qualification is in progress; it retains
+    one shared connection and fail-fast locking, and cannot retrofit caller pools.
 - `internal/stream`
   - List/NDJSON stream helpers for HTTP responses.
 
@@ -220,3 +227,14 @@ determinism, safety, or observable API behavior.
 These helper contracts must be documented and tested against expected behavior,
 not only against current implementation details.
 
+
+
+Owned local artifact IO: PrepareService freezes one private FileOps/projection-marker
+pair and retains it on projection/job/copy/config handles. Selection/cache uses
+the projection mutex; filesystem and SQLite work occur outside it. Every owner
+lookup revalidates its root, including cached owners. A marked OpenJob revalidates
+SQLite/marker authority and successfully syncs its directory before allocation.
+Effectiveconfig's trusted factory retains the selected Ops through Close; normal
+worker helper removal and local state-build markers use the same capability.
+CAS providers keep their own selected capabilities; PGDATA/runtime and StateFS
+ownership are unchanged. See the approved [flow, structure and OA01–OA07](issue174-owned-artifact-io-proposal-2026-11-25.md).

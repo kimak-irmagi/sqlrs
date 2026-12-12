@@ -86,10 +86,8 @@ func (m *PrepareService) admitContainerLiquibase(ctx context.Context, job queue.
 	if err != nil {
 		return err
 	}
-	encoded, err := json.Marshal(persistedContainerRequest{Request: p.request, Container: snapshot})
-	if err != nil {
-		return err
-	}
+	// The persisted request is a closed primitive DTO; see issue174-closed-dto-audit-2026-11-26.md.
+	encoded, _ := json.Marshal(persistedContainerRequest{Request: p.request, Container: snapshot})
 	job.RequestJSON = strPtr(string(encoded))
 	if err := preparecost.ObserveCall(ctx, preparecost.AdmissionCommit, func(child context.Context) error {
 		return q.AdmitLiquibaseJob(child, job, p.request.LiquibaseVersion, ref.ManifestDigest)

@@ -262,9 +262,17 @@ jobs:
           cache-dependency-path: backend/local-engine-go/go.sum
           cache: ${{ matrix.runner != 'macos-latest' }}
 
+      - name: Set up coverage manifest tooling
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
       - name: Run engine coverage (${{ matrix.group }})
         working-directory: backend/local-engine-go
         shell: bash
+        env:
+          COVERAGE_RUNNER: ${{ matrix.runner }}
+          COVERAGE_GROUP: ${{ matrix.group }}
         run: |
           set -euo pipefail
           test_log=../../engine-test-output-${{ matrix.runner }}-${{ matrix.group }}.log
@@ -285,13 +293,22 @@ jobs:
             done < <(go list ./... | grep -v -E 'github.com/sqlrs/engine-local/internal/httpapi$|github.com/sqlrs/engine-local/internal/prepare$|github.com/sqlrs/engine-local/cmd/sqlrs-engine$|github.com/sqlrs/engine-local/internal/run$|github.com/sqlrs/engine-local/internal/store/sqlite$|github.com/sqlrs/engine-local/internal/prepare/queue$')
           fi
           test_timeout=10m
-          # SQLite/filesystem suites can exceed Go's default on Windows hosted
-          # runners. Keep all tests and a bounded timeout for this slower group.
-          if [[ "${{ matrix.runner }}" == "windows-latest" && "${{ matrix.group }}" == "slow" ]]; then
+          # Complete SQLite/filesystem matrices exceed ten minutes on both
+          # measured OSes. Preserve all cases with a bounded slow-group timeout.
+          if [[ "${{ matrix.group }}" == "slow" ]]; then
             test_timeout=20m
           fi
-          go test "${pkgs[@]}" -timeout="$test_timeout" -covermode=count -coverprofile=../../coverage-engine-${{ matrix.runner }}-${{ matrix.group }}.out -json \
+          go test "${pkgs[@]}" -count=1 -timeout="$test_timeout" -coverpkg=./... -covermode=count -coverprofile=../../coverage-engine-${{ matrix.runner }}-${{ matrix.group }}.out -json \
             | tee "$json_log" "$test_log"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { createHash } from 'node:crypto';
+          const runner = process.env.COVERAGE_RUNNER;
+          const group = process.env.COVERAGE_GROUP;
+          const file = `../../coverage-engine-${runner}-${group}.out`;
+          const manifest = { sourceRevision: process.env.GITHUB_SHA, runner, scope: `engine-${group}`, exitCode: 0, profileSha256: createHash('sha256').update(fs.readFileSync(file)).digest('hex') };
+          fs.writeFileSync(file + '.manifest.json', JSON.stringify(manifest, null, 2) + '\n');
+          NODE
 
       - name: Print failed tests (${{ matrix.group }})
         if: failure()
@@ -316,10 +333,14 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload engine coverage artifacts
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: coverage-engine-${{ matrix.runner }}-${{ matrix.group }}
-          path: coverage-engine-${{ matrix.runner }}-${{ matrix.group }}.out
+          path: |
+            coverage-engine-${{ matrix.runner }}-${{ matrix.group }}.out
+            coverage-engine-${{ matrix.runner }}-${{ matrix.group }}.out.manifest.json
+          if-no-files-found: warn
 
       - name: Upload engine json artifacts (${{ matrix.group }})
         if: always()
@@ -355,6 +376,72 @@ jobs:
           name: coverage-engine-ubuntu-24.04-managed
           path: coverage-engine-ubuntu-24.04-managed.out
 
+  native-liquibase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/local-engine-go/go.mod
+          cache-dependency-path: backend/local-engine-go/go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verified official JDBC and PostgreSQL fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p native-fixtures
+          curl --fail --location --retry 3 https://repo.maven.apache.org/maven2/org/postgresql/postgresql/42.7.13/postgresql-42.7.13.jar -o native-fixtures/postgresql-42.7.13.jar
+          echo '6e0e4cc2d8cae902084f8a2b18728b073a6fd9d1f87c9d8bff8f298c18185b93  native-fixtures/postgresql-42.7.13.jar' | sha256sum --check
+          docker pull postgres:17
+      - name: Required real Liquibase workflows
+        working-directory: backend/local-engine-go
+        shell: bash
+        env:
+          SQLRS_LIQUIBASE_DOCKER_E2E: '1'
+          SQLRS_JDBC_JAR_PATH: ${{ github.workspace }}/native-fixtures/postgresql-42.7.13.jar
+        run: |
+          set -euo pipefail
+          selector='^(TestMainPathLiquibasePrepareDocker|TestMainPathLiquibaseKnownFailureDocker|TestMainPathLiquibaseCancellationDocker|TestPlanningDBHandoffDocker|TestStepResultMainPathNativeDocker)$'
+          go test ./internal/prepare -list "$selector" > ../../native-liquibase-inventory.txt
+          go test ./internal/prepare -run "$selector" -count=1 -timeout=20m -coverpkg=./internal/prepare,./internal/prepare/queue -covermode=count -coverprofile=../../coverage-native-liquibase.out -json \
+            | tee ../../native-liquibase-output.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { createHash } from 'node:crypto';
+          const required = ['TestMainPathLiquibasePrepareDocker', 'TestMainPathLiquibaseKnownFailureDocker', 'TestMainPathLiquibaseCancellationDocker', 'TestPlanningDBHandoffDocker', 'TestStepResultMainPathNativeDocker'];
+          const inventory = fs.readFileSync('../../native-liquibase-inventory.txt', 'utf8').split(/\r?\n/);
+          const events = fs.readFileSync('../../native-liquibase-output.json', 'utf8').trim().split(/\r?\n/).map(JSON.parse);
+          if (required.some(test => !inventory.includes(test) || events.filter(event => event.Test === test && event.Action === 'pass').length !== 1) || events.some(event => event.Action === 'skip' || event.Action === 'fail')) throw new Error('required native workflow missing, skipped or failed');
+          const file = '../../coverage-native-liquibase.out';
+          fs.writeFileSync(file + '.manifest.json', JSON.stringify({ sourceRevision: process.env.GITHUB_SHA, runner: 'ubuntu-24.04', scope: 'native-liquibase', exitCode: 0, required, profileSha256: createHash('sha256').update(fs.readFileSync(file)).digest('hex') }, null, 2) + '\n');
+          NODE
+      - name: Record native image identities
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker image ls --digests --no-trunc --format '{{json .}}' postgres > native-liquibase-images.jsonl
+          docker image ls --digests --no-trunc --format '{{json .}}' liquibase/liquibase >> native-liquibase-images.jsonl
+      - name: Retain separate native evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-liquibase-${{ github.run_attempt }}
+          path: |
+            coverage-native-liquibase.out
+            coverage-native-liquibase.out.manifest.json
+            native-liquibase-inventory.txt
+            native-liquibase-output.json
+            native-liquibase-images.jsonl
+          if-no-files-found: warn
+
   coverage-cli:
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -371,10 +458,28 @@ jobs:
           go-version-file: frontend/cli-go/go.mod
           cache-dependency-path: frontend/cli-go/go.sum
 
+      - name: Set up coverage manifest tooling
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
       - name: Run CLI coverage
         working-directory: frontend/cli-go
         shell: bash
-        run: go test ./... -covermode=count -coverprofile=../../coverage-cli-${{ matrix.runner }}.out
+        env:
+          COVERAGE_RUNNER: ${{ matrix.runner }}
+        run: |
+          set -euo pipefail
+          go test ./... -count=1 -timeout=20m -coverpkg=./... -covermode=count -coverprofile=../../coverage-cli-${{ matrix.runner }}.out -json \
+            | tee ../../cli-default-test-output-${{ matrix.runner }}.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { createHash } from 'node:crypto';
+          const runner = process.env.COVERAGE_RUNNER;
+          const file = `../../coverage-cli-${runner}.out`;
+          const manifest = { sourceRevision: process.env.GITHUB_SHA, runner, scope: 'cli-default', exitCode: 0, profileSha256: createHash('sha256').update(fs.readFileSync(file)).digest('hex') };
+          fs.writeFileSync(file + '.manifest.json', JSON.stringify(manifest, null, 2) + '\n');
+          NODE
 
       - name: Re-run failing CLI app tests with JSON diagnostics
         if: failure()
@@ -412,16 +517,26 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload CLI coverage artifacts
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: coverage-cli-${{ matrix.runner }}
-          path: coverage-cli-${{ matrix.runner }}.out
+          path: |
+            coverage-cli-${{ matrix.runner }}.out
+            coverage-cli-${{ matrix.runner }}.out.manifest.json
+            cli-default-test-output-${{ matrix.runner }}.json
+          if-no-files-found: warn
 
   coverage-merge:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ubuntu-24.04, macos-latest, windows-latest]
     needs:
       - coverage-engine
       - coverage-engine-managed
+      - native-liquibase
       - coverage-cli
       - runtime-v2
     permissions:
@@ -430,6 +545,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Set up coverage campaign tooling
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -442,53 +562,48 @@ jobs:
         with:
           path: coverage-artifacts
 
-      - name: Merge coverage
+      - name: Qualify default coverage (${{ matrix.platform }})
         id: coverage
         shell: bash
+        env:
+          COVERAGE_PLATFORM: ${{ matrix.platform }}
         run: |
           set -euo pipefail
-
-          mapfile -t engine_files < <(find coverage-artifacts -name 'coverage-engine-*.out' -print | sort)
-          mapfile -t cli_files < <(find coverage-artifacts -name 'coverage-cli-*.out' -print | sort)
-          if [[ ${#engine_files[@]} -eq 0 || ${#cli_files[@]} -eq 0 ]]; then
-            echo "missing coverage artifacts"
-            exit 1
-          fi
-
-          merge_profiles() {
-            local output=$1
-            shift
-            awk 'BEGIN{FS=" "} $1!="mode:"{key=$1" "$2; if(!(key in max) || $3>max[key]) max[key]=$3} END{for(k in max){print k" "max[k]}}' "$@" \
-              | sort > "${output}.body"
-            echo "mode: set" > "$output"
-            cat "${output}.body" >> "$output"
-            rm -f "${output}.body"
+          node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-include='**/coverage-campaign.mjs' scripts/maintenance/coverage-campaign.test.mjs
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import { evaluateCoverageCampaign } from './scripts/maintenance/coverage-campaign.mjs';
+          const runner = process.env.COVERAGE_PLATFORM;
+          function artifact(stem) {
+            const file = path.join('coverage-artifacts', stem, stem + '.out');
+            return { profile: fs.readFileSync(file, 'utf8'), manifest: JSON.parse(fs.readFileSync(file + '.manifest.json', 'utf8')) };
           }
+          const report = evaluateCoverageCampaign({ sourceRevision: process.env.GITHUB_SHA, runner, engine: ['fast', 'slow'].map(group => artifact(`coverage-engine-${runner}-${group}`)), cli: artifact(`coverage-cli-${runner}`) });
+          fs.writeFileSync(`coverage-campaign-${runner}.json`, JSON.stringify(report, null, 2) + '\n');
+          fs.writeFileSync('coverage-engine.raw', report.engine.profile);
+          fs.writeFileSync('coverage-cli.raw', report.cli.profile);
+          // Combined is a diagnostic for this SAME OS/revision, never a gate
+          // replacing either module or the affected-package 95% checks.
+          fs.writeFileSync('coverage.raw', report.engine.profile + report.cli.profile.slice('mode: set\n'.length));
+          const percent = value => (100 * value.covered / value.total).toFixed(2) + '%';
+          const combined = { covered: report.engine.module.covered + report.cli.module.covered, total: report.engine.module.total + report.cli.module.total };
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `engine=${percent(report.engine.module)}\ncli=${percent(report.cli.module)}\ntotal=${percent(combined)}\n`);
+          console.log(JSON.stringify({ runner, engine: report.engine.module, cli: report.cli.module, failures: report.failures }, null, 2));
+          if (!report.ok) process.exitCode = 1;
+          NODE
 
-          merge_profiles coverage-engine.raw "${engine_files[@]}"
-          merge_profiles coverage-cli.raw "${cli_files[@]}"
-          merge_profiles coverage.raw coverage-engine.raw coverage-cli.raw
-
-          total=$(go tool cover -func=coverage.raw | awk '/^total:/ {print $3}')
-          engine=$(go tool cover -func=coverage-engine.raw | awk '/^total:/ {print $3}')
-          cli=$(go tool cover -func=coverage-cli.raw | awk '/^total:/ {print $3}')
-          engine_value="${engine%\%}"
-          cli_value="${cli%\%}"
-          echo "Coverage gates: engine=${engine} cli=${cli}"
-          awk -v value="$engine_value" 'BEGIN { if (value + 0 < 95) exit 1 }'
-          awk -v value="$cli_value" 'BEGIN { if (value + 0 < 95) exit 1 }'
-          echo "total=$total" >> "$GITHUB_OUTPUT"
-          echo "engine=$engine" >> "$GITHUB_OUTPUT"
-          echo "cli=$cli" >> "$GITHUB_OUTPUT"
-
-      - name: Upload merged coverage artifact
+      - name: Upload OS coverage campaign artifact
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: coverage-merged
+          name: coverage-campaign-${{ matrix.platform }}
           path: |
             coverage.raw
             coverage-cli.raw
             coverage-engine.raw
+            coverage-campaign-${{ matrix.platform }}.json
+          if-no-files-found: warn
 
       - name: Summarize low coverage
         id: coverage-details
@@ -542,7 +657,7 @@ jobs:
         id: coverage-comment
         with:
           issue-number: ${{ github.event.pull_request.number }}
-          body-includes: "Coverage summary"
+          body-includes: "Coverage summary (${{ matrix.platform }};"
 
       - name: Create coverage comment
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.coverage-comment.outputs.comment-id == ''
@@ -550,7 +665,7 @@ jobs:
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body: |
-            Coverage summary (all platforms):
+            Coverage summary (${{ matrix.platform }}; default campaign):
             - engine: ${{ steps.coverage.outputs.engine }}
             - cli: ${{ steps.coverage.outputs.cli }}
             - combined: ${{ steps.coverage.outputs.total }}
@@ -574,7 +689,7 @@ jobs:
           comment-id: ${{ steps.coverage-comment.outputs.comment-id }}
           edit-mode: replace
           body: |
-            Coverage summary (all platforms):
+            Coverage summary (${{ matrix.platform }}; default campaign):
             - engine: ${{ steps.coverage.outputs.engine }}
             - cli: ${{ steps.coverage.outputs.cli }}
             - combined: ${{ steps.coverage.outputs.total }}
@@ -597,7 +712,7 @@ jobs:
         with:
           script: |
             const body = [
-              'Coverage summary (all platforms):',
+              'Coverage summary (${{ matrix.platform }}; default campaign):',
               `- engine: ${process.env.COVERAGE_ENGINE}`,
               `- cli: ${process.env.COVERAGE_CLI}`,
               `- combined: ${process.env.COVERAGE_TOTAL}`,
@@ -631,7 +746,7 @@ jobs:
           COVERAGE_CLI_FUNCS: ${{ steps.coverage-details.outputs.cli_low_funcs }}
 
       - name: Upload CLI coverage to Coveralls
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.platform == 'ubuntu-24.04'
         uses: coverallsapp/github-action@v2
         env:
           COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
@@ -645,7 +760,7 @@ jobs:
           coverage-reporter-version: v0.6.14
 
       - name: Upload engine coverage to Coveralls
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.platform == 'ubuntu-24.04'
         uses: coverallsapp/github-action@v2
         env:
           COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}

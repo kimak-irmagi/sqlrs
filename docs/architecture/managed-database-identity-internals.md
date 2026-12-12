@@ -275,3 +275,12 @@ The structure, schema, upgrade conditions and test plan are approved. Existing
 tests with conflicting fixed-role assumptions may be updated to this contract;
 new material deviations still require approval. Real local PostgreSQL parity
 precedes cloud acceptance.
+
+## Local prepare access dependency, approved 2026-11-18
+
+Local prepare consumes the separate managed-access port through `prepare.ManagedAccess`
+(Verify/EnsurePassword), owned at construction through Options. Its ordinary
+default delegates to the existing native dbms functions; snapshot Connector,
+SQLite/access ownership, ephemeral credentials and exact proof checks are unchanged.
+Explicit consumer-test doubles do not qualify native authentication. See the
+[approved implementation programme](issue174-coverage-program-2026-11-18.md).

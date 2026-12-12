@@ -1,0 +1,331 @@
+{
+  "scope": "failed complete CLI commands; no acceptance or profile union",
+  "snapshot": "coverage\\cli-2026-11-25-v1-build-sources.json",
+  "snapshotSha256": "1d5f69d1e545c5a969dd1de4824e7b547fcf7cae7cfa2f84b027e892a330e8de",
+  "platforms": {
+    "windows": {
+      "commandPrefix": "frontend\\cli-go\\coverage\\issue174-programme-2026-11-25-windows-cli-v1",
+      "exit": 1,
+      "caseCounts": {
+        "pass": 2922,
+        "skip": 21,
+        "fail": 5
+      },
+      "covered": 12119,
+      "total": 12583,
+      "percent": 96.31248509894301,
+      "failures": [
+        {
+          "Package": "github.com/sqlrs/cli/internal/app",
+          "Test": "TestIssue89CNLiquibaseBlobArtifacts/--searchPath/split-defaults",
+          "Elapsed": 0.02
+        },
+        {
+          "Package": "github.com/sqlrs/cli/internal/app",
+          "Test": "TestIssue89CNLiquibaseBlobArtifacts/--search-path/split-defaults",
+          "Elapsed": 0.02
+        },
+        {
+          "Package": "github.com/sqlrs/cli/internal/app",
+          "Test": "TestIssue89CNLiquibaseBlobArtifacts/--searchPath/equals-defaults",
+          "Elapsed": 0.02
+        },
+        {
+          "Package": "github.com/sqlrs/cli/internal/app",
+          "Test": "TestIssue89CNLiquibaseBlobArtifacts/--search-path/equals-defaults",
+          "Elapsed": 0.02
+        },
+        {
+          "Package": "github.com/sqlrs/cli/internal/app",
+          "Test": "TestIssue89CNLiquibaseBlobArtifacts",
+          "Elapsed": 0.08
+        }
+      ],
+      "skippedCases": [
+        {
+          "package": "github.com/sqlrs/cli/internal/alias",
+          "test": "TestWorkspaceRelativePathAndInvocationRefPreferCanonicalSymlinkPaths"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/alias",
+          "test": "TestCreateUsesCanonicalSymlinkPaths"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestNormalizeEnginePathPreservesWorkspaceSpellingForCanonicalizedCWD"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestShouldUseWSLNonWindows"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestBuildPathConverterNonWindows"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLHappyPathWithStubs"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestNormalizeFilePathPreservesSymlinkPathForExistingFile"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestNormalizeFilePathAllowsMissingLeafWithinSymlinkedWorkspace"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestNormalizeFilePathPreservesWorkspaceSpellingForCanonicalizedCWD"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/daemon",
+          "test": "TestStartLogTailSeekError"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/diff",
+          "test": "TestResolveScope_RefWorktreesCanonicalizesSymlinkedCwd"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/discover",
+          "test": "TestAnalyzeAliasesUsesStableRelativePathsThroughSymlinkedWorkspace"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/discover",
+          "test": "TestAnalyzeAliasesSuppressesInboundDependencyThroughSymlinkedWorkspace"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/discover",
+          "test": "TestDiscoverHelperCoverage/priority_and_string_helpers"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/enginebin",
+          "test": "TestReadBundledJDBCReleaseArtifact"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/enginebin",
+          "test": "TestResolveHostRejectsNonExecutablePOSIXCandidate"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/integration",
+          "test": "TestCLIStatusWithLocalEngine"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/integration",
+          "test": "TestCLIPrepareRunWithLocalEngine"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/integration",
+          "test": "TestCLIPrepareRunWithLocalEnginePodmanConfig"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/pathutil",
+          "test": "TestCanonicalizeBoundaryPathResolvesSymlinkedParent"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/pathutil",
+          "test": "TestSameLocalPathResolvesSymlinkedParent"
+        }
+      ]
+    },
+    "linux": {
+      "commandPrefix": "frontend\\cli-go\\coverage\\issue174-programme-2026-11-25-linux-cli-v1",
+      "exit": 1,
+      "caseCounts": {
+        "pass": 2966,
+        "skip": 38,
+        "fail": 5
+      },
+      "covered": 12222,
+      "total": 12792,
+      "percent": 95.54409005628519,
+      "failures": [
+        {
+          "Package": "github.com/sqlrs/cli/internal/app",
+          "Test": "TestIssue89CNLiquibaseBlobArtifacts/--searchPath/split-defaults",
+          "Elapsed": 0.01
+        },
+        {
+          "Package": "github.com/sqlrs/cli/internal/app",
+          "Test": "TestIssue89CNLiquibaseBlobArtifacts/--search-path/split-defaults",
+          "Elapsed": 0
+        },
+        {
+          "Package": "github.com/sqlrs/cli/internal/app",
+          "Test": "TestIssue89CNLiquibaseBlobArtifacts/--searchPath/equals-defaults",
+          "Elapsed": 0
+        },
+        {
+          "Package": "github.com/sqlrs/cli/internal/app",
+          "Test": "TestIssue89CNLiquibaseBlobArtifacts/--search-path/equals-defaults",
+          "Elapsed": 0.01
+        },
+        {
+          "Package": "github.com/sqlrs/cli/internal/app",
+          "Test": "TestIssue89CNLiquibaseBlobArtifacts",
+          "Elapsed": 0.02
+        }
+      ],
+      "skippedCases": [
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestRunResolveWSLSettingsError"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestStartCleanupSpinnerTerminal"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestWindowsToWSLPathCoverage"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestWindowsToWSLPathUNCVolumeCoverage"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestRunInitPassesResolvedWSLEngineToProvisioner"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestRunInitAutoRejectsUnavailableWSLPayload"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestRunInitWSLAutoModeBranchCoverage"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestBuildPathConverterWindows"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitUpdateExistingWorkspaceWSL"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitUpdateWSLFailureDoesNotModifyConfig"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLUnavailable"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLUnavailableRequire"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLPartitionMissing"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLSuccess"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestStartSpinnerTerminal"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLHappyAutoDistro"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLUsesExplicitDistro"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLNoStartSkipsWSLStart"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLPassesStoreFlags"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLRequireFailsWhenWSLMissing"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLWarnsAndFallbackWhenWSLMissing"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/app",
+          "test": "TestInitWSLPrintsRestartWarning"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/cli",
+          "test": "TestCheckWSLBtrfsFSMismatch"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/cli",
+          "test": "TestProbeLocalDepsWSLReadyBtrfsWarningCoverage"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/config",
+          "test": "TestLoadResolvePathsError"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/daemon",
+          "test": "TestEnsureWSLStoreMountRetryAttachRecoversExpectedFSType"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/daemon",
+          "test": "TestEnsureWSLStoreMountFindmntRetryFailureAfterAttach"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/daemon",
+          "test": "TestEnsureWSLStoreMountEmptyFSTypeAfterRetryWithMountUnitError"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/daemon",
+          "test": "TestEnsureWSLStoreMountAttachRetryMismatch"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/daemon",
+          "test": "TestEnsureWSLStoreMountAttachError"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/daemon",
+          "test": "TestEnsureWSLStoreMountAllowsFindmntSuccessWhenUnitChecksFailAfterAttach"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/daemon",
+          "test": "TestStartLogTailSeekError"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/discover",
+          "test": "TestAnalyzeAliasesKeepsAbsoluteSourcePathWhenCwdRelFails"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/enginebin",
+          "test": "TestReadBundledJDBCReleaseArtifact"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/enginebin",
+          "test": "TestResolveUsesDefaultHostLookups"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/integration",
+          "test": "TestCLIStatusWithLocalEngine"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/integration",
+          "test": "TestCLIPrepareRunWithLocalEngine"
+        },
+        {
+          "package": "github.com/sqlrs/cli/internal/integration",
+          "test": "TestCLIPrepareRunWithLocalEnginePodmanConfig"
+        }
+      ]
+    }
+  },
+  "m01SourceComparison": {
+    "goModuleFiles": 525,
+    "added": [],
+    "changed": [],
+    "removed": []
+  }
+}
