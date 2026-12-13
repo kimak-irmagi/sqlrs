@@ -114,7 +114,11 @@ were approved and applied: focused checks passed 619 events without failures
 or skips. Conflicting old expectations and duplicate declarations are resolved;
 both settlement configurations remain.
 Complete integrated engine commands, unchanged CLI applicability, current native
-and race controls, and RF01/RF02 prerequisites remain open.
+and race controls remain open. On 2026-12-13 the user approved the
+[completion boundary](architecture/issue174-closure-boundary-2026-12-12.md):
+RF01's two historical reads remain mandatory and unpassed in #171; RF02's closed
+never-started child remains mandatory and unpassed in #170, dependent on #171.
+#174 remains open until its review, full qualification, CI and merge are complete.
 [Exact checkpoint](architecture/issue174-main-integration-checkpoint-2026-12-12.json).
 
 ## #89 O5–O7 delivery acceptance (2026-11-14)

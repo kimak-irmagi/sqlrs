@@ -79,7 +79,7 @@
     "full integrated engine checks on Windows/Linux",
     "applicability audit of unchanged CLI qualifications",
     "current required native/race controls",
-    "RF01/RF02 prerequisites and explicit acceptance decision"
+    "RF01 transferred/released historical reads remain mandatory and unpassed in #171; RF02 closed never-started child in #170 dependent on #171; completion boundary approved 2026-12-13"
   ],
   "raceControls": [
     {

@@ -511,4 +511,8 @@ provenance families. All 33 cases pass with 100% line coverage. See the
 [integration record](../adr/2026-12-12-issue174-coverage-layout-integration.md).
 Five native Liquibase workflows remain separate and mandatory; image identities
 must match before/after. Exact statement weights, not display rounding, decide
-gates. #174 acceptance and RF01/RF02 prerequisites remain open.
+gates. #174 acceptance remains open. The user approved the
+[completion boundary](issue174-closure-boundary-2026-12-12.md) on 2026-12-13:
+RF01's two historical reads remain mandatory and unpassed in #171, and RF02's
+closed never-started child in #170, dependent on #171. Their issue bodies now
+retain the obligations and links; existing tests, guards and fields remain.
