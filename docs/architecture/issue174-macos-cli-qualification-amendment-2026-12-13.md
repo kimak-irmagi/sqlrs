@@ -3,6 +3,20 @@
 Status: accepted 2026-12-13, Asia/Novosibirsk: «Утверждаю AM01–AM03».
 Implementation adds Darwin tests; actual macOS qualification remains required.
 
+## Actual AM01–AM03 result
+
+Full macOS CLI command in [CI 49106794441](https://github.com/kimak-irmagi/sqlrs/actions/runs/49106794441)
+passed 3,408 test events, including all 15 new AM events; the 42 existing skips
+remain. App coverage is **4606/4849 (94.9887%)**, CLI module 12349/12913
+(95.6323%). The gain is seven statements, below the estimate of twelve. The
+app gate still fails: the exact minimum requires one additional statement.
+No rounding or other-OS/native profile credit is applied. Merge revision
+`a861e6fe8724deff0e80d36c6058e0a2006cc142` has parents main `1cee541` and head
+`d5f1418`; successful-command manifest and profile hash are recorded in the
+[proposed next amendment](issue174-macos-init-failure-amendment-2026-12-13.md).
+AM04–AM06 require separate approval before implementation. This result does
+not complete #174 or replace the remaining engine/native/race gates.
+
 ## Measured remainder and scope
 
 [CI 49096488280](https://github.com/kimak-irmagi/sqlrs/actions/runs/49096488280)
