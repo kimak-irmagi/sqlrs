@@ -1,7 +1,7 @@
 # #174: remaining macOS initialization failures
 
-Status: proposed 2026-12-13, Asia/Novosibirsk. Tests are not implemented before
-approval. Independent qualification continues.
+Status: accepted 2026-12-13, Asia/Novosibirsk: «Утверждаю AM04–AM06».
+Darwin tests are implemented; actual full macOS qualification remains required.
 
 ## Measurement
 
