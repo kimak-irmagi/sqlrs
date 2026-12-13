@@ -18,10 +18,11 @@ import (
 // reconciliation. It never cleans through the pool or retries business SQL.
 // Requirements: liquibase-finalization-connection-ownership.md §1–4.
 type finalizationConnection struct {
-	conn               *sql.Conn
-	tx                 *sql.Tx
-	observer           sqliteconn.CloseObserver
-	fault              *sqliteconn.FaultLease
+	conn     *sql.Conn
+	tx       *sql.Tx
+	observer sqliteconn.CloseObserver
+	fault    *sqliteconn.FaultLease
+	// committed includes complete authoritative reconciliation, before cleanup.
 	committed          bool
 	caller             context.Context
 	settlement         context.Context
@@ -166,6 +167,12 @@ func (f *finalizationConnection) commit(check func(context.Context, *sql.Tx) (bo
 	}
 	f.tx = readTx
 	matched, readErr := check(ctx, readTx)
+	// T02 establishes the effect through the complete tuple, independently of
+	// subsequent read-transaction cleanup. BP15 preserves this known result just
+	// as it preserves an acknowledged COMMIT; partial/unreadable facts do not.
+	if readErr == nil && matched && !f.interrupted() {
+		f.committed = true
+	}
 	rollbackErr := readTx.Rollback()
 	f.tx = nil
 	if rollbackErr != nil {
@@ -301,7 +308,10 @@ func (f *finalizationConnection) cleanupPanic(primary any) {
 	if f.fault != nil {
 		// The record survives error redaction and cancellation. Only a primary
 		// business panic is rethrown; cleanup cannot replace an earlier cause.
-		if f.fault.Snapshot().Business {
+		// After complete reconciliation, probe SQL is cleanup too. The generic
+		// adapter does not classify SQL text; this owner knows the result is
+		// already established and retains interruption only as cleanup health.
+		if f.fault.Snapshot().Business && !f.committed {
 			f.fault.Repanic()
 		}
 		f.fault.Release()

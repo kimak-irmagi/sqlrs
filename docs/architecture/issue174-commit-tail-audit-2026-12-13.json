@@ -1,0 +1,78 @@
+[
+  {
+    "followingStatements": [
+      "return selected, nil"
+    ],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\completion_finalization_journal.go:93:13",
+    "statement": "*ast.IfStmt"
+  },
+  {
+    "followingStatements": [
+      "saved.ProjectionsRemovedAt = at",
+      "return saved, nil"
+    ],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\completion_finalization_journal.go:285:13",
+    "statement": "*ast.IfStmt"
+  },
+  {
+    "followingStatements": [],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\completion_finalization_journal.go:464:11",
+    "statement": "*ast.ReturnStmt"
+  },
+  {
+    "followingStatements": [
+      "return intent, nil"
+    ],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\completion_finalization_journal.go:769:13",
+    "statement": "*ast.IfStmt"
+  },
+  {
+    "followingStatements": [],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\completion_session_disposal_journal.go:809:22",
+    "statement": "*ast.ReturnStmt"
+  },
+  {
+    "followingStatements": [],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\completion_session_disposal_journal.go:1015:22",
+    "statement": "*ast.ReturnStmt"
+  },
+  {
+    "followingStatements": [],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\liquibase_capture_prune_journal.go:190:22",
+    "statement": "*ast.ReturnStmt"
+  },
+  {
+    "followingStatements": [
+      "return record, nil"
+    ],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\normal_cancellation_completion.go:58:13",
+    "statement": "*ast.IfStmt"
+  },
+  {
+    "followingStatements": [],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\normal_failure_completion.go:99:9",
+    "statement": "*ast.ReturnStmt"
+  },
+  {
+    "followingStatements": [
+      "return selected, nil"
+    ],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\normal_failure_completion.go:253:13",
+    "statement": "*ast.IfStmt"
+  },
+  {
+    "followingStatements": [],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\normal_failure_completion.go:304:22",
+    "statement": "*ast.ReturnStmt"
+  },
+  {
+    "followingStatements": [],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\planning_db_handoff_journal.go:217:9",
+    "statement": "*ast.ReturnStmt"
+  },
+  {
+    "followingStatements": [],
+    "location": "backend\\local-engine-go\\internal\\prepare\\queue\\working_instance_handoff.go:189:22",
+    "statement": "*ast.ReturnStmt"
+  }
+]

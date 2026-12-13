@@ -109,6 +109,11 @@ ticket. Preserve those redaction paths and use an independent observer:
   cleanup panic. When native Commit succeeds and SQL Commit returns nil despite
   an internal cleanup panic, preserve committed success. Native Commit panic is
   unknown. Neither the final error nor a fault flag alone determines precedence.
+  The existing T02/RA05 complete authoritative readback also establishes success
+  before read-transaction cleanup, provided the independent interruption record
+  is clear. A callback suppressing a read panic cannot establish success. Once
+  established, rollback/probe/close interruptions remain cleanup; the owner makes
+  this distinction without classifying SQL text in the generic driver adapter.
 - Finish cleanup stages independently, retire the borrower and drain its
   in-flight protected callbacks before consuming the record. Never wait while
   holding the record mutex, SQL locks or a lock needed by cleanup. A hung callback

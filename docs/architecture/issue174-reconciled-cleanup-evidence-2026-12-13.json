@@ -1,0 +1,102 @@
+{
+  "classification": "targeted BP14/BP15/T02 regression evidence; not full module qualification",
+  "testSHA256": "0ba6f4b7ea4f1ccd5de0d66c26bfba3044753e19b185ebc7b281c2dbafa1c9f7",
+  "preservedRedTest": "issue174-reconciled-cleanup-red-test-20261213.go.txt",
+  "preFixCoreSHA256": "b37e42ec5275a430ef291d624d3fbf95fc68dfbf5f71507984d5f12a1b6b8cfa",
+  "postFixCoreSHA256": "876dd4f5557aec87e08781933f36873ffda67d05f8c3fa499a3260e483cbe777",
+  "goVersion": "go version go1.25.5 windows/amd64",
+  "goExecutableSHA256": "791988492be546d7103604bf73017aa9a96943df45e14bea9efde7e8d5a2222c",
+  "tailAuditSHA256": "b3e826b69af70758fe61660d034c49126b66d07f8cce89341e590fa8c95e5982",
+  "initialEvidenceSHA256": "9dc6fd41251159d1c6d6620a1b114d4602e69a73b7282a7093065e3454a13cf2",
+  "initialRecords": [
+    {
+      "label": "red",
+      "counts": {
+        "pass": 1,
+        "fail": 5
+      },
+      "failedTests": [
+        "TestIssue174ProtectedReconciledCommitCleanupPanic/rollback-before",
+        "TestIssue174ProtectedReconciledCommitCleanupPanic/rollback-after",
+        "TestIssue174ProtectedReconciledCommitCleanupPanic/probe-before",
+        "TestIssue174ProtectedReconciledCommitCleanupPanic/probe-after",
+        "TestIssue174ProtectedReconciledCommitCleanupPanic"
+      ],
+      "packageResults": [
+        "fail"
+      ],
+      "artifacts": {
+        "issue174-reconciled-cleanup-red-20261213-v1.jsonl": "5706ab9b93d7a4a63d960b6093fa302a748481a11d5460968a1504164d4930f9",
+        "issue174-reconciled-cleanup-red-20261213-v1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "label": "green",
+      "counts": {
+        "pass": 32
+      },
+      "failedTests": [],
+      "packageResults": [
+        "pass"
+      ],
+      "artifacts": {
+        "issue174-reconciled-cleanup-green-20261213-v1.jsonl": "ad883744156f5ba314aef421cefcc2a46c852af290d8ef2eba7f27bbdd96fcac",
+        "issue174-reconciled-cleanup-green-20261213-v1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "label": "precedence",
+      "counts": {
+        "pass": 16
+      },
+      "failedTests": [],
+      "packageResults": [
+        "pass"
+      ],
+      "artifacts": {
+        "issue174-reconciled-cleanup-precedence-20261213-v1.jsonl": "6bce02b8b1d6b7586131dbab6c1f6cefdfb8ba0bb06bdf6b9b333db6ca633ce7",
+        "issue174-reconciled-cleanup-precedence-20261213-v1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "records": [
+    {
+      "label": "issue174-reconciliation-record-red-20261213-v1",
+      "counts": {
+        "pass": 1,
+        "fail": 2
+      },
+      "failedTests": [
+        "TestIssue174FinalizationReconciliationSuppressedPanic/suppressed",
+        "TestIssue174FinalizationReconciliationSuppressedPanic"
+      ],
+      "packageResults": [
+        "fail"
+      ],
+      "artifacts": {
+        "issue174-reconciliation-record-red-20261213-v1.jsonl": "2d81ef704131f08256e0c77add7df6d036129d31a3a3f6126e1dfff049db194b",
+        "issue174-reconciliation-record-red-20261213-v1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "label": "issue174-reconciled-cleanup-final-green-20261213-v2",
+      "counts": {
+        "pass": 51
+      },
+      "failedTests": [],
+      "packageResults": [
+        "pass"
+      ],
+      "artifacts": {
+        "issue174-reconciled-cleanup-final-green-20261213-v2.jsonl": "2efd1d750c3f35e9a8d8687512b8f655b65f09717c50d52a5f8f11f9cd528af7",
+        "issue174-reconciled-cleanup-final-green-20261213-v2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "finalSourceSHA256": {
+    "backend/local-engine-go/internal/prepare/queue/finalization_connection.go": "b2d9c2efbc8ec0f08e8ecf8291e6d3675f33789cb525fce63d8804a6ba3642ff",
+    "backend/local-engine-go/internal/prepare/queue/issue174_reconciled_cleanup_panic_test.go": "0ba6f4b7ea4f1ccd5de0d66c26bfba3044753e19b185ebc7b281c2dbafa1c9f7",
+    "backend/local-engine-go/internal/prepare/queue/issue174_reconciliation_record_internal_test.go": "bf3d5872d5f424bbf0e20d7b2c8ffb952730f7981b81b39ed34fd2472e82a9be"
+  },
+  "qualification": "Final source passes 51 targeted events; complete/native/race/current-head CI qualification pending"
+}
