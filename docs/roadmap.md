@@ -92,10 +92,45 @@ merge. K2–K4/D04–D06 remain mandatory unpassed recovery cases in #170 with #
 lifecycle authority; they no longer block this search-path delivery. A live
 external source_manifest gateway is outside the public delivery scope. No new
 comparative performance budget or successful recovery is claimed. Implementation
-and local qualification are complete. PR review, CI and merge govern the
-approved closure transition; GitHub records its actual state.
+and local qualification are complete. [PR #176](https://github.com/kimak-irmagi/sqlrs/pull/176) merged into main
+as `1cee541`; [CI passed all 18 jobs](https://github.com/kimak-irmagi/sqlrs/actions/runs/48944318641),
+including the aggregate coverage gates: engine 95.1%, CLI 96.0%. #173 closed
+on December 12, 2026.
 See the [acceptance index](architecture/issue173-acceptance-checkpoint-2026-12-09.md)
 and [approved boundary](architecture/issue173-closure-boundary-2026-12-12.md).
+
+## #174 continuation after #173 (2026-12-12)
+
+The original tree is preserved as commit `db6c233`; integration uses main after
+PR #176. Most of the earlier programme already shipped in #173. The remainder
+includes the SQLite driver panic boundary, additional tests and approved dead-code
+removals. Separate complete Windows package checks passed for sqliteconn
+(205 events, 97.30%) and the SQLite store (263 events, 95.81%), without failures
+or skips. The complete Linux sqliteconn package also passed 205 events with
+`-race`, without failures, skips or detected races. These are package results,
+not full-engine acceptance.
+[RA01–RA05](architecture/issue174-main-test-alignment-2026-12-12.md)
+were approved and applied: focused checks passed 619 events without failures
+or skips. Conflicting old expectations and duplicate declarations are resolved;
+both settlement configurations remain.
+On 2026-12-13 the complete Linux engine command passes 12072 events / 53 skips,
+17966/18714 (96.0030%); all packages meet 95%. Complete Windows/Linux CLI
+commands also pass, with all packages above 95%. Actual macOS CLI qualification
+after [AM01–AM06](architecture/issue174-macos-init-failure-amendment-2026-12-13.md)
+passes 3411 events / 42 existing skips: app 4609/4849 (95.0505%), module
+12353/12913 (95.6633%). The complete Windows engine retry passes 12247 events /
+57 existing skips, 17809/18563 (95.9382%); every package meets 95%. Current code
+CI passes all 21 jobs. The required actual PostgreSQL root and five Liquibase
+workflows pass without skips; race controls pass all 901 + 2 expected events
+without races, skips or failures. Source, SDK and image inputs remain unchanged.
+See the [integrated results and evidence](architecture/issue174-integrated-qualification-results-2026-12-13.md).
+Final documentation CI and merge remain pending; failed earlier attempts receive no credit.
+On 2026-12-13 the user approved the
+[completion boundary](architecture/issue174-closure-boundary-2026-12-12.md):
+RF01's two historical reads remain mandatory and unpassed in #171; RF02's closed
+never-started child remains mandatory and unpassed in #170, dependent on #171.
+#174 remains open until its review, full qualification, CI and merge are complete.
+[Exact checkpoint](architecture/issue174-main-integration-checkpoint-2026-12-12.json).
 
 ## #89 O5–O7 delivery acceptance (2026-11-14)
 

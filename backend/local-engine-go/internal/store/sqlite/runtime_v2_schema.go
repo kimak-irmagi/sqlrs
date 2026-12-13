@@ -6,6 +6,8 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/sqlrs/engine-local/internal/sqliteconn"
+
 	_ "modernc.org/sqlite"
 )
 
@@ -101,7 +103,7 @@ func readRuntimeV2Manifest(ctx context.Context, reader runtimeV2ManifestReader) 
 }
 
 func expectedRuntimeV2Manifest(ctx context.Context) (map[string]runtimeV2SchemaObject, error) {
-	db, err := sql.Open("sqlite", ":memory:")
+	db, err := openRuntimeV2Catalog()
 	if err != nil {
 		return nil, err
 	}
@@ -111,6 +113,11 @@ func expectedRuntimeV2Manifest(ctx context.Context) (map[string]runtimeV2SchemaO
 	}
 	return readRuntimeV2Manifest(ctx, db)
 }
+
+// openRuntimeV2Catalog keeps the private expected-schema connection inside the
+// same protected factory boundary; contents and lifecycle remain unchanged.
+// Requirements: issue174-sqlite-driver-panic-boundary-2026-11-19, factory wiring.
+func openRuntimeV2Catalog() (*sql.DB, error) { return sqliteconn.Open(":memory:") }
 
 func sameRuntimeV2Manifest(actual, expected map[string]runtimeV2SchemaObject) bool {
 	if len(actual) != len(expected) {

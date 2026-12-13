@@ -19,7 +19,7 @@ import (
 // validation/directory creation and schema initialization. Every first or later
 // physical opening passes through Connect; caller-owned New(db) is unchanged.
 func Open(path string) (*sql.DB, error) {
-	db := sql.OpenDB(newConnector(path, &sqlite.Driver{}))
+	db := sql.OpenDB(newManagedConnector(path, &sqlite.Driver{}, reportClose))
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
 	return db, nil

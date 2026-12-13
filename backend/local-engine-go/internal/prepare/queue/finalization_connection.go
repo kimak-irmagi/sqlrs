@@ -18,9 +18,12 @@ import (
 // reconciliation. It never cleans through the pool or retries business SQL.
 // Requirements: liquibase-finalization-connection-ownership.md §1–4.
 type finalizationConnection struct {
-	conn               *sql.Conn
-	tx                 *sql.Tx
-	observer           sqliteconn.CloseObserver
+	conn     *sql.Conn
+	tx       *sql.Tx
+	observer sqliteconn.CloseObserver
+	fault    *sqliteconn.FaultLease
+	// committed includes complete authoritative reconciliation, before cleanup.
+	committed          bool
 	caller             context.Context
 	settlement         context.Context
 	cancel             context.CancelFunc
@@ -53,6 +56,7 @@ func acquireFinalization(ctx context.Context, s *SQLiteStore) (f *finalizationCo
 	}
 	conn, err := s.db.Conn(ctx)
 	if err != nil {
+		sqliteconn.RepanicAcquisition(err)
 		return nil, err
 	}
 	f = &finalizationConnection{conn: conn, caller: ctx}
@@ -67,6 +71,10 @@ func acquireFinalization(ctx context.Context, s *SQLiteStore) (f *finalizationCo
 	}()
 	f.observer, err = sqliteconn.ObserveClose(conn)
 	if err != nil && (s.requireCloseObservation || !errors.Is(err, sqliteconn.ErrCloseObservationUnsupported)) {
+		return nil, errors.Join(err, f.retire())
+	}
+	f.fault, err = sqliteconn.ObserveFault(conn)
+	if err != nil && !errors.Is(err, sqliteconn.ErrCloseObservationUnsupported) {
 		return nil, errors.Join(err, f.retire())
 	}
 	for _, setting := range []struct {
@@ -130,15 +138,22 @@ func (f *finalizationConnection) probeClean(rollbackErr error) error {
 // commit never retries COMMIT. Failed replies are reconciled through a fresh
 // read transaction on the STILL OWNED physical connection after settlement.
 func (f *finalizationConnection) commit(check func(context.Context, *sql.Tx) (bool, error)) error {
+	if f.interrupted() {
+		return sqliteconn.ErrDriverInterrupted
+	}
 	if err := f.caller.Err(); err != nil {
 		return err
 	}
 	err := f.tx.Commit()
 	f.tx = nil
 	if err == nil {
+		f.committed = true
 		return nil
 	}
 	commitErr := errors.Join(err, f.caller.Err())
+	if f.interrupted() {
+		return errors.Join(ErrFinalizationIndeterminate, commitErr, f.retire())
+	}
 	if err := f.settleNative(); err != nil {
 		return errors.Join(ErrFinalizationIndeterminate, commitErr, err, f.retire())
 	}
@@ -152,6 +167,12 @@ func (f *finalizationConnection) commit(check func(context.Context, *sql.Tx) (bo
 	}
 	f.tx = readTx
 	matched, readErr := check(ctx, readTx)
+	// T02 establishes the effect through the complete tuple, independently of
+	// subsequent read-transaction cleanup. BP15 preserves this known result just
+	// as it preserves an acknowledged COMMIT; partial/unreadable facts do not.
+	if readErr == nil && matched && !f.interrupted() {
+		f.committed = true
+	}
 	rollbackErr := readTx.Rollback()
 	f.tx = nil
 	if rollbackErr != nil {
@@ -211,13 +232,32 @@ func (f *finalizationConnection) finish(cause error) error {
 			} else {
 				log.Print("sqlite_finalization_rollback diagnostic=failed")
 			}
-			if cleanErr := f.probeClean(err); cleanErr != nil {
+			if f.interrupted() {
+				if !f.committed {
+					cause = errors.Join(ErrFinalizationIndeterminate, cause, err)
+				}
+			} else if cleanErr := f.probeClean(err); cleanErr != nil {
 				cause = errors.Join(ErrFinalizationIndeterminate, cause, err, cleanErr, f.retire())
 			}
 		}
 	}
+	if f.interrupted() {
+		retireErr := f.retire()
+		f.finished = true
+		if f.committed {
+			return cause
+		}
+		return errors.Join(cause, sqliteconn.ErrDriverInterrupted, retireErr)
+	}
 	f.finished = true
 	if !f.released {
+		// A healthy physical connection can be lent again inside Conn.Close,
+		// before our deferred fallback runs. Detach this owner's drained lease
+		// before pool publication; interrupted owners retain it through retirement
+		// in the branch above. A stale fallback's take-once cannot revoke a new lease.
+		if f.fault != nil {
+			f.fault.Release()
+		}
 		f.released = true
 		err := f.conn.Close()
 		if f.observer != nil {
@@ -244,17 +284,37 @@ func (f *finalizationConnection) fallback() {
 func (f *finalizationConnection) cleanupPanic(primary any) {
 	var secondary any
 	if !f.finished {
-		func() {
-			defer func() { secondary = recover() }()
-			if f.tx != nil {
-				_ = f.tx.Rollback()
-				f.tx = nil
-			}
-			_ = f.retire()
-		}()
+		// Independent containment is required even for caller-owned unprotected
+		// pools: a rollback panic must never suppress the exact retirement attempt.
+		stage := func(call func()) {
+			defer func() {
+				if value := recover(); value != nil {
+					secondary = value
+				}
+			}()
+			call()
+		}
+		if f.tx != nil {
+			tx := f.tx
+			f.tx = nil
+			stage(func() { _ = tx.Rollback() })
+		}
+		stage(func() { _ = f.retire() })
+		f.finished = true
 		if f.cancel != nil {
 			f.cancel()
 		}
+	}
+	if f.fault != nil {
+		// The record survives error redaction and cancellation. Only a primary
+		// business panic is rethrown; cleanup cannot replace an earlier cause.
+		// After complete reconciliation, probe SQL is cleanup too. The generic
+		// adapter does not classify SQL text; this owner knows the result is
+		// already established and retains interruption only as cleanup health.
+		if f.fault.Snapshot().Business && !f.committed {
+			f.fault.Repanic()
+		}
+		f.fault.Release()
 	}
 	if primary != nil {
 		if secondary != nil {
@@ -265,4 +325,10 @@ func (f *finalizationConnection) cleanupPanic(primary any) {
 	if secondary != nil {
 		panic(secondary)
 	}
+}
+
+// interrupted is independent of returned error chains, which intentionally
+// redact private driver failures. See the approved #174 panic-boundary design.
+func (f *finalizationConnection) interrupted() bool {
+	return f.fault != nil && f.fault.Snapshot().Interrupted
 }

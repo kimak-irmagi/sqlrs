@@ -1,0 +1,148 @@
+{
+  "date": "2026-10-27",
+  "scope": "Approved revised CF01–CF05 client coverage iteration; not #89 completion",
+  "runs": [
+    {
+      "tests": {
+        "files": 227,
+        "sha256": "9c685987e1629e1112a43208e15656fdad281bf693a216681eeebd851dce44a6"
+      },
+      "statements": 4728,
+      "uncovered_statements": 234,
+      "package": "./internal/app",
+      "manifest": "frontend/cli-go/coverage/issue89-cf-app-windows-20261027-full.result.json",
+      "platform": "windows",
+      "exit_code": 0,
+      "binary_sha256": "9e9101d509597517e4750a1a6ccfce050772534274ee1fe3651d6a3cfc386386",
+      "elapsed_seconds": 419.4463357,
+      "coverage_percent": 95.05076142131979,
+      "profile_sha256": "69a209ddb7dbee10442a1cb54a0fd7473ce0e463ab62c49fa30efdc2daafe71d",
+      "passed_go_records": 1316,
+      "log_sha256": "2468cb7c18849498eba19052e417fb499b2a5fab5fd6d0b5eb7a474fd1e26f78",
+      "skips": [
+        "TestNormalizeEnginePathPreservesWorkspaceSpellingForCanonicalizedCWD",
+        "TestShouldUseWSLNonWindows",
+        "TestBuildPathConverterNonWindows",
+        "TestInitWSLHappyPathWithStubs",
+        "TestNormalizeFilePathPreservesSymlinkPathForExistingFile",
+        "TestNormalizeFilePathAllowsMissingLeafWithinSymlinkedWorkspace",
+        "TestNormalizeFilePathPreservesWorkspaceSpellingForCanonicalizedCWD"
+      ],
+      "source": {
+        "files": 242,
+        "sha256": "d5138d6cf4ef70385e0771cb5178b75572affa4ceb49e5d76ed65d427bb27a16"
+      }
+    },
+    {
+      "tests": {
+        "files": 227,
+        "sha256": "9c685987e1629e1112a43208e15656fdad281bf693a216681eeebd851dce44a6"
+      },
+      "statements": 4954,
+      "uncovered_statements": 294,
+      "package": "./internal/app",
+      "manifest": "frontend/cli-go/coverage/issue89-cf-app-linux-20261027-full.result.json",
+      "platform": "linux",
+      "exit_code": 0,
+      "binary_sha256": "e2d246828f8b1642565ba4345027120ad4d3208efa258df0b26b1062e0d255ff",
+      "elapsed_seconds": 158.2869149,
+      "coverage_percent": 94.06540169559952,
+      "profile_sha256": "2dcfd7ac92a07e7a27d784f7b3146733359bfea6e044b4d3ee8c3601a6efd461",
+      "passed_go_records": 1359,
+      "log_sha256": "21933602aa8e7b576119ac959a353a6838a201a794708149683fabf4bfbcffaa",
+      "skips": [
+        "TestRunResolveWSLSettingsError",
+        "TestStartCleanupSpinnerTerminal",
+        "TestWindowsToWSLPathCoverage",
+        "TestWindowsToWSLPathUNCVolumeCoverage",
+        "TestRunInitPassesResolvedWSLEngineToProvisioner",
+        "TestRunInitAutoRejectsUnavailableWSLPayload",
+        "TestRunInitWSLAutoModeBranchCoverage",
+        "TestBuildPathConverterWindows",
+        "TestInitUpdateExistingWorkspaceWSL",
+        "TestInitUpdateWSLFailureDoesNotModifyConfig",
+        "TestInitWSLUnavailable",
+        "TestInitWSLUnavailableRequire",
+        "TestInitWSLPartitionMissing",
+        "TestInitWSLSuccess",
+        "TestStartSpinnerTerminal",
+        "TestInitWSLHappyAutoDistro",
+        "TestInitWSLUsesExplicitDistro",
+        "TestInitWSLNoStartSkipsWSLStart",
+        "TestInitWSLPassesStoreFlags",
+        "TestInitWSLRequireFailsWhenWSLMissing",
+        "TestInitWSLWarnsAndFallbackWhenWSLMissing",
+        "TestInitWSLPrintsRestartWarning"
+      ],
+      "source": {
+        "files": 242,
+        "sha256": "d5138d6cf4ef70385e0771cb5178b75572affa4ceb49e5d76ed65d427bb27a16"
+      }
+    },
+    {
+      "tests": {
+        "files": 227,
+        "sha256": "9c685987e1629e1112a43208e15656fdad281bf693a216681eeebd851dce44a6"
+      },
+      "statements": 2231,
+      "uncovered_statements": 66,
+      "package": "./internal/cli",
+      "manifest": "frontend/cli-go/coverage/issue89-cf-cli-windows-20261027-full.result.json",
+      "platform": "windows",
+      "exit_code": 0,
+      "binary_sha256": "5c68764a89230336fb4adda79500d35602011a5e6a41b5ce75fa6237a3e867ee",
+      "elapsed_seconds": 61.9309718,
+      "coverage_percent": 97.04168534289556,
+      "profile_sha256": "37c86ceaa11a078eb57f39e8dacf8f57520f27533ea193575d30e9145408ea21",
+      "passed_go_records": 519,
+      "log_sha256": "3d8c3838e9f6c10b4f9457745fc390440d624192b42cb44eb119f80c61fcc281",
+      "skips": [],
+      "source": {
+        "files": 242,
+        "sha256": "d5138d6cf4ef70385e0771cb5178b75572affa4ceb49e5d76ed65d427bb27a16"
+      }
+    },
+    {
+      "tests": {
+        "sha256": "9c685987e1629e1112a43208e15656fdad281bf693a216681eeebd851dce44a6",
+        "files": 227
+      },
+      "statements": 2231,
+      "uncovered_statements": 78,
+      "package": "./internal/cli",
+      "manifest": "frontend/cli-go/coverage/issue89-cf-cli-linux-20261027-full.result.json",
+      "platform": "linux",
+      "exit_code": 0,
+      "binary_sha256": "045baafd9eec32935e1aa4123094e2885d7d43c3c09e5628380001a56272861d",
+      "elapsed_seconds": 72.4837581,
+      "coverage_percent": 96.50380995069476,
+      "profile_sha256": "dcd7d1d0d277db8df52b88762996aadb7f2e0011bddfd489e92263b9334e3715",
+      "passed_go_records": 517,
+      "log_sha256": "ec3fa5e67a0e891be6af3c0997db1fedb4e8648238d92acf72014bbca620049b",
+      "skips": [
+        "TestCheckWSLBtrfsFSMismatch",
+        "TestProbeLocalDepsWSLReadyBtrfsWarningCoverage"
+      ],
+      "source": {
+        "sha256": "d5138d6cf4ef70385e0771cb5178b75572affa4ceb49e5d76ed65d427bb27a16",
+        "files": 242
+      }
+    }
+  ],
+  "root_routing": {
+    "result": "pass",
+    "effective_uid": 0,
+    "selector": "^TestIssue89CFBtrfsPrivilegeRouting$",
+    "binary_manifest": "frontend/cli-go/coverage/issue89-cf-linux-focused-20261027-corrected.build.json",
+    "log": "frontend/cli-go/coverage/issue89-cf-linux-root-routing-20261027-qualified.jsonl",
+    "profile": "frontend/cli-go/coverage/issue89-cf-linux-root-routing-20261027-qualified.out",
+    "full_package_qualification": false
+  },
+  "rules": [
+    "No source code deleted or production behavior changed in this iteration.",
+    "No failed/partial profiles or cross-platform union used.",
+    "Linux app remains below 95%; another iteration needs approval.",
+    "Historical fixture-authoring failures retained, not counted as product failures or passing evidence.",
+    "Pass records include parent/subtests and are not logical requirement-case counts."
+  ]
+}

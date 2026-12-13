@@ -12,6 +12,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
+	"github.com/sqlrs/engine-local/internal/sqliteconn"
 	"github.com/sqlrs/engine-local/internal/store"
 )
 
@@ -27,7 +28,7 @@ func Open(path string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, err
 	}
-	db, err := sql.Open("sqlite", path)
+	db, err := sqliteconn.Open(path)
 	if err != nil {
 		return nil, err
 	}

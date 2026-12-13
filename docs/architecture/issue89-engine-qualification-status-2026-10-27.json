@@ -1,0 +1,199 @@
+{
+  "date": "2026-10-27",
+  "scope": "Current frozen engine qualification; incomplete, not #89 acceptance",
+  "runs": [
+    {
+      "tests": {
+        "sha256": "210e679d206e4a7775c29385cf218099710bc355c9a06a95383bdfe7f154db9e",
+        "files": 526
+      },
+      "source": {
+        "sha256": "bacebf1c0b6c77ea21e6e0d09d796cd5d2e6313d967004e09742cf741602abc5",
+        "files": 389
+      },
+      "elapsed_seconds": 9019.681459,
+      "failed_records": [
+        "TestLiquibaseInstancePublicationTransactionBoundaries/pin_after"
+      ],
+      "exit_code": 1,
+      "profile_sha256": "f256b63c4e339e50a0c800826fe3432f00f35b063a4c7051aa6795fbf51d22ec",
+      "platform": "windows",
+      "passed_native_leaves": [],
+      "skips": [
+        "TestMeasureCacheUsageIgnoresJobsRuntimeTree",
+        "TestEnsureCacheCapacityUsesStatesTreeForUsage",
+        "TestCheckpointCapacityOrdinaryPsqlDocker",
+        "TestCheckpointCapacityLiquibaseDocker",
+        "TestCheckpointConcurrentSnapshotsCrossBudgetDocker",
+        "TestCheckpointConcurrentPsqlWaitsForCommittedPublicationDocker",
+        "TestCheckpointExplicitDeletionNativeRetirementOutsideFenceDocker",
+        "TestCheckpointCachedLiquibaseAdmissionRecoveryDocker",
+        "TestCheckpointCachedLiquibaseAdmissionIsDurableAndFencedDocker",
+        "TestCheckpointRetiredLiquibaseSessionContinuesWithoutInputsDocker",
+        "TestCheckpointRealWorkerCrashDocker",
+        "TestCleanupStoppedPsqlCredentialsRejectsLinkedJobParent",
+        "TestCommonPsqlManagerDockerE2E",
+        "TestCommonCompletionBoundariesDocker",
+        "TestHasPGVersionPermissionError",
+        "TestIsLockBusyErrorWindowsPermissionStatError",
+        "TestShouldRetryLockAcquireWindowsPermissionStatError",
+        "TestLiquibaseCacheSelectionNativeRetirementOutsideFenceDocker",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker",
+        "TestLiquibaseCancelledPreviewNative",
+        "TestLiquibaseContainerRealPostgreSQL",
+        "TestLiquibaseFirstSessionUsesRetainedInputsDocker",
+        "TestLiquibaseManagerDockerE2E"
+      ],
+      "native": false,
+      "profile_accepted": false,
+      "package": "./internal/prepare",
+      "log_sha256": "f7715e6886947dcd9434fe053af3517c5986264090805f96d70851d6eb6c4448",
+      "manifest": "backend/local-engine-go/coverage/issue89-prepare-windows-20261027-approved-current.result.json",
+      "timed_out": true
+    },
+    {
+      "tests": {
+        "sha256": "210e679d206e4a7775c29385cf218099710bc355c9a06a95383bdfe7f154db9e",
+        "files": 526
+      },
+      "source": {
+        "sha256": "bacebf1c0b6c77ea21e6e0d09d796cd5d2e6313d967004e09742cf741602abc5",
+        "files": 389
+      },
+      "elapsed_seconds": 6405.400187,
+      "failed_records": [
+        "TestLiquibaseJobFailureImplementedGuardInventory/altered/prepare_lb_finalization_failure_task_outcome"
+      ],
+      "exit_code": 1,
+      "profile_sha256": "a174c07527b453e74de2ac9bfffdc96857d034622d84839d9458e7ebe7cf8c5c",
+      "platform": "windows",
+      "passed_native_leaves": [],
+      "skips": [],
+      "native": false,
+      "profile_accepted": false,
+      "package": "./internal/managedstore",
+      "log_sha256": "5334cf6fc9384914d146d31c8d62ab05e70fb226e8640a8405c30c0919558824",
+      "manifest": "backend/local-engine-go/coverage/issue89-managedstore-windows-20261027-current-crosscover.result.json",
+      "timed_out": true
+    },
+    {
+      "tests": {
+        "sha256": "210e679d206e4a7775c29385cf218099710bc355c9a06a95383bdfe7f154db9e",
+        "files": 526
+      },
+      "source": {
+        "sha256": "bacebf1c0b6c77ea21e6e0d09d796cd5d2e6313d967004e09742cf741602abc5",
+        "files": 389
+      },
+      "elapsed_seconds": 7041.9822619,
+      "failed_records": [],
+      "exit_code": 0,
+      "profile_sha256": "0ffbeee324fa688de46c47b32f27df613ef82f37f35fc88cef3eb10daf5ea5c0",
+      "platform": "linux",
+      "passed_native_leaves": [],
+      "skips": [],
+      "native": false,
+      "profile_accepted": true,
+      "package": "./internal/managedstore",
+      "log_sha256": "ca6464ed7651f210841f3967dc6cd96646c10eda55cd2811f922636caff6af85",
+      "manifest": "backend/local-engine-go/coverage/issue89-managedstore-linux-20261027-current-crosscover.result.json",
+      "timed_out": false
+    },
+    {
+      "tests": {
+        "files": 526,
+        "sha256": "210e679d206e4a7775c29385cf218099710bc355c9a06a95383bdfe7f154db9e"
+      },
+      "source": {
+        "files": 389,
+        "sha256": "bacebf1c0b6c77ea21e6e0d09d796cd5d2e6313d967004e09742cf741602abc5"
+      },
+      "elapsed_seconds": 10607.2755017,
+      "failed_records": [
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/old-copy-removed-before-transfer/orderly",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/transfer-committed-before-reply/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker"
+      ],
+      "exit_code": 1,
+      "profile_sha256": "2f9720ed6baf4eaf9e0ed535ac3a8926064c077330ebbbcbcdbf337a796e4ed4",
+      "platform": "windows",
+      "passed_native_leaves": [
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/selected-before-cleanup/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/selected-before-cleanup/orderly",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/old-copy-removed-before-transfer/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/old-copy-removed-before-transfer/orderly",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/transfer-committed-before-reply/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/transfer-committed-before-reply/orderly",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/selected-before-cleanup/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/selected-before-cleanup/orderly",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/old-copy-removed-before-transfer/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/transfer-committed-before-reply/orderly"
+      ],
+      "skips": [],
+      "native": true,
+      "profile_accepted": false,
+      "package": "./internal/prepare",
+      "log_sha256": "fbe403fa636017a3dcd76a6a2336c8ad0590d31237d78597e8a37e5b73eaf1f4",
+      "manifest": "backend/local-engine-go/coverage/issue89-cs09-windows-20261027-capture-matrix.result.json",
+      "timed_out": false
+    },
+    {
+      "tests": {
+        "sha256": "210e679d206e4a7775c29385cf218099710bc355c9a06a95383bdfe7f154db9e",
+        "files": 526
+      },
+      "source": {
+        "sha256": "bacebf1c0b6c77ea21e6e0d09d796cd5d2e6313d967004e09742cf741602abc5",
+        "files": 389
+      },
+      "elapsed_seconds": 8128.5432181,
+      "failed_records": [
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/selected-before-cleanup/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/selected-before-cleanup/orderly",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/transfer-committed-before-reply/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/transfer-committed-before-reply/orderly",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker"
+      ],
+      "exit_code": 1,
+      "profile_sha256": "cf77be05a48e3627d06d5a48407aa489c16c32f70c2eb6a270238c32b8b6a356",
+      "platform": "linux",
+      "passed_native_leaves": [
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/selected-before-cleanup/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/selected-before-cleanup/orderly",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/old-copy-removed-before-transfer/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/old-copy-removed-before-transfer/orderly",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/transfer-committed-before-reply/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/final/transfer-committed-before-reply/orderly",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/old-copy-removed-before-transfer/killed",
+        "TestLiquibaseCacheSelectionWorkerDeathDocker/suffix/old-copy-removed-before-transfer/orderly"
+      ],
+      "skips": [],
+      "native": true,
+      "profile_accepted": false,
+      "package": "./internal/prepare",
+      "log_sha256": "1916458a6308b24260dbbd9e609e87ec96508bde91b7ce5085aa93b87f87aac1",
+      "manifest": "backend/local-engine-go/coverage/issue89-cs09-linux-20261027-capture-matrix.result.json",
+      "timed_out": false
+    }
+  ],
+  "queue_linux_successful_union": {
+    "sources": [
+      "backend/local-engine-go/coverage/issue89-queue-linux-20261027-approved-current.result.json",
+      "backend/local-engine-go/coverage/issue89-managedstore-linux-20261027-current-crosscover.result.json"
+    ],
+    "source_sha256": "bacebf1c0b6c77ea21e6e0d09d796cd5d2e6313d967004e09742cf741602abc5",
+    "test_sha256": "210e679d206e4a7775c29385cf218099710bc355c9a06a95383bdfe7f154db9e",
+    "statements": 5368,
+    "uncovered": 779,
+    "coverage_percent": 85.4880774962742,
+    "minimum_met": false,
+    "rule": "Same Linux source/tests/block identities only; no failed or Windows profiles included."
+  },
+  "limitations": [
+    "Windows prepare and Windows managedstore full runs hit their package deadlines; not asserted product-regression diagnoses.",
+    "Native matrix failures include workers failing to reach the recorded cut; root cause is unresolved, not presumed environmental.",
+    "Passing leaves inside a failed native run do not qualify its full matrix or profile.",
+    "Full prepare Linux, complete native acceptance, coverage gates and qualified performance comparison remain open.",
+    "No remote/private izess dependency introduced; issue remains open."
+  ]
+}

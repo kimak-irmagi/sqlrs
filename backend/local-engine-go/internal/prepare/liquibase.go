@@ -545,9 +545,9 @@ func parseLiquibaseUpdateSQL(output string) ([]LiquibaseChangeset, error) {
 	var current *LiquibaseChangeset
 	var sqlLines []string
 
-	flush := func() error {
+	flush := func() {
 		if current == nil {
-			return nil
+			return
 		}
 		sql := strings.TrimSpace(strings.Join(sqlLines, "\n"))
 		current.SQL = sql
@@ -555,14 +555,12 @@ func parseLiquibaseUpdateSQL(output string) ([]LiquibaseChangeset, error) {
 		changesets = append(changesets, *current)
 		current = nil
 		sqlLines = nil
-		return nil
+		return
 	}
 
 	for _, line := range lines {
 		if meta, ok := parseChangesetHeader(line); ok {
-			if err := flush(); err != nil {
-				return nil, err
-			}
+			flush()
 			current = &LiquibaseChangeset{Path: meta.path, ID: meta.id, Author: meta.author}
 			continue
 		}
@@ -576,9 +574,7 @@ func parseLiquibaseUpdateSQL(output string) ([]LiquibaseChangeset, error) {
 		}
 	}
 
-	if err := flush(); err != nil {
-		return nil, err
-	}
+	flush()
 	if len(changesets) == 0 && strings.TrimSpace(output) != "" {
 		return nil, ValidationError{Code: "invalid_argument", Message: "missing changeset"}
 	}
