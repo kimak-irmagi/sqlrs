@@ -1,7 +1,7 @@
 # #174: complete the macOS CLI qualification
 
-Status: proposed 2026-12-13, Asia/Novosibirsk. No new tests or product changes
-are implemented under this amendment before approval. Existing qualification continues.
+Status: accepted 2026-12-13, Asia/Novosibirsk: «Утверждаю AM01–AM03».
+Implementation adds Darwin tests; actual macOS qualification remains required.
 
 ## Measured remainder and scope
 
