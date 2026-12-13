@@ -425,6 +425,20 @@ jobs:
           echo '6e0e4cc2d8cae902084f8a2b18728b073a6fd9d1f87c9d8bff8f298c18185b93  native-fixtures/postgresql-42.7.13.jar' | sha256sum --check
           docker pull postgres:17
           docker pull liquibase/liquibase:5.0.4
+          # The runner uses the immutable platform manifest, rather than the
+          # multi-platform index. Warm both references before recording inputs:
+          # Docker adds the platform RepoDigest on its first digest pull.
+          docker manifest inspect liquibase/liquibase:5.0.4 > native-fixtures/liquibase-index.json
+          runner_digest=$(node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const index = JSON.parse(fs.readFileSync('native-fixtures/liquibase-index.json', 'utf8'));
+          const matches = index.manifests.filter(item => item.platform.os === 'linux' && item.platform.architecture === 'amd64' && !item.platform.variant);
+          if (matches.length !== 1 || !/^sha256:[a-f0-9]{64}$/.test(matches[0].digest)) throw new Error('ambiguous native runner platform');
+          console.log(matches[0].digest);
+          NODE
+          )
+          docker pull "liquibase/liquibase@$runner_digest"
+          test "$(docker image inspect --format '{{.Id}}' liquibase/liquibase:5.0.4)" = "$(docker image inspect --format '{{.Id}}' "liquibase/liquibase@$runner_digest")"
           docker image inspect postgres:17 liquibase/liquibase:5.0.4 > native-liquibase-images-before.json
       - name: Required real Liquibase workflows
         working-directory: backend/local-engine-go
@@ -474,6 +488,7 @@ jobs:
             native-liquibase-images.jsonl
             native-liquibase-images-before.json
             native-liquibase-images-after.json
+            native-fixtures/liquibase-index.json
           if-no-files-found: warn
 
   coverage-cli:
@@ -628,6 +643,13 @@ jobs:
           console.log(JSON.stringify({ runner, engine: report.engine.module, cli: report.cli.module, failures: report.failures }, null, 2));
           if (!report.ok) process.exitCode = 1;
           NODE
+
+          # Retain the existing Go-tool profile/floor check as an additional
+          # compatibility check. Exact per-OS statement gates above decide
+          # acceptance before this rounded diagnostic is considered.
+          engine=$(go tool cover -func=coverage-engine.raw | awk '/^total:/ {print $3}')
+          engine_value="${engine%\%}"
+          awk -v value="$engine_value" 'BEGIN { if (value + 0 < 95) exit 1 }'
 
       - name: Upload OS coverage campaign artifact
         if: always()
