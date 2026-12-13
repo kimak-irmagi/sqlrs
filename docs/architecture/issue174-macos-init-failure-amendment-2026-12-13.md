@@ -1,7 +1,22 @@
 # #174: remaining macOS initialization failures
 
 Status: accepted 2026-12-13, Asia/Novosibirsk: «Утверждаю AM04–AM06».
-Darwin tests are implemented; actual full macOS qualification remains required.
+Darwin tests and actual full macOS CLI qualification are complete; other #174 gates remain.
+
+## Actual qualification result
+
+The full CLI command in [CI 49110884904](https://github.com/kimak-irmagi/sqlrs/actions/runs/49110884904)
+passed 3,411 events, including all 18 AM01–AM06 events, with the same 42 existing
+skips. App reaches **4609/4849 (95.0505%)**, module **12353/12913 (95.6633%)**.
+Both exact minimums pass. The three identified init returns were covered; no
+old test or product code changed. Manifest revision
+`65afc8aa4822d2e92becf7043a0684e0ffb1f448` tests head `6a4fb52` against main.
+Profile SHA256: `4d47d72c5c6439657b5590634970984c8ef56b12d5bbdf338e50dc3e21a1c368`.
+Raw command output, profile and successful-command manifest are retained under
+`coverage/issue174-ci-49110884904/coverage-cli-macos-latest`; the exact per-block
+report is `coverage/issue174-ci-49110884904/macos-am-command-report.json`.
+This qualifies the macOS CLI command only. Remaining complete engine, native,
+race, review and final-head CI gates still apply before #174 closes.
 
 ## Measurement
 

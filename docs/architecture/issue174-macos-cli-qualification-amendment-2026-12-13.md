@@ -1,7 +1,7 @@
 # #174: complete the macOS CLI qualification
 
 Status: accepted 2026-12-13, Asia/Novosibirsk: «Утверждаю AM01–AM03».
-Implementation adds Darwin tests; actual macOS qualification remains required.
+Darwin tests are implemented; subsequent AM04–AM06 qualified the full macOS CLI command.
 
 ## Actual AM01–AM03 result
 
@@ -14,7 +14,7 @@ No rounding or other-OS/native profile credit is applied. Merge revision
 `a861e6fe8724deff0e80d36c6058e0a2006cc142` has parents main `1cee541` and head
 `d5f1418`; successful-command manifest and profile hash are recorded in the
 [proposed next amendment](issue174-macos-init-failure-amendment-2026-12-13.md).
-AM04–AM06 require separate approval before implementation. This result does
+AM04–AM06 were subsequently approved and [qualified](issue174-macos-init-failure-amendment-2026-12-13.md), bringing app above 95%. This historical result does
 not complete #174 or replace the remaining engine/native/race gates.
 
 ## Measured remainder and scope

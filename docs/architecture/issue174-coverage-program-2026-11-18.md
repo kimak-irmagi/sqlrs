@@ -516,3 +516,17 @@ gates. #174 acceptance remains open. The user approved the
 RF01's two historical reads remain mandatory and unpassed in #171, and RF02's
 closed never-started child in #170, dependent on #171. Their issue bodies now
 retain the obligations and links; existing tests, guards and fields remain.
+
+## Integrated qualification, 2026-12-13
+
+Complete Windows/Linux engine and CLI commands now pass independently, with
+every local package at least 95%. Current code CI passes all 21 jobs and exact
+per-OS module/affected-package gates, including the approved AM01–AM06 macOS
+app remainder. The required actual PostgreSQL root and all five Liquibase
+workflows qualify separately. Both race controls pass all 901 + 2 expected
+events with exact inventories and no skips, failures or detected races.
+Source, SDK, image and JDBC checks pass. The [integrated results](issue174-integrated-qualification-results-2026-12-13.md)
+retain detailed per-block reports and the verified archive; failed/interrupted
+attempts receive no credit. Unmodified macOS baseline packages outside the
+approved affected-package gates remain explicitly measured. Final documentation
+CI and merge still precede closing #174 under its approved RF boundary.

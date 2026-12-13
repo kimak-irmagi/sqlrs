@@ -113,8 +113,19 @@ not full-engine acceptance.
 were approved and applied: focused checks passed 619 events without failures
 or skips. Conflicting old expectations and duplicate declarations are resolved;
 both settlement configurations remain.
-Complete integrated engine commands, unchanged CLI applicability, current native
-and race controls remain open. On 2026-12-13 the user approved the
+On 2026-12-13 the complete Linux engine command passes 12072 events / 53 skips,
+17966/18714 (96.0030%); all packages meet 95%. Complete Windows/Linux CLI
+commands also pass, with all packages above 95%. Actual macOS CLI qualification
+after [AM01–AM06](architecture/issue174-macos-init-failure-amendment-2026-12-13.md)
+passes 3411 events / 42 existing skips: app 4609/4849 (95.0505%), module
+12353/12913 (95.6633%). The complete Windows engine retry passes 12247 events /
+57 existing skips, 17809/18563 (95.9382%); every package meets 95%. Current code
+CI passes all 21 jobs. The required actual PostgreSQL root and five Liquibase
+workflows pass without skips; race controls pass all 901 + 2 expected events
+without races, skips or failures. Source, SDK and image inputs remain unchanged.
+See the [integrated results and evidence](architecture/issue174-integrated-qualification-results-2026-12-13.md).
+Final documentation CI and merge remain pending; failed earlier attempts receive no credit.
+On 2026-12-13 the user approved the
 [completion boundary](architecture/issue174-closure-boundary-2026-12-12.md):
 RF01's two historical reads remain mandatory and unpassed in #171; RF02's closed
 never-started child remains mandatory and unpassed in #170, dependent on #171.
