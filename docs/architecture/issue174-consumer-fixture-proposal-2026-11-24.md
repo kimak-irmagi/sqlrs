@@ -5,6 +5,13 @@ Asia/Bangkok; user reply: «да». Originally proposed on 2026-11-24.
 The already accepted coverage programme continues; this is not approval to
 implement deferred producers, remove code or relax the 95% minimum.
 
+Delivery update, approved 2026-12-13: the
+[completion boundary](issue174-closure-boundary-2026-12-12.md) retains the two
+unpassed RF01 historical reads in #171 and the unpassed RF02 legitimately closed
+never-started child in #170, dependent on #171. Their technical requirements and
+the fixture contract below remain in force. This supersedes their ownership as
+#174 closure conditions only; existing tests, guards and fields remain intact.
+
 ## Measured reason for the proposal
 
 The complete Linux default-engine checkpoint for the final BP source snapshot

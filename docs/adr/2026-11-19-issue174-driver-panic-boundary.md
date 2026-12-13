@@ -88,6 +88,12 @@ regression or coverage improvement.
 
 ## Decision record 5: accepted persisted-state consumer fixture exception
 
+Partially obsolete as a #174 closure condition only: the
+[2026-12-13 decision](2026-12-13-issue174-closure-boundary.md) retains the two
+unpassed RF01 historical reads in #171 and the unpassed RF02 closed never-started
+child in #170, dependent on #171. All technical and fixture requirements below
+remain valid; no test, field or authority guard is removed.
+
 - Conversation timestamp: 2026-11-24, Asia/Bangkok; exact proposal time unavailable.
 - Acceptance timestamp: 2026-11-25, Asia/Bangkok; exact reply time unavailable.
 - GitHub participant: @evilguest (41718235).
