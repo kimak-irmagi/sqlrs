@@ -1,8 +1,10 @@
-# #174: proposed completion boundary after #173
+# #174: approved completion boundary after #173
 
-Status: proposal, 2026-12-12, Asia/Novosibirsk. The remaining requirements have
-not been transferred. This is not acceptance, test removal or a coverage waiver.
-Independent qualification continues.
+Status: accepted by @evilguest on 2026-12-13, Asia/Novosibirsk; proposed on
+2026-12-12. This transfers the three unfinished requirements below, without
+declaring them passed. Independent qualification continues; this is neither
+test removal nor a coverage waiver. See the
+[decision record](../adr/2026-12-13-issue174-closure-boundary.md).
 
 ## Implemented delivery
 
@@ -28,7 +30,7 @@ establish that authority. Clause 4 of the approved
 [fixture contract](issue174-consumer-fixture-proposal-2026-11-24.md) forbids forcing
 a positive control when prerequisites are unresolved.
 
-## Proposed mandatory ownership
+## Approved mandatory ownership
 
 | Scenario | Owner and future qualification prerequisite | Retained #174 requirements |
 | --- | --- | --- |
@@ -36,12 +38,12 @@ a positive control when prerequisites are unresolved.
 | RF01 released immutable-selection historical read | #171: lawful terminal cleanup and historical selection reading without repeated cleanup authority | Logical retirement, original outcome and nonreplayed physical cleanup checks |
 | RF02 legitimately closed never-started child | #170, dependent on #171 lifecycle: genuine stop/absence facts, recovery decision and exact successor-attempt links | Planned-child positive control, contradictory/started refusals, original authority and repeated-reading checks |
 
-All three remain mandatory and unpassed. If accepted, add explicit obligations to
+All three remain mandatory and unpassed. Record explicit obligations in
 #170/#171 issue bodies with RF01/RF02 and original-contract links. Do not remove
 fields, branches, constraints or tests, add skips, manufacture runtime facts or
 close these requirements through a percentage.
 
-## Proposed #174 closure conditions
+## Approved #174 closure conditions
 
 1. Separate successful complete engine/CLI commands on Windows/Linux, exact
    stable inputs, per-line reports, at least 95% and preserved skip inventories.
@@ -73,5 +75,6 @@ lifecycle while accepting the implemented quality programme.
 Review checked the exact three histories, current calls/schema, preserved active
 refusals, genuine authority, separate native proof and unchanged numerical gates.
 No known P0–P2 issue remains in this proposed boundary. #173 closure approval is
-not automatically extended to #174. A separate user decision is required by
-AGENTS.md §§1/2 and the explicit RF fixture-contract restriction.
+not automatically extended to #174. The separate user decision required by
+AGENTS.md §§1/2 and the RF fixture contract was received on 2026-12-13:
+«Утверждаю границу завершения #174». Approval does not complete the checks above.
