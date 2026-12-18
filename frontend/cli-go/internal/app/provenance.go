@@ -78,6 +78,7 @@ func explainPrepareCache(ctx context.Context, opts cli.PrepareOptions) (client.C
 		PrepareKind:       opts.PrepareKind,
 		ImageID:           opts.ImageID,
 		PsqlArgs:          opts.PsqlArgs,
+		Params:            opts.Params,
 		LiquibaseArgs:     opts.LiquibaseArgs,
 		LiquibaseExec:     opts.LiquibaseExec,
 		LiquibaseExecMode: opts.LiquibaseExecMode,

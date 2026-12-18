@@ -331,11 +331,12 @@ func (r runner) run(args []string) error {
 			if err != nil {
 				return err
 			}
-			alias.Args = rebasePrepareAliasArgs(alias.Kind, alias.Args, aliasPath)
+			alias.Args = aliasPrepareArgs(alias, aliasPath, cmdCtx.cwd, invocation.Vars)
 			prepareOpts := cmdCtx.prepareOptions(len(commands) > 1)
 			parsed := prepareArgs{
 				Image:          alias.Image,
 				PsqlArgs:       alias.Args,
+				Params:         alias.Params,
 				Watch:          invocation.Watch,
 				WatchSpecified: invocation.WatchSpecified,
 				ProvenancePath: invocation.ProvenancePath,
@@ -442,12 +443,12 @@ func (r runner) run(args []string) error {
 			if err != nil {
 				return err
 			}
-			alias.Args = rebasePrepareAliasArgs(alias.Kind, alias.Args, aliasPath)
+			alias.Args = aliasPrepareArgs(alias, aliasPath, cmdCtx.cwd, invocation.Vars)
 			return runPlanStageRequest(r.deps.stdout, r.deps.stderr, cmdCtx.prepareOptions(false), cmdCtx.cfgResult, stageRunRequest{
 				mode:                    stageModePlan,
 				class:                   "alias",
 				kind:                    alias.Kind,
-				parsed:                  prepareArgs{Image: alias.Image, PsqlArgs: alias.Args, ProvenancePath: invocation.ProvenancePath},
+				parsed:                  prepareArgs{Image: alias.Image, PsqlArgs: alias.Args, Params: alias.Params, ProvenancePath: invocation.ProvenancePath},
 				workspaceRoot:           cmdCtx.workspaceRoot,
 				cwd:                     filepath.Dir(aliasPath),
 				invocationCwd:           cmdCtx.cwd,

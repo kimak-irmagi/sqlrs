@@ -1,0 +1,22 @@
+kind: psql
+image: postgres:17
+params:
+  users:
+    type: int
+    default: 1000
+    min: 1
+  orders_per_user:
+    type: int
+    default: 10
+    min: 1
+  response_probability:
+    type: decimal
+    default: "0.2"
+    min: "0"
+    max: "1"
+  seed:
+    type: int
+    default: 42
+args:
+  - -f
+  - freelance/generate.sql

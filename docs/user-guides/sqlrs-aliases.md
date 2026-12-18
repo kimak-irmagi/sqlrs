@@ -190,7 +190,10 @@ sqlrs run smoke --instance dev
 - `plan <prepare-ref>` and `prepare <prepare-ref>` load a prepare alias file.
 - `run <run-ref>` loads a run alias file.
 - In alias mode, the tool kind and tool arguments come from the alias file.
-- An alias stage does **not** accept inline tool arguments of its own.
+- An alias stage does **not** accept inline tool arguments of its own, with one
+  exception: a `psql` prepare alias that declares `params:` accepts
+  `-- -v name=value` assignments for those parameters
+  (see [Parameters](#parameters-of-a-psql-prepare-alias)).
 - Only orchestration flags remain valid in alias mode:
   - for `prepare`: `--watch`, `--no-watch`
   - future follow-up for `prepare`: `--name`, later `--reuse`, `--fresh`,
@@ -234,6 +237,58 @@ Composite rules:
   regardless of whether that stage is raw or alias-backed.
 
 ---
+
+## Parameters of a psql prepare alias
+
+A `psql` prepare alias can declare parameters in a `params:` block. The script
+reads them as ordinary psql variables (`:name`, `:'name'`), so one alias builds
+a family of states, for example databases of different sizes:
+
+```yaml
+kind: psql
+image: postgres:17
+params:
+  users:                { type: int, default: 1000, min: 1 }
+  response_probability: { type: decimal, default: "0.2", min: "0", max: "1" }
+  seed:                 { type: int, required: true }
+  statement_timeout:    { type: string, impact: execution }
+args:
+  - -f
+  - freelance/generate.sql
+```
+
+```bash
+sqlrs prepare freelance -- -v seed=42 -v users=5000
+sqlrs plan    freelance -- -v seed=42 -v users=5000
+```
+
+Declaration fields:
+
+- `type`: `string`, `int`, `bool`, `enum` (with `values`), `decimal`, `file`;
+- `required` or `default` (not both); `min` / `max` for `int` and `decimal`;
+- `impact`: `state` (default) or `execution`. A `state` parameter takes part in
+  the state identity; an `execution` parameter is passed to the script but never
+  changes the state id. The default is `state` on purpose: a wrongly shared state
+  is worse than a redundant rebuild;
+- `secret` is reserved: a declaration that sets it is rejected for now.
+
+Values are checked and normalized **before any container starts**; all problems
+are reported together, for example:
+
+```text
+error[missing_required]: parameter "seed": parameter is required and was not provided
+error[type_mismatch]: parameter "users": expected int
+```
+
+Equivalent spellings give the same state: `users=01000` and `users=1000` are
+both passed to the script as `1000`, so the second run reuses the first state.
+A `file` parameter takes a path (relative to the alias file in the alias, to the
+working directory on the command line, inside the workspace); the state id
+depends on the file **content**, not on its path. File parameters are not
+supported with `--ref-mode blob` or remote source sync yet.
+
+Without a `params:` block every `-v` assignment is still part of the state id
+(as a `string`). Aliases without parameters are unchanged.
 
 ## Alias File Shape
 

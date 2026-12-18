@@ -64,10 +64,27 @@ type Target struct {
 // Definition is the canonical loaded alias model reused by execution and
 // inspection after the CLI maintainability refactor.
 type Definition struct {
-	Class Class    `json:"type"`
-	Kind  string   `json:"kind"`
-	Image string   `json:"image,omitempty"`
-	Args  []string `json:"args"`
+	Class  Class    `json:"type"`
+	Kind   string   `json:"kind"`
+	Image  string   `json:"image,omitempty"`
+	Args   []string `json:"args"`
+	Params []Param  `json:"params,omitempty"`
+}
+
+// Param is one parameter declared in the `params:` block of a prepare alias. The
+// declaration model (types, roles, defaults, constraints) is validated by the
+// engine before any container starts; the CLI only parses and forwards it.
+// Default, Min and Max keep the literal text written in the YAML file.
+type Param struct {
+	Name     string   `json:"name"`
+	Type     string   `json:"type"`
+	Required bool     `json:"required,omitempty"`
+	Default  *string  `json:"default,omitempty"`
+	Impact   string   `json:"impact,omitempty"`
+	Secret   bool     `json:"secret,omitempty"`
+	Values   []string `json:"values,omitempty"`
+	Min      *string  `json:"min,omitempty"`
+	Max      *string  `json:"max,omitempty"`
 }
 
 // Issue is one static validation finding.

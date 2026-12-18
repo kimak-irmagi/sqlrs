@@ -2,6 +2,7 @@ package alias
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/sqlrs/cli/internal/cli/runkind"
@@ -53,6 +54,9 @@ func loadPrepareAliasWithFS(path string, fs inputset.FileSystem) (Definition, er
 	if len(def.Args) == 0 {
 		return Definition{}, userErrorf("prepare alias args are required")
 	}
+	if len(def.Params) > 0 && def.Kind != "psql" {
+		return Definition{}, userErrorf("params are only supported for psql prepare aliases")
+	}
 	return def, nil
 }
 
@@ -77,6 +81,9 @@ func loadRunAliasWithFS(path string, fs inputset.FileSystem) (Definition, error)
 	if strings.TrimSpace(def.Image) != "" {
 		return Definition{}, userErrorf("run alias does not support image")
 	}
+	if len(def.Params) > 0 {
+		return Definition{}, userErrorf("run alias does not support params")
+	}
 	if len(def.Args) == 0 {
 		return Definition{}, userErrorf("run alias args are required")
 	}
@@ -89,9 +96,10 @@ func loadDefinition(path string, class Class, fs inputset.FileSystem) (Definitio
 		return Definition{}, err
 	}
 	var payload struct {
-		Kind  string   `yaml:"kind"`
-		Image string   `yaml:"image"`
-		Args  []string `yaml:"args"`
+		Kind   string               `yaml:"kind"`
+		Image  string               `yaml:"image"`
+		Args   []string             `yaml:"args"`
+		Params map[string]paramYAML `yaml:"params"`
 	}
 	if err := yaml.Unmarshal(data, &payload); err != nil {
 		switch normalizeClass(class) {
@@ -104,8 +112,60 @@ func loadDefinition(path string, class Class, fs inputset.FileSystem) (Definitio
 		}
 	}
 	return Definition{
-		Kind:  strings.ToLower(strings.TrimSpace(payload.Kind)),
-		Image: strings.TrimSpace(payload.Image),
-		Args:  payload.Args,
+		Kind:   strings.ToLower(strings.TrimSpace(payload.Kind)),
+		Image:  strings.TrimSpace(payload.Image),
+		Args:   payload.Args,
+		Params: paramsFromYAML(payload.Params),
 	}, nil
+}
+
+// paramYAML is the YAML form of one declared parameter. Scalars that may be
+// written as numbers (default, min, max) are kept as nodes so the literal text
+// survives, for example `default: 0.20`.
+type paramYAML struct {
+	Type     string    `yaml:"type"`
+	Required bool      `yaml:"required"`
+	Default  yaml.Node `yaml:"default"`
+	Impact   string    `yaml:"impact"`
+	Secret   bool      `yaml:"secret"`
+	Values   []string  `yaml:"values"`
+	Min      yaml.Node `yaml:"min"`
+	Max      yaml.Node `yaml:"max"`
+}
+
+// paramsFromYAML turns the `params:` mapping into a list sorted by name, so the
+// declaration order never depends on map iteration.
+func paramsFromYAML(in map[string]paramYAML) []Param {
+	if len(in) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(in))
+	for name := range in {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	out := make([]Param, 0, len(names))
+	for _, name := range names {
+		p := in[name]
+		out = append(out, Param{
+			Name:     name,
+			Type:     strings.ToLower(strings.TrimSpace(p.Type)),
+			Required: p.Required,
+			Default:  scalarText(p.Default),
+			Impact:   strings.ToLower(strings.TrimSpace(p.Impact)),
+			Secret:   p.Secret,
+			Values:   p.Values,
+			Min:      scalarText(p.Min),
+			Max:      scalarText(p.Max),
+		})
+	}
+	return out
+}
+
+func scalarText(node yaml.Node) *string {
+	if node.Kind != yaml.ScalarNode {
+		return nil
+	}
+	text := node.Value
+	return &text
 }

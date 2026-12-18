@@ -2625,6 +2625,16 @@ components:
           description: SQL content to use for stdin when `psql_args` includes `-f -`.
         source_manifest:
           $ref: "#/components/schemas/SourceManifest"
+        params:
+          type: array
+          description: |
+            Parameter declaration of the recipe. Values are supplied as `psql`
+            variables (`-v name=value`) in `psql_args`; the engine binds them
+            to the declaration, canonicalizes them and includes the
+            `state` parameters and file digests in the state identity. Binding
+            errors are reported before any container is started.
+          items:
+            $ref: "#/components/schemas/ParameterSpec"
     CacheExplainPrepareRequestLiquibase:
       type: object
       additionalProperties: false
@@ -2707,6 +2717,47 @@ components:
         mapping:
           psql: "#/components/schemas/PrepareJobRequestPsql"
           lb: "#/components/schemas/PrepareJobRequestLiquibase"
+    ParameterSpec:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - type
+      description: Declaration of one recipe parameter.
+      properties:
+        name:
+          type: string
+          pattern: "^[A-Za-z_][A-Za-z0-9_]*$"
+          description: Parameter name; equals the `psql` variable name.
+        type:
+          type: string
+          enum: [string, int, bool, enum, decimal, file]
+        required:
+          type: boolean
+          description: The value must be supplied; exclusive with `default`.
+        default:
+          type: string
+          description: Default value as a literal of the type.
+        impact:
+          type: string
+          enum: [state, execution]
+          description: |
+            `state` (default) parameters take part in the state identity;
+            `execution` parameters never do.
+        secret:
+          type: boolean
+          description: Not supported yet; a declaration with `secret` is rejected.
+        values:
+          type: array
+          items:
+            type: string
+          description: Allowed values of an `enum`.
+        min:
+          type: string
+          description: Lower bound for `int` and `decimal`.
+        max:
+          type: string
+          description: Upper bound for `int` and `decimal`.
     PrepareJobRequestPsql:
       type: object
       additionalProperties: false
@@ -2736,6 +2787,16 @@ components:
           description: SQL content to use for stdin when `psql_args` includes `-f -`.
         source_manifest:
           $ref: "#/components/schemas/SourceManifest"
+        params:
+          type: array
+          description: |
+            Parameter declaration of the recipe. Values are supplied as `psql`
+            variables (`-v name=value`) in `psql_args`; the engine binds them
+            to the declaration, canonicalizes them and includes the
+            `state` parameters and file digests in the state identity. Binding
+            errors are reported before any container is started.
+          items:
+            $ref: "#/components/schemas/ParameterSpec"
         plan_only:
           type: boolean
           description: When true, only the plan is computed and no instance is created.

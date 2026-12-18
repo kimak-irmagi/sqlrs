@@ -79,6 +79,7 @@ type PrepareOptions struct {
 
 	ImageID           string
 	PsqlArgs          []string
+	Params            []client.ParamSpec
 	LiquibaseArgs     []string
 	LiquibaseExec     string
 	LiquibaseExecMode string
@@ -333,6 +334,7 @@ func createPrepareJob(ctx context.Context, opts PrepareOptions, planOnly bool) (
 		PrepareKind:       prepareKind,
 		ImageID:           opts.ImageID,
 		PsqlArgs:          opts.PsqlArgs,
+		Params:            opts.Params,
 		LiquibaseArgs:     opts.LiquibaseArgs,
 		LiquibaseExec:     opts.LiquibaseExec,
 		LiquibaseExecMode: opts.LiquibaseExecMode,

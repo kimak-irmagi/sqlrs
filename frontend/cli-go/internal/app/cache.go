@@ -73,12 +73,12 @@ func runCache(stdout, stderr io.Writer, runOpts cli.PrepareOptions, cfg config.L
 		if err != nil {
 			return err
 		}
-		alias.Args = rebasePrepareAliasArgs(alias.Kind, alias.Args, aliasPath)
+		alias.Args = aliasPrepareArgs(alias, aliasPath, cwd, aliasInvocation.Vars)
 		return runCacheStage(stdout, stderr, runOpts, cfg, stageRunRequest{
 			mode:                    stageModePrepare,
 			class:                   "alias",
 			kind:                    alias.Kind,
-			parsed:                  prepareArgs{Image: alias.Image, PsqlArgs: alias.Args},
+			parsed:                  prepareArgs{Image: alias.Image, PsqlArgs: alias.Args, Params: alias.Params},
 			workspaceRoot:           workspaceRoot,
 			cwd:                     cacheAliasCWD(alias.Kind, aliasPath, cwd),
 			invocationCwd:           cwd,

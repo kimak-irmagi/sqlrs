@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 
+	aliaspkg "github.com/sqlrs/cli/internal/alias"
 	"github.com/sqlrs/cli/internal/cli"
 	"github.com/sqlrs/cli/internal/client"
 	"github.com/sqlrs/cli/internal/config"
@@ -28,6 +29,7 @@ var bindPrepareLiquibaseInputsFn = bindPrepareLiquibaseInputs
 type prepareArgs struct {
 	Image           string
 	PsqlArgs        []string
+	Params          []aliaspkg.Param
 	Watch           bool
 	WatchSpecified  bool
 	ProvenancePath  string

@@ -41,7 +41,11 @@ func bindPreparePsqlInputs(runOpts cli.PrepareOptions, workspaceRoot string, cwd
 			boundaryRoot = ctx.WorkspaceRoot
 			baseDir = ctx.BaseDir
 		}
-		args, stdinValue, err := normalizePsqlArgs(parsed.PsqlArgs, boundaryRoot, baseDir, stdin, converter)
+		psqlArgs, err := resolveFileParams(parsed.PsqlArgs, parsed.Params, boundaryRoot, converter)
+		if err != nil {
+			return prepareStageBinding{}, err
+		}
+		args, stdinValue, err := normalizePsqlArgs(psqlArgs, boundaryRoot, baseDir, stdin, converter)
 		if err != nil {
 			return prepareStageBinding{}, err
 		}
@@ -52,6 +56,9 @@ func bindPreparePsqlInputs(runOpts cli.PrepareOptions, workspaceRoot string, cwd
 		}, nil
 	}
 
+	if assignsFileParam(parsed.PsqlArgs, parsed.Params) {
+		return prepareStageBinding{}, ExitErrorf(2, "file parameters are not supported with --ref-mode blob")
+	}
 	resolver := inputset.NewWorkspaceResolver(ctx.WorkspaceRoot, ctx.BaseDir, nil)
 	args, stdinValue, err := inputpsql.NormalizeArgs(parsed.PsqlArgs, resolver, stdin)
 	if err != nil {

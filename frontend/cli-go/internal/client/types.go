@@ -100,6 +100,23 @@ type PrepareJobRequest struct {
 	Stdin             *string           `json:"stdin,omitempty"`
 	SourceManifest    *SourceManifest   `json:"source_manifest,omitempty"`
 	PlanOnly          bool              `json:"plan_only,omitempty"`
+	// Params is the parameter declaration of a psql recipe; values travel as
+	// `-v name=value` entries of PsqlArgs.
+	Params []ParamSpec `json:"params,omitempty"`
+}
+
+// ParamSpec mirrors the engine's parameter declaration (see the engine OpenAPI
+// ParameterSpec schema).
+type ParamSpec struct {
+	Name     string   `json:"name"`
+	Type     string   `json:"type"`
+	Required bool     `json:"required,omitempty"`
+	Default  *string  `json:"default,omitempty"`
+	Impact   string   `json:"impact,omitempty"`
+	Secret   bool     `json:"secret,omitempty"`
+	Values   []string `json:"values,omitempty"`
+	Min      *string  `json:"min,omitempty"`
+	Max      *string  `json:"max,omitempty"`
 }
 
 // SourceManifest is the CLI-side representation of the remote source-sync

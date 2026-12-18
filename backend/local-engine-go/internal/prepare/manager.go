@@ -18,6 +18,7 @@ import (
 	"github.com/sqlrs/engine-local/internal/deletion"
 	"github.com/sqlrs/engine-local/internal/instanceaccess"
 	"github.com/sqlrs/engine-local/internal/managedidentity"
+	"github.com/sqlrs/engine-local/internal/params"
 	"github.com/sqlrs/engine-local/internal/prepare/queue"
 	"github.com/sqlrs/engine-local/internal/runtime"
 	"github.com/sqlrs/engine-local/internal/statefs"
@@ -115,6 +116,9 @@ type preparedRequest struct {
 	psqlInputs           []psqlInput
 	psqlSteps            []psqlStep
 	psqlWorkDir          string
+	paramsBound          *params.Bound
+	paramsDigest         string
+	paramFileVars        map[string]struct{}
 	liquibaseLockPaths   []string
 	liquibaseSearchPaths []string
 	liquibaseWorkDir     string
@@ -1033,7 +1037,11 @@ func (m *PrepareService) prepareRequest(req Request) (preparedRequest, error) {
 	var prepared preparedRequest
 	switch kind {
 	case "psql":
-		psqlPrepared, err := preparePsqlArgs(req.PsqlArgs, req.Stdin)
+		boundParams, err := bindPsqlParams(req.PsqlArgs, req.Params)
+		if err != nil {
+			return preparedRequest{}, err
+		}
+		psqlPrepared, err := preparePsqlArgs(boundParams.args, req.Stdin)
 		if err != nil {
 			return preparedRequest{}, err
 		}
@@ -1041,12 +1049,18 @@ func (m *PrepareService) prepareRequest(req Request) (preparedRequest, error) {
 			request:        req,
 			normalizedArgs: psqlPrepared.normalizedArgs,
 			argsNormalized: psqlPrepared.argsNormalized,
-			filePaths:      psqlPrepared.filePaths,
+			filePaths:      append(append([]string{}, psqlPrepared.filePaths...), boundParams.filePaths...),
 			psqlInputs:     psqlPrepared.inputs,
 			psqlSteps:      psqlPrepared.steps,
 			psqlWorkDir:    psqlPrepared.workDir,
+			paramsBound:    boundParams.bound,
+			paramsDigest:   boundParams.digest,
+			paramFileVars:  boundParams.fileVars,
 		}
 	case "lb":
+		if len(req.Params) != 0 {
+			return preparedRequest{}, ValidationError{Code: "invalid_argument", Message: "parameters are only supported for prepare kind psql"}
+		}
 		cwd, _ := os.Getwd()
 		execMode := normalizeExecMode(req.LiquibaseExecMode)
 		execPath := strings.TrimSpace(req.LiquibaseExec)
@@ -1135,7 +1149,7 @@ func (c *jobCoordinator) buildPlanPsql(prepared preparedRequest) ([]PlanTask, st
 		if err != nil {
 			return nil, "", errorResponse("invalid_argument", "cannot compute psql content hash", err.Error())
 		}
-		taskHash := psqlTaskHash(prepared.request.PrepareKind, digest.hash, m.version)
+		taskHash := psqlTaskHashWithParams(prepared.request.PrepareKind, digest.hash, m.version, prepared.paramsDigest)
 		outputStateID, errResp := m.computeOutputStateID(inputKind, inputID, taskHash)
 		if errResp != nil {
 			return nil, "", errResp
@@ -1479,7 +1493,7 @@ func (m *PrepareService) computeTaskHash(prepared preparedRequest) (string, *Err
 		if err != nil {
 			return "", errorResponse("invalid_argument", "cannot compute psql content hash", err.Error())
 		}
-		taskHash := psqlTaskHash(prepared.request.PrepareKind, digest.hash, m.version)
+		taskHash := psqlTaskHashWithParams(prepared.request.PrepareKind, digest.hash, m.version, prepared.paramsDigest)
 		if taskHash == "" {
 			return "", errorResponse("internal_error", "cannot compute task hash", "")
 		}
@@ -1500,6 +1514,22 @@ func (m *PrepareService) computeTaskHash(prepared preparedRequest) (string, *Err
 
 func psqlTaskHash(kind string, contentHash string, engineVersion string) string {
 	return psqlTaskHashWithSchema(kind, contentHash, engineVersion, psqlTaskHashSchema)
+}
+
+// psqlTaskHashWithParams extends the psql task hash with the parameter section of
+// the identity (params.Bound.Digest). An empty digest adds nothing, so tasks
+// without parameters keep exactly the hash computed by psqlTaskHash.
+func psqlTaskHashWithParams(kind string, contentHash string, engineVersion string, paramsDigest string) string {
+	if paramsDigest == "" {
+		return psqlTaskHash(kind, contentHash, engineVersion)
+	}
+	hasher := newStateHasher()
+	hasher.write("prepare_kind", kind)
+	hasher.write("content_hash", contentHash)
+	hasher.write("engine_version", engineVersion)
+	hasher.write("psql_task_hash_schema", psqlTaskHashSchema)
+	hasher.write("params_digest", paramsDigest)
+	return hasher.sum()
 }
 
 const psqlTaskHashSchema = "psql-task-hash-v2"

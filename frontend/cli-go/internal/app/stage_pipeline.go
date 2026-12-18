@@ -95,6 +95,7 @@ func buildStageRuntime(stderr io.Writer, runOpts cli.PrepareOptions, cfg config.
 		}
 		runtime.cleanup = bound.cleanup
 		runtime.opts.PsqlArgs = bound.PsqlArgs
+		runtime.opts.Params = toClientParams(req.parsed.Params)
 		runtime.opts.Stdin = bound.Stdin
 		runtime.opts.PrepareKind = "psql"
 	case "lb":

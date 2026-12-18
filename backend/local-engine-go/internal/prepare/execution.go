@@ -207,7 +207,7 @@ func (e *taskExecutor) executeStateTask(ctx context.Context, jobID string, prepa
 			_ = lock.Close()
 			return "", errorResponse("invalid_argument", "cannot compute psql content hash", err.Error())
 		}
-		taskHash = psqlTaskHash(prepared.request.PrepareKind, digest.hash, m.version)
+		taskHash = psqlTaskHashWithParams(prepared.request.PrepareKind, digest.hash, m.version, prepared.paramsDigest)
 		contentLocker = lock
 	}
 
@@ -546,7 +546,11 @@ func (e *taskExecutor) executePsqlStep(ctx context.Context, jobID string, prepar
 	if err != nil {
 		return errorResponse("internal_error", "cannot resolve psql step", err.Error())
 	}
-	psqlArgs, workdir, err := buildPsqlExecArgs(step.args, rt.scriptMount)
+	stepArgs, err := mapFileVarArgs(step.args, rt.scriptMount, prepared.paramFileVars)
+	if err != nil {
+		return errorResponse("internal_error", "cannot prepare psql arguments", err.Error())
+	}
+	psqlArgs, workdir, err := buildPsqlExecArgs(stepArgs, rt.scriptMount)
 	if err != nil {
 		return errorResponse("internal_error", "cannot prepare psql arguments", err.Error())
 	}

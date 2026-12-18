@@ -1,5 +1,7 @@
 package prepare
 
+import "github.com/sqlrs/engine-local/internal/params"
+
 type Request struct {
 	PrepareKind       string            `json:"prepare_kind"`
 	ImageID           string            `json:"image_id"`
@@ -11,6 +13,9 @@ type Request struct {
 	WorkDir           string            `json:"work_dir,omitempty"`
 	Stdin             *string           `json:"stdin,omitempty"`
 	PlanOnly          bool              `json:"plan_only,omitempty"`
+	// Params is the parameter declaration of the recipe (psql only). Values are
+	// supplied as psql variables in PsqlArgs. See the parameterized prepare model.
+	Params []params.Spec `json:"params,omitempty"`
 }
 
 type Accepted struct {

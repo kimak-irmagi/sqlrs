@@ -15,6 +15,8 @@ type prepareAliasInvocation struct {
 	Watch           bool
 	WatchSpecified  bool
 	ProvenancePath  string
+	// Vars holds the `-v name=value` assignments given after `--`.
+	Vars []string
 }
 
 type planAliasInvocation struct {
@@ -23,6 +25,8 @@ type planAliasInvocation struct {
 	RefMode         string
 	RefKeepWorktree bool
 	ProvenancePath  string
+	// Vars holds the `-v name=value` assignments given after `--`.
+	Vars []string
 }
 
 func parsePrepareAliasArgs(args []string) (prepareAliasInvocation, bool, error) {
@@ -79,7 +83,12 @@ func parsePrepareAliasArgs(args []string) (prepareAliasInvocation, bool, error) 
 			}
 			opts.RefMode = value
 		case arg == "--":
-			return opts, false, ExitErrorf(2, "prepare aliases do not accept inline tool args")
+			vars, err := parseVarOnlyArgs(args[i+1:], "prepare")
+			if err != nil {
+				return opts, false, err
+			}
+			opts.Vars = vars
+			i = len(args)
 		default:
 			if strings.HasPrefix(arg, "-") {
 				return opts, false, ExitErrorf(2, "unknown prepare alias option: %s", arg)
@@ -154,7 +163,12 @@ func parsePlanAliasArgs(args []string) (planAliasInvocation, bool, error) {
 			}
 			opts.RefMode = value
 		case arg == "--":
-			return opts, false, ExitErrorf(2, "plan aliases do not accept inline tool args")
+			vars, err := parseVarOnlyArgs(args[i+1:], "plan")
+			if err != nil {
+				return opts, false, err
+			}
+			opts.Vars = vars
+			i = len(args)
 		default:
 			if strings.HasPrefix(arg, "-") {
 				return opts, false, ExitErrorf(2, "unknown plan alias option: %s", arg)

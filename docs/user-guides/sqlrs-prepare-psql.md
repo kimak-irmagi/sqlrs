@@ -137,6 +137,23 @@ Normalization rules (initial):
 If two scripts differ **only** by include form or file paths, but resolve to the
 same included content, they produce the **same** state id.
 
+### Variables and parameters
+
+`psql` variables (`-v name=value`, `--set`, `--variable`) take part in the state
+identity: two runs of the same script that differ only in a variable value
+produce different states. Variables are applied to the whole invocation, as in
+psql, and `ON_ERROR_STOP` stays enforced to `1` and is not part of the identity.
+
+When the request carries a parameter declaration (a `psql` prepare alias with
+`params:`, see [sqlrs aliases](sqlrs-aliases.md#parameters-of-a-psql-prepare-alias)),
+the engine binds the variables to it before starting a container:
+
+- values are converted to a canonical form (`01000` becomes `1000`) and the script
+  receives the canonical value;
+- `state` parameters and file digests are added to the identity; `execution`
+  parameters are not;
+- a state without any parameter keeps the identity it had before parameters existed.
+
 ### Content locking (atomicity)
 
 To avoid plan drift, sqlrs locks SQL inputs for the **duration of each task**
