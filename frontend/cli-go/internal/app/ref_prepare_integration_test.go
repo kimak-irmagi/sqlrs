@@ -242,6 +242,59 @@ func TestRunPlanAliasRefLiquibaseUsesAliasDirWorkDir(t *testing.T) {
 	}
 }
 
+func TestPrepareAliasParamErrorCleansRefWorktree(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not in PATH")
+	}
+
+	for _, tc := range []struct {
+		name string
+		args []string
+		keep bool
+	}{
+		{name: "prepare", args: []string{"prepare"}},
+		{name: "plan", args: []string{"plan"}},
+		{name: "cache explain", args: []string{"cache", "explain", "prepare"}},
+		{name: "keep worktree", args: []string{"prepare"}, keep: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo, ref := initPrepareRefTestRepo(t)
+			tempDir := t.TempDir()
+			setTestDirs(t, tempDir)
+			t.Setenv("TMPDIR", tempDir)
+			t.Setenv("TMP", tempDir)
+			t.Setenv("TEMP", tempDir)
+			withWorkingDir(t, filepath.Join(repo, "examples"))
+
+			listWorktrees := func() string {
+				t.Helper()
+				out, err := exec.Command("git", "-C", repo, "worktree", "list", "--porcelain").CombinedOutput()
+				if err != nil {
+					t.Fatalf("git worktree list: %v\n%s", err, out)
+				}
+				return string(out)
+			}
+			before := listWorktrees()
+			args := []string{"--mode", "remote", "--endpoint", "http://example.invalid", "--workspace", repo}
+			args = append(args, tc.args...)
+			args = append(args, "chinook", "--ref", ref, "-p", "unknown=1")
+			if tc.keep {
+				args = append(args, "--ref-keep-worktree")
+			}
+			if err := Run(args); err == nil || !strings.Contains(err.Error(), "unknown_parameter") {
+				t.Fatalf("expected unknown_parameter, got %v", err)
+			}
+			if tc.keep {
+				if got := gitWorktreeCount(t, repo); got != 2 {
+					t.Fatalf("expected the requested worktree to be kept, got %d worktrees", got)
+				}
+			} else if after := listWorktrees(); after != before {
+				t.Fatalf("worktree list after rejected parameter = %q, want %q", after, before)
+			}
+		})
+	}
+}
+
 func initPrepareRefTestRepo(t *testing.T) (string, string) {
 	t.Helper()
 

@@ -229,7 +229,7 @@ func TestParsePlanAliasArgsAdditionalBranches(t *testing.T) {
 func TestResolvePrepareAliasUsesCWDWithoutWorkspaceRoot(t *testing.T) {
 	cwd := t.TempDir()
 	expected := writePrepareAliasFile(t, cwd, "chinook.prep.s9s.yaml", "kind: psql\nargs:\n  - -c\n  - select 1\n")
-	_, path, _, err := resolvePrepareAliasWithOptionalRef("", cwd, "chinook", "", "", false)
+	_, path, _, err := loadPrepareAlias("", cwd, "chinook", "", "", false, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

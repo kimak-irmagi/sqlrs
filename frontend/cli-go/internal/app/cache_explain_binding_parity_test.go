@@ -75,11 +75,10 @@ func TestCacheExplainMatchesPrepareBindingForAliasStage(t *testing.T) {
 	}
 	t.Cleanup(func() { explainPrepareCacheFn = prevExplain })
 
-	alias, aliasPath, ref, err := resolvePrepareAliasWithOptionalRef(root, root, "demo", "", "", false)
+	alias, aliasPath, ref, err := loadPrepareAlias(root, root, "demo", "", "", false, nil, nil)
 	if err != nil {
-		t.Fatalf("resolvePrepareAliasWithOptionalRef: %v", err)
+		t.Fatalf("loadPrepareAlias: %v", err)
 	}
-	alias.Args = rebasePrepareAliasArgs(alias.Kind, alias.Args, aliasPath)
 
 	provenancePath := filepath.Join(root, "artifacts", "prepare.json")
 	_, handled, err := prepareResultStageRequest(

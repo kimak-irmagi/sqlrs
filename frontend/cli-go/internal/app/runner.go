@@ -327,15 +327,10 @@ func (r runner) run(args []string) error {
 				cli.PrintPrepareUsage(r.deps.stdout)
 				return nil
 			}
-			alias, aliasPath, ref, err := resolvePrepareAliasWithOptionalRef(cmdCtx.workspaceRoot, cmdCtx.cwd, invocation.Ref, invocation.GitRef, invocation.RefMode, invocation.RefKeepWorktree)
+			alias, aliasPath, ref, err := loadPrepareAlias(cmdCtx.workspaceRoot, cmdCtx.cwd, invocation.Ref, invocation.GitRef, invocation.RefMode, invocation.RefKeepWorktree, invocation.Vars, invocation.Parameters)
 			if err != nil {
 				return err
 			}
-			vars, err := appendAliasParams(alias, invocation.Vars, invocation.Parameters)
-			if err != nil {
-				return err
-			}
-			alias.Args = aliasPrepareArgs(alias, aliasPath, cmdCtx.cwd, vars)
 			prepareOpts := cmdCtx.prepareOptions(len(commands) > 1)
 			parsed := prepareArgs{
 				Image:          alias.Image,
@@ -443,15 +438,10 @@ func (r runner) run(args []string) error {
 				cli.PrintPlanUsage(r.deps.stdout)
 				return nil
 			}
-			alias, aliasPath, ref, err := resolvePrepareAliasWithOptionalRef(cmdCtx.workspaceRoot, cmdCtx.cwd, invocation.Ref, invocation.GitRef, invocation.RefMode, invocation.RefKeepWorktree)
+			alias, aliasPath, ref, err := loadPrepareAlias(cmdCtx.workspaceRoot, cmdCtx.cwd, invocation.Ref, invocation.GitRef, invocation.RefMode, invocation.RefKeepWorktree, invocation.Vars, invocation.Parameters)
 			if err != nil {
 				return err
 			}
-			vars, err := appendAliasParams(alias, invocation.Vars, invocation.Parameters)
-			if err != nil {
-				return err
-			}
-			alias.Args = aliasPrepareArgs(alias, aliasPath, cmdCtx.cwd, vars)
 			return runPlanStageRequest(r.deps.stdout, r.deps.stderr, cmdCtx.prepareOptions(false), cmdCtx.cfgResult, stageRunRequest{
 				mode:                    stageModePlan,
 				class:                   "alias",

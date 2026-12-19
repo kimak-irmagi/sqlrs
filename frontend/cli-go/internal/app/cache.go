@@ -69,15 +69,10 @@ func runCache(stdout, stderr io.Writer, runOpts cli.PrepareOptions, cfg config.L
 		if strings.TrimSpace(aliasInvocation.ProvenancePath) != "" {
 			return ExitErrorf(2, "cache explain does not support --provenance-path")
 		}
-		alias, aliasPath, ref, err := resolvePrepareAliasWithOptionalRef(workspaceRoot, cwd, aliasInvocation.Ref, aliasInvocation.GitRef, aliasInvocation.RefMode, aliasInvocation.RefKeepWorktree)
+		alias, aliasPath, ref, err := loadPrepareAlias(workspaceRoot, cwd, aliasInvocation.Ref, aliasInvocation.GitRef, aliasInvocation.RefMode, aliasInvocation.RefKeepWorktree, aliasInvocation.Vars, aliasInvocation.Parameters)
 		if err != nil {
 			return err
 		}
-		vars, err := appendAliasParams(alias, aliasInvocation.Vars, aliasInvocation.Parameters)
-		if err != nil {
-			return err
-		}
-		alias.Args = aliasPrepareArgs(alias, aliasPath, cwd, vars)
 		return runCacheStage(stdout, stderr, runOpts, cfg, stageRunRequest{
 			mode:                    stageModePrepare,
 			class:                   "alias",
