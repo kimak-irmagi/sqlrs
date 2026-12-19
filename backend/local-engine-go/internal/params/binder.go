@@ -12,8 +12,11 @@ type BindOptions struct {
 	Files FileResolver
 	// Reserved reports names owned by the prepare kind (psql special variables).
 	// Such names are never declared; when supplied they are accepted as implicit
-	// string parameters with the state role.
+	// string parameters.
 	Reserved func(name string) bool
+	// AllowUndeclared keeps undeclared native variables as implicit strings when
+	// a direct invocation supplies an inline declaration for other names.
+	AllowUndeclared bool
 }
 
 // Bind turns a declaration and the supplied raw values into a Bound set, or
@@ -23,9 +26,9 @@ type BindOptions struct {
 //
 // Rules (model, "Declaration model and binding diagnostics"):
 //   - without a declaration every supplied name is an implicit string parameter
-//     with the state role (compatibility rule B2);
+//     (compatibility rule B2);
 //   - with a declaration a supplied name that is neither declared nor reserved is
-//     an unknown_parameter error;
+//     an unknown_parameter error, unless AllowUndeclared is set;
 //   - a declared parameter without a value takes its default, or fails with
 //     missing_required when it is required, or stays unset;
 //   - the same name supplied twice with different canonical values is a
@@ -36,7 +39,7 @@ func Bind(specs []Spec, supplied []Supplied, opts BindOptions) (*Bound, Diagnost
 	}
 	declared := make(map[string]Spec, len(specs))
 	for _, s := range specs {
-		declared[s.Name] = NormalizeSpec(s)
+		declared[s.Name] = s
 	}
 
 	var diags Diagnostics
@@ -48,10 +51,10 @@ func Bind(specs []Spec, supplied []Supplied, opts BindOptions) (*Bound, Diagnost
 		spec, isDeclared := declared[item.Name]
 		if !isDeclared {
 			switch {
-			case len(specs) == 0 || (opts.Reserved != nil && opts.Reserved(item.Name)):
-				spec = Spec{Name: item.Name, Type: TypeString, Impact: ImpactState}
+			case len(specs) == 0 || opts.AllowUndeclared || (opts.Reserved != nil && opts.Reserved(item.Name)):
+				spec = Spec{Name: item.Name, Type: TypeString}
 			default:
-				diags = append(diags, unknown(item.Name, item.Raw, declared))
+				diags = append(diags, unknown(item.Name, declared))
 				continue
 			}
 		}
@@ -84,8 +87,8 @@ func Bind(specs []Spec, supplied []Supplied, opts BindOptions) (*Bound, Diagnost
 			// ValidateSpecs already proved the default valid for its type.
 			canonical, _ := Canonicalize(spec, *spec.Default)
 			values[spec.Name] = Value{
-				Name: spec.Name, Type: spec.Type, Impact: spec.Impact,
-				Canonical: canonical, Arg: canonical, Source: SourceDefault,
+				Name: spec.Name, Type: spec.Type,
+				Canonical: canonical, Arg: canonical,
 			}
 		case spec.Required:
 			diags = append(diags, Diagnostic{
@@ -116,38 +119,30 @@ func bindOne(spec Spec, item Supplied, opts BindOptions) (Value, *Diagnostic) {
 	if source == "" {
 		source = SourceCLI
 	}
-	got := item.Raw
-	if spec.Secret {
-		got = Redacted
-	}
-	value := Value{
-		Name: spec.Name, Type: spec.Type, Impact: spec.Impact, Secret: spec.Secret,
-		Raw: item.Raw, Source: source,
-	}
+	value := Value{Name: spec.Name, Type: spec.Type}
 	if spec.Type == TypeFile {
 		if opts.Files == nil {
-			return Value{}, &Diagnostic{Code: CodeInputNotFound, Param: spec.Name, Message: "file inputs are not available", Got: got, Source: source}
+			return Value{}, &Diagnostic{Code: CodeInputNotFound, Param: spec.Name, Message: "file inputs are not available", Got: item.Raw, Source: source}
 		}
 		input, diag := opts.Files.Resolve(spec.Name, item.Raw)
 		if diag != nil {
-			diag.Got, diag.Source = got, source
+			diag.Got, diag.Source = item.Raw, source
 			return Value{}, diag
 		}
 		value.Canonical = input.Digest
 		value.Arg = input.Path
-		value.Input = &input
 		return value, nil
 	}
 	canonical, diag := Canonicalize(spec, item.Raw)
 	if diag != nil {
-		diag.Got, diag.Source = got, source
+		diag.Got, diag.Source = item.Raw, source
 		return Value{}, diag
 	}
 	value.Canonical, value.Arg = canonical, canonical
 	return value, nil
 }
 
-func unknown(name string, raw string, declared map[string]Spec) Diagnostic {
+func unknown(name string, declared map[string]Spec) Diagnostic {
 	d := Diagnostic{
 		Code:    CodeUnknownParameter,
 		Param:   name,

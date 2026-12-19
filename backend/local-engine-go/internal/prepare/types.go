@@ -16,6 +16,9 @@ type Request struct {
 	// Params is the parameter declaration of the recipe (psql only). Values are
 	// supplied as psql variables in PsqlArgs. See the parameterized prepare model.
 	Params []params.Spec `json:"params,omitempty"`
+	// AllowUndeclaredParams permits additional native psql variables as strings
+	// when a direct invocation declares types for selected variables.
+	AllowUndeclaredParams bool `json:"allow_undeclared_params,omitempty"`
 }
 
 type Accepted struct {

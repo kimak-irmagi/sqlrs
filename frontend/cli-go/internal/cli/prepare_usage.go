@@ -15,6 +15,8 @@ func PrintPrepareUsage(w io.Writer) {
 	io.WriteString(w, "  --watch             Watch progress until terminal status (default)\n")
 	io.WriteString(w, "  --no-watch          Submit job and exit immediately with job references\n")
 	io.WriteString(w, "  --image <image-id>  Override base image id\n")
+	io.WriteString(w, "  -p, --param NAME=VALUE       Set a parameter declared in a psql alias (repeatable)\n")
+	io.WriteString(w, "  -p, --param TYPE:NAME=VALUE  Set a typed parameter for prepare:psql (repeatable)\n")
 	io.WriteString(w, "  -h, --help          Show help\n\n")
 	io.WriteString(w, "Notes:\n")
 	io.WriteString(w, "  Alias mode resolves <ref> from the current working directory.\n")

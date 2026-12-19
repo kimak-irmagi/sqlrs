@@ -128,8 +128,8 @@ func TestToClientParams(t *testing.T) {
 		t.Fatal("nil declaration must stay nil")
 	}
 	d, lo := "5", "1"
-	got := toClientParams([]aliaspkg.Param{{Name: "n", Type: "int", Required: false, Default: &d, Impact: "execution", Min: &lo, Values: []string{"x"}}})
-	if len(got) != 1 || got[0].Name != "n" || *got[0].Default != "5" || got[0].Impact != "execution" || *got[0].Min != "1" || got[0].Values[0] != "x" {
+	got := toClientParams([]aliaspkg.Param{{Name: "n", Type: "int", Required: false, Default: &d, Min: &lo, Values: []string{"x"}}})
+	if len(got) != 1 || got[0].Name != "n" || *got[0].Default != "5" || *got[0].Min != "1" || got[0].Values[0] != "x" {
 		t.Fatalf("got %+v", got)
 	}
 }
@@ -261,13 +261,40 @@ func TestPrepareAliasSendsDeclarationAndVariables(t *testing.T) {
 	if byName["response_probability"]["default"] != "0.20" {
 		t.Fatalf("the default literal must survive: %+v", byName["response_probability"])
 	}
-	if byName["statement_timeout"]["impact"] != "execution" || byName["seed"]["required"] != true {
-		t.Fatalf("flags lost: %+v / %+v", byName["statement_timeout"], byName["seed"])
+	if timeout := byName["statement_timeout"]; timeout["type"] != "string" || timeout["impact"] != nil {
+		t.Fatalf("legacy impact must not be sent: %+v", timeout)
+	}
+	if byName["seed"]["required"] != true {
+		t.Fatalf("required flag lost: %+v", byName["seed"])
 	}
 	wantArgs := []string{"-c", "select 1", "-v", "seed=042", "-v", "users=5"}
 	if !reflect.DeepEqual(captured.PsqlArgs, wantArgs) {
 		t.Fatalf("psql_args = %v, want %v", captured.PsqlArgs, wantArgs)
 	}
+}
+
+func TestPrepareAliasParamFlagSendsValueAndDeclaration(t *testing.T) {
+	temp := t.TempDir()
+	setTestDirs(t, temp)
+	var captured capturedPrepare
+	server := prepareCaptureServer(t, &captured, false)
+	defer server.Close()
+	workspace := writeAliasWorkspace(t, temp, server.URL)
+	writePrepareAliasFile(t, workspace, "freelance.prep.s9s.yaml", paramsAlias)
+	withWorkingDir(t, workspace)
+
+	if _, err := runWithStdout(t, []string{"--workspace", workspace, "prepare", "freelance", "-p", "users=050", "--param=seed=42"}); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"-c", "select 1", "-v", "users=050", "-v", "seed=42"}; !reflect.DeepEqual(captured.PsqlArgs, want) {
+		t.Fatalf("psql_args = %v, want %v", captured.PsqlArgs, want)
+	}
+	for _, spec := range captured.Params {
+		if spec["name"] == "users" && spec["type"] == "int" {
+			return
+		}
+	}
+	t.Fatalf("missing YAML declaration for users in %v", captured.Params)
 }
 
 func TestPlanAliasSendsDeclarationAndVariables(t *testing.T) {

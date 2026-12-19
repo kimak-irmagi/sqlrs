@@ -148,6 +148,10 @@ Notes:
 - `block_hash` is the primary identifier of the change block (see [9](#9-liquibase-integration-for-predictive-cache-hits)).
 - Changeset _identity_ (author/id/path) is used for tracking and diagnostics, but is not required for the cache key if `base_state_id` and `block_hash` are present.
 - `execution_params` must include inputs that change the outcome.
+- For psql preparation, the CLI sends the values from `--param` using
+  `psql_args` and sends type declarations in `params`. Both `--param` and
+  native variable assignments use the same engine binder. Its canonical values
+  supply the execution arguments and the parameter digest of the task hash.
 
 ### 6.3 Layering model
 

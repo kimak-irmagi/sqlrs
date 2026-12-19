@@ -139,6 +139,19 @@ same included content, they produce the **same** state id.
 
 ### Variables and parameters
 
+For a direct invocation, repeat `-p TYPE:NAME=VALUE` (or `--param`) before `--`.
+
+```bash
+sqlrs prepare:psql --image postgres:17 -p int:users=060 -- -f ./init.sql
+sqlrs plan:psql --image postgres:17 --param int:users=60 -- -f ./init.sql
+```
+
+Inline types are `string`, `int`, `bool`, `decimal`, and `file`. Use an alias
+to declare `enum` values. A relative file parameter is resolved from the
+invocation directory. Additional native `-v` variables without a declared type
+remain strings. When both forms specify a parameter, their canonical values
+must agree.
+
 `psql` variables (`-v name=value`, `--set`, `--variable`) take part in the state
 identity: two runs of the same script that differ only in a variable value
 produce different states. Variables are applied to the whole invocation, as in
@@ -150,8 +163,8 @@ the engine binds the variables to it before starting a container:
 
 - values are converted to a canonical form (`01000` becomes `1000`) and the script
   receives the canonical value;
-- `state` parameters and file digests are added to the identity; `execution`
-  parameters are not;
+- every bound parameter contributes to the identity through its canonical value
+  or, for a file parameter, its content digest;
 - a state without any parameter keeps the identity it had before parameters existed.
 
 ### Content locking (atomicity)

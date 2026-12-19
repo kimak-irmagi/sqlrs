@@ -8,7 +8,7 @@ import (
 
 // psqlSpecialVars lists the psql variables that control psql itself. They are
 // never declared as parameters; when supplied they are accepted as implicit
-// string parameters with the state role (for example AUTOCOMMIT changes whether
+// string parameters (for example AUTOCOMMIT changes whether
 // a script commits). ON_ERROR_STOP is excluded: sqlrs enforces it to 1.
 var psqlSpecialVars = map[string]struct{}{
 	"AUTOCOMMIT": {}, "COMP_KEYWORD_CASE": {}, "DBNAME": {}, "ECHO": {}, "ECHO_HIDDEN": {},
@@ -33,8 +33,6 @@ type psqlParams struct {
 	// args are the psql arguments to execute: all variable assignments in
 	// canonical form first (psql applies -v globally), then the other arguments.
 	args []string
-	// bound is nil when the request has no parameters.
-	bound *params.Bound
 	// digest is ParamsDigest, "" when the identity has no parameter section.
 	digest string
 	// fileVars names the variables whose value is a host file path that must be
@@ -92,14 +90,15 @@ func splitPsqlVars(args []string) (vars []params.Supplied, rest []string) {
 // and without variable assignments are returned unchanged, which keeps their
 // StateIds stable (backward compatibility B1). Binding errors are reported
 // before any container is started.
-func bindPsqlParams(args []string, specs []params.Spec) (psqlParams, error) {
+func bindPsqlParams(args []string, specs []params.Spec, allowUndeclared bool) (psqlParams, error) {
 	vars, rest := splitPsqlVars(args)
 	if len(specs) == 0 && len(vars) == 0 {
 		return psqlParams{args: args}, nil
 	}
 	bound, diags := params.Bind(specs, vars, params.BindOptions{
-		Files:    params.DirFiles{},
-		Reserved: isPsqlSpecialVar,
+		Files:           params.DirFiles{},
+		Reserved:        isPsqlSpecialVar,
+		AllowUndeclared: allowUndeclared,
 	})
 	if len(diags) > 0 {
 		return psqlParams{}, ValidationError{
@@ -108,7 +107,7 @@ func bindPsqlParams(args []string, specs []params.Spec) (psqlParams, error) {
 			Details: diags.Error(),
 		}
 	}
-	out := psqlParams{bound: bound, digest: bound.Digest(), fileVars: map[string]struct{}{}}
+	out := psqlParams{digest: bound.Digest(), fileVars: map[string]struct{}{}}
 	rewritten := make([]string, 0, 2*len(bound.Values)+len(rest))
 	for _, v := range bound.Values {
 		rewritten = append(rewritten, "-v", v.Name+"="+v.Arg)

@@ -60,14 +60,11 @@ func (d DirFiles) Resolve(name string, path string) (Input, *Diagnostic) {
 	}
 	defer f.Close()
 	h := sha256.New()
-	size, err := io.Copy(h, f)
-	if err != nil {
+	if _, err := io.Copy(h, f); err != nil {
 		return fail(CodeInputNotFound, "cannot read file: %s", path)
 	}
 	return Input{
-		Name:   name,
 		Path:   path,
 		Digest: FilePrefix + hex.EncodeToString(h.Sum(nil)),
-		Size:   size,
 	}, nil
 }

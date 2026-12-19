@@ -251,26 +251,31 @@ params:
   users:                { type: int, default: 1000, min: 1 }
   response_probability: { type: decimal, default: "0.2", min: "0", max: "1" }
   seed:                 { type: int, required: true }
-  statement_timeout:    { type: string, impact: execution }
+  statement_timeout:    { type: string }
 args:
   - -f
   - freelance/generate.sql
 ```
 
 ```bash
-sqlrs prepare freelance -- -v seed=42 -v users=5000
-sqlrs plan    freelance -- -v seed=42 -v users=5000
+sqlrs prepare freelance -p seed=42 -p users=5000
+sqlrs plan    freelance --param seed=42 --param users=5000
 ```
+
+`-p` and `--param` set a parameter declared in the alias. Repeat the flag for
+each value. Native `-v name=value` assignments are still supported after `--`.
+If the same name is supplied both ways, the engine accepts equal canonical
+values and reports conflicting values as an error.
 
 Declaration fields:
 
 - `type`: `string`, `int`, `bool`, `enum` (with `values`), `decimal`, `file`;
 - `required` or `default` (not both); `min` / `max` for `int` and `decimal`;
-- `impact`: `state` (default) or `execution`. A `state` parameter takes part in
-  the state identity; an `execution` parameter is passed to the script but never
-  changes the state id. The default is `state` on purpose: a wrongly shared state
-  is worse than a redundant rebuild;
 - `secret` is reserved: a declaration that sets it is rejected for now.
+
+Every bound parameter contributes to the state identity, including values from
+defaults. For older aliases, remove the obsolete `impact` field. The alias
+loader ignores it and includes the bound value in the state identity.
 
 Values are checked and normalized **before any container starts**; all problems
 are reported together, for example:

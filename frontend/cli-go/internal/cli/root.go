@@ -178,7 +178,7 @@ func findPrepareAliasRunIndex(args []string) int {
 		switch {
 		case arg == "--watch" || arg == "--no-watch" || arg == "--help" || arg == "-h":
 			continue
-		case arg == "--provenance-path" || arg == "--ref" || arg == "--ref-mode":
+		case arg == "--provenance-path" || arg == "--ref" || arg == "--ref-mode" || arg == "-p" || arg == "--param":
 			if i+1 >= len(args) {
 				return -1
 			}
@@ -186,7 +186,8 @@ func findPrepareAliasRunIndex(args []string) int {
 			continue
 		case arg == "--ref-keep-worktree":
 			continue
-		case strings.HasPrefix(arg, "--ref=") || strings.HasPrefix(arg, "--ref-mode="):
+		case strings.HasPrefix(arg, "--ref=") || strings.HasPrefix(arg, "--ref-mode=") ||
+			strings.HasPrefix(arg, "-p=") || strings.HasPrefix(arg, "--param="):
 			continue
 		case arg == "--":
 			return -1
@@ -215,6 +216,7 @@ func isPrepareArgValue(args []string, idx int) bool {
 	switch strings.TrimSpace(args[0]) {
 	case "prepare:psql":
 		return prev == "--provenance-path" ||
+			prev == "-p" || prev == "--param" ||
 			prev == "--ref" ||
 			prev == "--ref-mode" ||
 			prev == "--image" ||

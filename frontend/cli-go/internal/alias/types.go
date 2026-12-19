@@ -80,7 +80,6 @@ type Param struct {
 	Type     string   `json:"type"`
 	Required bool     `json:"required,omitempty"`
 	Default  *string  `json:"default,omitempty"`
-	Impact   string   `json:"impact,omitempty"`
 	Secret   bool     `json:"secret,omitempty"`
 	Values   []string `json:"values,omitempty"`
 	Min      *string  `json:"min,omitempty"`

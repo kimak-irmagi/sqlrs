@@ -23,11 +23,8 @@ const (
 	CodeSecretUnsupported     Code = "secret_unsupported"
 )
 
-// Redacted replaces secret values in diagnostics and manifests.
-const Redacted = "***"
-
-// Diagnostic describes one declaration or binding problem. It never carries a
-// secret in clear text: callers pass Redacted as Got for secret parameters.
+// Diagnostic describes one declaration or binding problem. Secret declarations
+// are rejected before binding any values.
 type Diagnostic struct {
 	Code     Code   `json:"code"`
 	Param    string `json:"param"`

@@ -20,7 +20,7 @@ func pilotDeclaration() []params.Spec {
 		{Name: "orders_per_user", Type: params.TypeInt, Default: strp("10")},
 		{Name: "response_probability", Type: params.TypeDecimal, Default: strp("0.2")},
 		{Name: "seed", Type: params.TypeInt, Required: true},
-		{Name: "statement_timeout", Type: params.TypeString, Impact: params.ImpactExecution},
+		{Name: "statement_timeout", Type: params.TypeString},
 	}
 }
 
@@ -64,15 +64,15 @@ func TestSplitPsqlVarsKeepsValueWithEqualsAndStopsAtDoubleDash(t *testing.T) {
 
 func TestBindPsqlParamsUnchangedWithoutParameters(t *testing.T) {
 	args := []string{"-f", "x.sql", "-v", "ON_ERROR_STOP=1"}
-	got, err := bindPsqlParams(args, nil)
-	if err != nil || !reflect.DeepEqual(got.args, args) || got.bound != nil || got.digest != "" {
+	got, err := bindPsqlParams(args, nil, false)
+	if err != nil || !reflect.DeepEqual(got.args, args) || got.digest != "" {
 		t.Fatalf("unexpected result: %+v, %v", got, err)
 	}
 }
 
 func TestBindPsqlParamsRewritesToCanonicalFirst(t *testing.T) {
 	args := []string{"-f", "x.sql", "-v", "seed=042", "-v", "users=01000"}
-	got, err := bindPsqlParams(args, pilotDeclaration())
+	got, err := bindPsqlParams(args, pilotDeclaration(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,13 +83,13 @@ func TestBindPsqlParamsRewritesToCanonicalFirst(t *testing.T) {
 	if !reflect.DeepEqual(got.args, want) {
 		t.Fatalf("args = %v, want %v", got.args, want)
 	}
-	if got.digest == "" || got.bound == nil {
+	if got.digest == "" {
 		t.Fatalf("expected a digest: %+v", got)
 	}
 }
 
 func TestBindPsqlParamsReportsAllErrors(t *testing.T) {
-	_, err := bindPsqlParams([]string{"-v", "users=1e3", "-v", "usres=5"}, pilotDeclaration())
+	_, err := bindPsqlParams([]string{"-v", "users=1e3", "-v", "usres=5"}, pilotDeclaration(), false)
 	verr, ok := err.(ValidationError)
 	if !ok || verr.Code != "invalid_argument" {
 		t.Fatalf("err = %#v", err)
@@ -108,14 +108,14 @@ func TestBindPsqlParamsFileVariable(t *testing.T) {
 		t.Fatal(err)
 	}
 	specs := []params.Spec{{Name: "seed_file", Type: params.TypeFile}}
-	got, err := bindPsqlParams([]string{"-v", "seed_file=" + file}, specs)
+	got, err := bindPsqlParams([]string{"-v", "seed_file=" + file}, specs, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := got.fileVars["seed_file"]; !ok || !reflect.DeepEqual(got.filePaths, []string{file}) {
 		t.Fatalf("file vars/paths: %+v", got)
 	}
-	if _, err := bindPsqlParams([]string{"-v", "seed_file=relative.csv"}, specs); err == nil {
+	if _, err := bindPsqlParams([]string{"-v", "seed_file=relative.csv"}, specs, false); err == nil {
 		t.Fatal("a relative file path must be rejected")
 	}
 }
@@ -254,16 +254,37 @@ func TestTaskHashCanonicalSpellingsAndOrder(t *testing.T) {
 	}
 }
 
-func TestTaskHashStateVersusExecutionParameters(t *testing.T) {
+func TestTaskHashIncludesAllBoundParameters(t *testing.T) {
 	base := taskHashFor(t, withDecl(psqlRequest("-v", "seed=42")))
 	if taskHashFor(t, withDecl(psqlRequest("-v", "seed=43"))) == base {
-		t.Fatal("a state parameter change must change the task hash")
+		t.Fatal("changing the seed must change the task hash")
 	}
-	if taskHashFor(t, withDecl(psqlRequest("-v", "seed=42", "-v", "statement_timeout=5s"))) != base {
-		t.Fatal("an execution-only parameter must not change the task hash")
+	withTimeout := taskHashFor(t, withDecl(psqlRequest("-v", "seed=42", "-v", "statement_timeout=5s")))
+	if withTimeout == base {
+		t.Fatal("adding a timeout must change the task hash")
 	}
-	if taskHashFor(t, withDecl(psqlRequest("-v", "seed=42", "-v", "statement_timeout=10min"))) != base {
-		t.Fatal("another execution-only value must not change the task hash")
+	if taskHashFor(t, withDecl(psqlRequest("-v", "seed=42", "-v", "statement_timeout=10min"))) == withTimeout {
+		t.Fatal("changing the timeout must change the task hash")
+	}
+}
+
+func TestInlineTypesAndNativeVariablesShareBinding(t *testing.T) {
+	makeRequest := func(value string, args ...string) Request {
+		req := psqlRequest(append([]string{"-v", "users=" + value, "-v", "label=Example"}, args...)...)
+		req.Params = []params.Spec{{Name: "users", Type: params.TypeInt}}
+		req.AllowUndeclaredParams = true
+		return req
+	}
+	first := taskHashFor(t, makeRequest("050"))
+	if same := taskHashFor(t, makeRequest("50", "--set=users=050")); same != first {
+		t.Fatal("equivalent typed and native values must produce the same hash")
+	}
+	if changed := taskHashFor(t, makeRequest("100")); changed == first {
+		t.Fatal("a changed typed value must produce a different hash")
+	}
+	mgr := newManager(t, &fakeStore{})
+	if _, err := mgr.prepareRequest(makeRequest("050", "-v", "users=100")); err == nil || !strings.Contains(err.Error(), "duplicate_binding") {
+		t.Fatalf("expected duplicate_binding, got %v", err)
 	}
 }
 
@@ -289,8 +310,8 @@ func TestTaskHashFileParameters(t *testing.T) {
 	if a != hash(write("two/elsewhere.csv", "a,b\n")) {
 		t.Fatal("the same content at another path must not change the task hash")
 	}
-	if a == hash(write("three/seed.csv", "a,b,c\n")) {
-		t.Fatal("changed file content must change the task hash")
+	if a == hash(write("one/seed.csv", "a,b,c\n")) {
+		t.Fatal("changed content at the same path must change the task hash")
 	}
 }
 
@@ -329,8 +350,8 @@ func TestPrepareRequestKeepsCanonicalVariablesInArgs(t *testing.T) {
 	if !strings.Contains(prepared.argsNormalized, "-v seed=42") || strings.Contains(prepared.argsNormalized, "042") {
 		t.Fatalf("script must receive the canonical value: %s", prepared.argsNormalized)
 	}
-	if prepared.paramsBound == nil || prepared.paramsDigest == "" {
-		t.Fatalf("expected bound params on the prepared request")
+	if prepared.paramsDigest == "" {
+		t.Fatal("expected a parameter digest on the prepared request")
 	}
 }
 
@@ -380,11 +401,11 @@ func TestPlanCacheHitForEquivalentParameters(t *testing.T) {
 	if !cached(withDecl(psqlRequest("-v", "seed=042", "-v", "users=01000"))) {
 		t.Fatal("equivalent spellings must hit the cache")
 	}
-	if !cached(withDecl(psqlRequest("-v", "seed=42", "-v", "statement_timeout=9s"))) {
-		t.Fatal("an execution-only change must hit the cache")
+	if cached(withDecl(psqlRequest("-v", "seed=42", "-v", "statement_timeout=9s"))) {
+		t.Fatal("adding a timeout must miss the cache")
 	}
 	if cached(withDecl(psqlRequest("-v", "seed=43"))) {
-		t.Fatal("a state parameter change must miss the cache")
+		t.Fatal("changing the seed must miss the cache")
 	}
 }
 
@@ -422,12 +443,12 @@ func TestSubmitParameterizedPsqlReusesState(t *testing.T) {
 		t.Fatalf("script must receive the default users, got %v in %v", v, args)
 	}
 	if v, ok := argValue(args, "statement_timeout"); !ok || v != "5s" {
-		t.Fatalf("execution-only values still reach the script, got %v", v)
+		t.Fatalf("script must receive the timeout, got %v", v)
 	}
 
 	again := &fakePsqlRunner{}
 	mgr2 := newManagerWithDeps(t, fake, newQueueStore(t), &testDeps{psql: again})
-	if _, err := mgr2.Submit(context.Background(), req("-v", "users=01000", "-v", "seed=42", "-v", "statement_timeout=1min")); err != nil {
+	if _, err := mgr2.Submit(context.Background(), req("-v", "users=01000", "-v", "seed=42", "-v", "statement_timeout=5s")); err != nil {
 		t.Fatalf("Submit again: %v", err)
 	}
 	if len(again.runs) != 0 {
@@ -436,11 +457,11 @@ func TestSubmitParameterizedPsqlReusesState(t *testing.T) {
 
 	changed := &fakePsqlRunner{}
 	mgr3 := newManagerWithDeps(t, fake, newQueueStore(t), &testDeps{psql: changed})
-	if _, err := mgr3.Submit(context.Background(), req("-v", "seed=43")); err != nil {
+	if _, err := mgr3.Submit(context.Background(), req("-v", "seed=42", "-v", "statement_timeout=1min")); err != nil {
 		t.Fatalf("Submit changed: %v", err)
 	}
 	if len(changed.runs) != 1 {
-		t.Fatalf("a changed state parameter must rebuild the state, psql ran %d time(s)", len(changed.runs))
+		t.Fatalf("a changed timeout must rebuild the state, psql ran %d time(s)", len(changed.runs))
 	}
 }
 

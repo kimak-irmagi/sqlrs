@@ -6,7 +6,7 @@
 // kind adapter extracts raw name/value pairs, calls Bind and then feeds the
 // canonical values back to its tool. The normative description is the
 // parameterized prepare model ("Параметризованная подготовка состояния БД":
-// roles, declaration and binding diagnostics, canonical forms, identity rules,
+// declaration and binding diagnostics, canonical forms, identity rules,
 // equivalence criteria), kept in the thesis docs folder docs/sem7-params.
 package params
 
@@ -23,18 +23,6 @@ const (
 	TypeFile    Type = "file"
 )
 
-// Impact is the role of a parameter with respect to the logical database state.
-type Impact string
-
-// Parameter roles. ImpactState is the fail-closed default.
-const (
-	// ImpactState parameters take part in the state identity.
-	ImpactState Impact = "state"
-	// ImpactExecution parameters affect only how the script is executed and never
-	// enter the identity.
-	ImpactExecution Impact = "execution"
-)
-
 // Spec declares one parameter. Default, Min and Max hold literals in the same
 // textual form as run-time values; they are validated and canonicalized by the
 // declaration rules.
@@ -43,7 +31,6 @@ type Spec struct {
 	Type     Type     `json:"type"`
 	Required bool     `json:"required,omitempty"`
 	Default  *string  `json:"default,omitempty"`
-	Impact   Impact   `json:"impact,omitempty"`
 	Secret   bool     `json:"secret,omitempty"`
 	Values   []string `json:"values,omitempty"`
 	Min      *string  `json:"min,omitempty"`
@@ -57,53 +44,29 @@ type Supplied struct {
 	Source string
 }
 
-// Source names for Supplied.Source and Value.Source.
-const (
-	SourceCLI     = "cli"
-	SourceDefault = "default"
-)
+// SourceCLI identifies a parameter supplied through the command line.
+const SourceCLI = "cli"
 
 // Input is an external file input: its content digest, not its path, takes part
 // in the identity.
 type Input struct {
-	Name   string `json:"name"`
-	Path   string `json:"-"`
-	Digest string `json:"digest"`
-	Size   int64  `json:"size"`
+	Path   string
+	Digest string
 }
 
 // Value is one bound parameter after canonicalization.
 type Value struct {
-	Name   string
-	Type   Type
-	Impact Impact
-	Secret bool
-	// Raw is the text the user supplied (empty for defaults).
-	Raw string
+	Name string
+	Type Type
 	// Canonical is the canonical form used for identity. For files it is the
 	// content digest "sha256:<hex>".
 	Canonical string
 	// Arg is the value handed to the script: the canonical value, or the file
 	// path for file parameters (invariant I1 of the model).
-	Arg    string
-	Source string
-	Input  *Input
+	Arg string
 }
 
 // Bound is the result of binding: the typed values of one run sorted by name.
 type Bound struct {
 	Values []Value
-}
-
-// Lookup returns the bound value with the given name.
-func (b *Bound) Lookup(name string) (Value, bool) {
-	if b == nil {
-		return Value{}, false
-	}
-	for _, v := range b.Values {
-		if v.Name == name {
-			return v, true
-		}
-	}
-	return Value{}, false
 }

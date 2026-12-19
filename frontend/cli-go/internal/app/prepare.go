@@ -30,6 +30,7 @@ type prepareArgs struct {
 	Image           string
 	PsqlArgs        []string
 	Params          []aliaspkg.Param
+	Parameters      []prepareParam
 	Watch           bool
 	WatchSpecified  bool
 	ProvenancePath  string
@@ -73,6 +74,13 @@ func parsePrepareArgs(args []string) (prepareArgs, bool, error) {
 		case arg == "--no-watch":
 			opts.Watch = false
 			opts.WatchSpecified = true
+		case isParamFlag(arg):
+			param, last, err := readParamFlag(args, i, true)
+			if err != nil {
+				return opts, false, err
+			}
+			opts.Parameters = append(opts.Parameters, param)
+			i = last
 		case arg == "--provenance-path":
 			if i+1 >= len(args) {
 				return opts, false, ExitErrorf(2, "Missing value for --provenance-path")

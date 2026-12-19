@@ -226,33 +226,16 @@ func TestParsePlanAliasArgsAdditionalBranches(t *testing.T) {
 	})
 }
 
-func TestResolvePrepareAliasPathAdditionalValidation(t *testing.T) {
-	t.Run("requires base path", func(t *testing.T) {
-		_, err := resolvePrepareAliasPath("", "", "chinook")
-		if err == nil || !strings.Contains(err.Error(), "workspace root is required") {
-			t.Fatalf("expected base path error, got %v", err)
-		}
-	})
-
-	t.Run("uses cwd when workspace root is empty", func(t *testing.T) {
-		cwd := t.TempDir()
-		expected := writePrepareAliasFile(t, cwd, "chinook.prep.s9s.yaml", "kind: psql\nargs:\n  - -c\n  - select 1\n")
-		path, err := resolvePrepareAliasPath("", cwd, "chinook")
-		if err != nil {
-			t.Fatalf("resolvePrepareAliasPath: %v", err)
-		}
-		if path != expected {
-			t.Fatalf("path = %q, want %q", path, expected)
-		}
-	})
-
-	t.Run("rejects empty exact ref", func(t *testing.T) {
-		workspace := t.TempDir()
-		_, err := resolvePrepareAliasPath(workspace, workspace, ".")
-		if err == nil || !strings.Contains(err.Error(), "prepare alias ref is empty") {
-			t.Fatalf("expected empty exact-ref error, got %v", err)
-		}
-	})
+func TestResolvePrepareAliasUsesCWDWithoutWorkspaceRoot(t *testing.T) {
+	cwd := t.TempDir()
+	expected := writePrepareAliasFile(t, cwd, "chinook.prep.s9s.yaml", "kind: psql\nargs:\n  - -c\n  - select 1\n")
+	_, path, _, err := resolvePrepareAliasWithOptionalRef("", cwd, "chinook", "", "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if path != expected {
+		t.Fatalf("path = %q, want %q", path, expected)
+	}
 }
 
 func TestLoadPrepareAliasReadAndYAMLErrors(t *testing.T) {
@@ -273,55 +256,4 @@ func TestLoadPrepareAliasReadAndYAMLErrors(t *testing.T) {
 			t.Fatalf("expected yaml error, got %v", err)
 		}
 	})
-}
-
-func TestBuildPrepareAliasCommandArgsWatchAndImage(t *testing.T) {
-	args := buildPrepareAliasCommandArgs(
-		aliaspkg.Definition{
-			Image: " postgres:17 ",
-			Args:  []string{"-f", "prepare.sql"},
-		},
-		prepareAliasInvocation{
-			Watch:          true,
-			WatchSpecified: true,
-		},
-	)
-	if got := strings.Join(args, "|"); got != "--watch|--image|postgres:17|--|-f|prepare.sql" {
-		t.Fatalf("args = %q", got)
-	}
-}
-
-func TestBuildPrepareAliasCommandArgsRefOptions(t *testing.T) {
-	args := buildPrepareAliasCommandArgs(
-		aliaspkg.Definition{
-			Image: " postgres:17 ",
-			Args:  []string{"-f", "prepare.sql"},
-		},
-		prepareAliasInvocation{
-			GitRef:         "HEAD~1",
-			RefMode:        "blob",
-			Watch:          false,
-			WatchSpecified: true,
-		},
-	)
-	if got := strings.Join(args, "|"); got != "--ref|HEAD~1|--ref-mode|blob|--image|postgres:17|--|-f|prepare.sql" {
-		t.Fatalf("args = %q", got)
-	}
-}
-
-func TestBuildPlanAliasCommandArgsRefKeepWorktree(t *testing.T) {
-	args := buildPlanAliasCommandArgs(
-		aliaspkg.Definition{
-			Image: " postgres:17 ",
-			Args:  []string{"update"},
-		},
-		planAliasInvocation{
-			GitRef:          "origin/main",
-			RefMode:         "worktree",
-			RefKeepWorktree: true,
-		},
-	)
-	if got := strings.Join(args, "|"); got != "--ref|origin/main|--ref-keep-worktree|--image|postgres:17|--|update" {
-		t.Fatalf("args = %q", got)
-	}
 }

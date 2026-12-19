@@ -103,6 +103,9 @@ type PrepareJobRequest struct {
 	// Params is the parameter declaration of a psql recipe; values travel as
 	// `-v name=value` entries of PsqlArgs.
 	Params []ParamSpec `json:"params,omitempty"`
+	// Direct invocations may type selected parameters and keep additional native
+	// variables as implicit strings.
+	AllowUndeclaredParams bool `json:"allow_undeclared_params,omitempty"`
 }
 
 // ParamSpec mirrors the engine's parameter declaration (see the engine OpenAPI
@@ -112,7 +115,6 @@ type ParamSpec struct {
 	Type     string   `json:"type"`
 	Required bool     `json:"required,omitempty"`
 	Default  *string  `json:"default,omitempty"`
-	Impact   string   `json:"impact,omitempty"`
 	Secret   bool     `json:"secret,omitempty"`
 	Values   []string `json:"values,omitempty"`
 	Min      *string  `json:"min,omitempty"`

@@ -2,18 +2,105 @@ package app
 
 import (
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	aliaspkg "github.com/sqlrs/cli/internal/alias"
 	"github.com/sqlrs/cli/internal/client"
 )
 
-// This file holds the CLI side of parameterized prepare. A prepare alias may
-// declare parameters in a `params:` block; their values are the ordinary psql
-// variable assignments (`-v name=value`) of the invocation. The CLI forwards the
-// declaration unchanged and only resolves the paths of file parameters; binding,
-// canonicalization and identity are owned by the engine (see the engine
-// internal/params package).
+// The CLI sends parameter declarations and raw values. The engine owns
+// binding, canonicalization and state identity.
+type prepareParam struct {
+	name  string
+	typ   string
+	value string
+}
+
+var paramName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+func isParamFlag(arg string) bool {
+	return arg == "-p" || arg == "--param" || strings.HasPrefix(arg, "-p=") || strings.HasPrefix(arg, "--param=")
+}
+
+// readParamFlag consumes one flag and preserves the literal after the first '='.
+func readParamFlag(args []string, index int, inlineType bool) (prepareParam, int, error) {
+	_, assignment, joined := strings.Cut(args[index], "=")
+	if !joined {
+		if index+1 == len(args) || strings.HasPrefix(args[index+1], "-") {
+			return prepareParam{}, index, ExitErrorf(2, "missing value for %s", args[index])
+		}
+		index++
+		assignment = args[index]
+	}
+	name, value, ok := strings.Cut(assignment, "=")
+	param := prepareParam{name: name, value: value}
+	if inlineType {
+		typ, name, typed := strings.Cut(param.name, ":")
+		if !ok || !typed || typ == "" {
+			return prepareParam{}, index, ExitErrorf(2, "expected --param TYPE:NAME=VALUE for direct psql preparation")
+		}
+		param.name, param.typ = name, typ
+	} else if !ok || strings.Contains(name, ":") {
+		return prepareParam{}, index, ExitErrorf(2, "expected --param NAME=VALUE using the type declared in the alias")
+	}
+	if !paramName.MatchString(param.name) || strings.EqualFold(param.name, "ON_ERROR_STOP") {
+		return prepareParam{}, index, ExitErrorf(2, "invalid --param name %q", param.name)
+	}
+	return param, index, nil
+}
+
+// appendAliasParams adds common flags alongside the native variables. The
+// engine sees both assignments and compares their canonical values.
+func appendAliasParams(alias aliaspkg.Definition, vars []string, values []prepareParam) ([]string, error) {
+	if len(values) == 0 {
+		return vars, nil
+	}
+	if alias.Kind != "psql" {
+		return nil, ExitErrorf(2, "--param is only supported for psql preparation")
+	}
+	declared := make(map[string]bool, len(alias.Params))
+	for _, spec := range alias.Params {
+		declared[spec.Name] = true
+	}
+	args := append([]string(nil), vars...)
+	for _, param := range values {
+		if !declared[param.name] {
+			return nil, ExitErrorf(2, "unknown_parameter: parameter %q is not declared in the alias", param.name)
+		}
+		args = append(args, "-v", param.name+"="+param.value)
+	}
+	return args, nil
+}
+
+// addInlineParams turns explicitly typed direct flags into wire declarations
+// and variable assignments, leaving raw values for the engine to normalize.
+func addInlineParams(parsed prepareArgs, kind string) (prepareArgs, error) {
+	if len(parsed.Parameters) == 0 {
+		return parsed, nil
+	}
+	if kind != "psql" {
+		return prepareArgs{}, ExitErrorf(2, "--param is only supported for psql preparation")
+	}
+	declared := make(map[string]string, len(parsed.Parameters))
+	args := make([]string, 0, 2*len(parsed.Parameters)+len(parsed.PsqlArgs))
+	for _, param := range parsed.Parameters {
+		if param.typ == "enum" {
+			return prepareArgs{}, ExitErrorf(2, "enum parameter %q requires an alias declaring its allowed values", param.name)
+		}
+		if previous, exists := declared[param.name]; exists {
+			if previous != param.typ {
+				return prepareArgs{}, ExitErrorf(2, "parameter %q has conflicting types %q and %q", param.name, previous, param.typ)
+			}
+		} else {
+			declared[param.name] = param.typ
+			parsed.Params = append(parsed.Params, aliaspkg.Param{Name: param.name, Type: param.typ})
+		}
+		args = append(args, "-v", param.name+"="+param.value)
+	}
+	parsed.PsqlArgs = append(args, parsed.PsqlArgs...)
+	return parsed, nil
+}
 
 // varRef locates one psql variable assignment inside an argument list.
 type varRef struct {
@@ -132,7 +219,7 @@ func toClientParams(params []aliaspkg.Param) []client.ParamSpec {
 	for _, p := range params {
 		out = append(out, client.ParamSpec{
 			Name: p.Name, Type: p.Type, Required: p.Required, Default: p.Default,
-			Impact: p.Impact, Secret: p.Secret, Values: p.Values, Min: p.Min, Max: p.Max,
+			Secret: p.Secret, Values: p.Values, Min: p.Min, Max: p.Max,
 		})
 	}
 	return out

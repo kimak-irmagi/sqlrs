@@ -41,7 +41,11 @@ func bindPreparePsqlInputs(runOpts cli.PrepareOptions, workspaceRoot string, cwd
 			boundaryRoot = ctx.WorkspaceRoot
 			baseDir = ctx.BaseDir
 		}
-		psqlArgs, err := resolveFileParams(parsed.PsqlArgs, parsed.Params, boundaryRoot, converter)
+		psqlArgs := parsed.PsqlArgs
+		if len(parsed.Parameters) > 0 {
+			psqlArgs = absolutizeFileParams(psqlArgs, parsed.Params, baseDir)
+		}
+		psqlArgs, err := resolveFileParams(psqlArgs, parsed.Params, boundaryRoot, converter)
 		if err != nil {
 			return prepareStageBinding{}, err
 		}

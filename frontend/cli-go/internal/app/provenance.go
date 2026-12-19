@@ -75,17 +75,18 @@ func explainPrepareCache(ctx context.Context, opts cli.PrepareOptions) (client.C
 		return client.CacheExplainPrepareResponse{}, err
 	}
 	request := client.PrepareJobRequest{
-		PrepareKind:       opts.PrepareKind,
-		ImageID:           opts.ImageID,
-		PsqlArgs:          opts.PsqlArgs,
-		Params:            opts.Params,
-		LiquibaseArgs:     opts.LiquibaseArgs,
-		LiquibaseExec:     opts.LiquibaseExec,
-		LiquibaseExecMode: opts.LiquibaseExecMode,
-		LiquibaseEnv:      opts.LiquibaseEnv,
-		WorkDir:           opts.WorkDir,
-		Stdin:             opts.Stdin,
-		PlanOnly:          opts.PlanOnly,
+		PrepareKind:           opts.PrepareKind,
+		ImageID:               opts.ImageID,
+		PsqlArgs:              opts.PsqlArgs,
+		Params:                opts.Params,
+		AllowUndeclaredParams: opts.AllowUndeclaredParams,
+		LiquibaseArgs:         opts.LiquibaseArgs,
+		LiquibaseExec:         opts.LiquibaseExec,
+		LiquibaseExecMode:     opts.LiquibaseExecMode,
+		LiquibaseEnv:          opts.LiquibaseEnv,
+		WorkDir:               opts.WorkDir,
+		Stdin:                 opts.Stdin,
+		PlanOnly:              opts.PlanOnly,
 	}
 	if opts.SourceSync == nil || !opts.SourceSync.Enabled {
 		return cliClient.ExplainPrepareCache(ctx, request)

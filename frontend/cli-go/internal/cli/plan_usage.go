@@ -13,6 +13,8 @@ func PrintPlanUsage(w io.Writer) {
 	io.WriteString(w, "  --ref-mode <mode>    Ref mode: worktree (default) or blob\n")
 	io.WriteString(w, "  --ref-keep-worktree  Keep detached worktree after exit (worktree mode only)\n")
 	io.WriteString(w, "  --image <image-id>  Override base image id\n")
+	io.WriteString(w, "  -p, --param NAME=VALUE       Set a parameter declared in a psql alias (repeatable)\n")
+	io.WriteString(w, "  -p, --param TYPE:NAME=VALUE  Set a typed parameter for plan:psql (repeatable)\n")
 	io.WriteString(w, "  -h, --help          Show help\n\n")
 	io.WriteString(w, "Notes:\n")
 	io.WriteString(w, "  Alias mode resolves <ref> from the current working directory.\n")

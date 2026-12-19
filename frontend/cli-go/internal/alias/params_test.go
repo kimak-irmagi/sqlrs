@@ -25,7 +25,7 @@ params:
   region: {type: Enum, values: [eu, us], default: eu}
   p: {type: decimal, default: 0.20, min: 0, max: 1}
   seed: {type: int, required: true}
-  timeout: {type: string, impact: Execution}
+  timeout: {type: string}
   token: {type: string, secret: true}
 `)
 	def, err := loadPrepareAlias(path)
@@ -52,7 +52,7 @@ params:
 	if s := byName["seed"]; !s.Required || s.Default != nil {
 		t.Fatalf("seed: %+v", s)
 	}
-	if byName["timeout"].Impact != "execution" || !byName["token"].Secret || *byName["users"].Min != "1" {
+	if byName["timeout"].Type != "string" || !byName["token"].Secret || *byName["users"].Min != "1" {
 		t.Fatalf("flags: %+v", byName)
 	}
 }

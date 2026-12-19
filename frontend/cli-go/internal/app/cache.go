@@ -73,7 +73,11 @@ func runCache(stdout, stderr io.Writer, runOpts cli.PrepareOptions, cfg config.L
 		if err != nil {
 			return err
 		}
-		alias.Args = aliasPrepareArgs(alias, aliasPath, cwd, aliasInvocation.Vars)
+		vars, err := appendAliasParams(alias, aliasInvocation.Vars, aliasInvocation.Parameters)
+		if err != nil {
+			return err
+		}
+		alias.Args = aliasPrepareArgs(alias, aliasPath, cwd, vars)
 		return runCacheStage(stdout, stderr, runOpts, cfg, stageRunRequest{
 			mode:                    stageModePrepare,
 			class:                   "alias",

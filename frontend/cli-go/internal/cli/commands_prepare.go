@@ -77,18 +77,19 @@ type PrepareOptions struct {
 	StartupTimeout  time.Duration
 	Verbose         bool
 
-	ImageID           string
-	PsqlArgs          []string
-	Params            []client.ParamSpec
-	LiquibaseArgs     []string
-	LiquibaseExec     string
-	LiquibaseExecMode string
-	LiquibaseEnv      map[string]string
-	WorkDir           string
-	Stdin             *string
-	PrepareKind       string
-	PlanOnly          bool
-	CompositeRun      bool
+	ImageID               string
+	PsqlArgs              []string
+	Params                []client.ParamSpec
+	AllowUndeclaredParams bool
+	LiquibaseArgs         []string
+	LiquibaseExec         string
+	LiquibaseExecMode     string
+	LiquibaseEnv          map[string]string
+	WorkDir               string
+	Stdin                 *string
+	PrepareKind           string
+	PlanOnly              bool
+	CompositeRun          bool
 	// DisableControlPrompt prevents interactive detach/stop controls when the
 	// caller cannot safely release temporary prepare inputs before job completion.
 	DisableControlPrompt bool
@@ -331,17 +332,18 @@ func createPrepareJob(ctx context.Context, opts PrepareOptions, planOnly bool) (
 		}
 	}
 	request := client.PrepareJobRequest{
-		PrepareKind:       prepareKind,
-		ImageID:           opts.ImageID,
-		PsqlArgs:          opts.PsqlArgs,
-		Params:            opts.Params,
-		LiquibaseArgs:     opts.LiquibaseArgs,
-		LiquibaseExec:     opts.LiquibaseExec,
-		LiquibaseExecMode: opts.LiquibaseExecMode,
-		LiquibaseEnv:      opts.LiquibaseEnv,
-		WorkDir:           opts.WorkDir,
-		Stdin:             opts.Stdin,
-		PlanOnly:          planOnly,
+		PrepareKind:           prepareKind,
+		ImageID:               opts.ImageID,
+		PsqlArgs:              opts.PsqlArgs,
+		Params:                opts.Params,
+		AllowUndeclaredParams: opts.AllowUndeclaredParams,
+		LiquibaseArgs:         opts.LiquibaseArgs,
+		LiquibaseExec:         opts.LiquibaseExec,
+		LiquibaseExecMode:     opts.LiquibaseExecMode,
+		LiquibaseEnv:          opts.LiquibaseEnv,
+		WorkDir:               opts.WorkDir,
+		Stdin:                 opts.Stdin,
+		PlanOnly:              planOnly,
 	}
 	accepted, err := createPrepareJobWithSourceSync(ctx, cliClient, opts, request)
 	if err != nil {

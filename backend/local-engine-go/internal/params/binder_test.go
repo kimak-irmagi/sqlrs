@@ -15,7 +15,7 @@ func freelanceSpecs() []Spec {
 		{Name: "orders_per_user", Type: TypeInt, Default: str("10")},
 		{Name: "response_probability", Type: TypeDecimal, Default: str("0.2"), Min: str("0"), Max: str("1")},
 		{Name: "seed", Type: TypeInt, Required: true},
-		{Name: "statement_timeout", Type: TypeString, Impact: ImpactExecution},
+		{Name: "statement_timeout", Type: TypeString},
 	}
 }
 
@@ -36,6 +36,15 @@ func mustBind(t *testing.T, specs []Spec, supplied []Supplied, opts BindOptions)
 	return b
 }
 
+func lookupBoundValue(b *Bound, name string) (Value, bool) {
+	for _, value := range b.Values {
+		if value.Name == name {
+			return value, true
+		}
+	}
+	return Value{}, false
+}
+
 func codes(d Diagnostics) []Code {
 	var out []Code
 	for _, item := range d {
@@ -45,23 +54,17 @@ func codes(d Diagnostics) []Code {
 }
 
 func TestBindAppliesDefaultsAndCanonicalizes(t *testing.T) {
-	b := mustBind(t, freelanceSpecs(), sup("seed", "042", "users", "01000"), BindOptions{})
+	b := mustBind(t, freelanceSpecs(), sup("seed", "042", "users", "0050"), BindOptions{})
 	want := map[string]string{
-		"users": "1000", "orders_per_user": "10", "response_probability": "0.2", "seed": "42",
+		"users": "50", "orders_per_user": "10", "response_probability": "0.2", "seed": "42",
 	}
 	for name, canonical := range want {
-		v, ok := b.Lookup(name)
+		v, ok := lookupBoundValue(b, name)
 		if !ok || v.Canonical != canonical || v.Arg != canonical {
 			t.Fatalf("%s = %+v (%v), want %s", name, v, ok, canonical)
 		}
 	}
-	if v, _ := b.Lookup("orders_per_user"); v.Source != SourceDefault {
-		t.Fatalf("source = %q, want default", v.Source)
-	}
-	if v, _ := b.Lookup("users"); v.Source != SourceCLI || v.Raw != "01000" {
-		t.Fatalf("source/raw = %q/%q", v.Source, v.Raw)
-	}
-	if _, ok := b.Lookup("statement_timeout"); ok {
+	if _, ok := lookupBoundValue(b, "statement_timeout"); ok {
 		t.Fatal("optional parameter without default must stay unset")
 	}
 	var names []string
@@ -126,21 +129,21 @@ func TestBindUnknownWithoutHint(t *testing.T) {
 	}
 }
 
-func TestBindWithoutDeclarationIsImplicitStateString(t *testing.T) {
+func TestBindWithoutDeclarationUsesImplicitStrings(t *testing.T) {
 	b := mustBind(t, nil, sup("x", "01", "y", "hello"), BindOptions{})
-	v, _ := b.Lookup("x")
-	if v.Type != TypeString || v.Impact != ImpactState || v.Canonical != "01" {
+	v, _ := lookupBoundValue(b, "x")
+	if v.Type != TypeString || v.Canonical != "01" {
 		t.Fatalf("implicit value = %+v", v)
 	}
 	if b.Digest() == "" {
-		t.Fatal("implicit state values must enter the identity")
+		t.Fatal("implicit values must enter the identity")
 	}
 }
 
-func TestBindReservedNamesAreImplicitStateWhenDeclared(t *testing.T) {
+func TestBindReservedNamesUseImplicitStringsWithDeclarations(t *testing.T) {
 	b := mustBind(t, []Spec{{Name: "n", Type: TypeInt, Default: str("1")}}, sup("AUTOCOMMIT", "off"), BindOptions{Reserved: reservedPsql})
-	v, ok := b.Lookup("AUTOCOMMIT")
-	if !ok || v.Impact != ImpactState || v.Type != TypeString {
+	v, ok := lookupBoundValue(b, "AUTOCOMMIT")
+	if !ok || v.Type != TypeString {
 		t.Fatalf("reserved value = %+v", v)
 	}
 	_, diags := Bind([]Spec{{Name: "ECHO", Type: TypeString}}, nil, BindOptions{Reserved: reservedPsql})
@@ -163,13 +166,6 @@ func TestBindDuplicates(t *testing.T) {
 	}
 }
 
-func TestBindEmptySourceDefaultsToCLI(t *testing.T) {
-	b := mustBind(t, []Spec{{Name: "n", Type: TypeInt}}, []Supplied{{Name: "n", Raw: "5"}}, BindOptions{})
-	if v, _ := b.Lookup("n"); v.Source != SourceCLI {
-		t.Fatalf("source = %q, want cli", v.Source)
-	}
-}
-
 func TestBindDefaultFailureIsReported(t *testing.T) {
 	// A declaration that validates but whose default is invalid cannot reach Bind;
 	// the declaration check rejects it first.
@@ -187,12 +183,9 @@ func TestBindFileParameters(t *testing.T) {
 	}
 	specs := []Spec{{Name: "seed_file", Type: TypeFile}}
 	b := mustBind(t, specs, sup("seed_file", path), BindOptions{Files: DirFiles{Root: root}})
-	v, _ := b.Lookup("seed_file")
-	if !strings.HasPrefix(v.Canonical, FilePrefix) || v.Arg != path || v.Input == nil || v.Input.Size != 4 {
+	v, _ := lookupBoundValue(b, "seed_file")
+	if !strings.HasPrefix(v.Canonical, FilePrefix) || v.Arg != path {
 		t.Fatalf("file value = %+v", v)
-	}
-	if inputs := b.Inputs(); len(inputs) != 1 || inputs[0].Name != "seed_file" {
-		t.Fatalf("inputs = %+v", inputs)
 	}
 
 	_, diags := Bind(specs, sup("seed_file", path), BindOptions{})
@@ -240,7 +233,7 @@ func TestDirFilesErrors(t *testing.T) {
 			t.Fatalf("Resolve(%s) = %v, want %s", c.path, diag, c.code)
 		}
 	}
-	if in, diag := files.Resolve("f", inside); diag != nil || in.Size != 1 {
+	if in, diag := files.Resolve("f", inside); diag != nil || in.Path != inside || !strings.HasPrefix(in.Digest, FilePrefix) {
 		t.Fatalf("Resolve(inside) = %+v, %v", in, diag)
 	}
 	if _, diag := (DirFiles{}).Resolve("f", outFile); diag != nil {

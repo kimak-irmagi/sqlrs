@@ -54,6 +54,11 @@ type prepareStageResult struct {
 }
 
 func buildStageRuntime(stderr io.Writer, runOpts cli.PrepareOptions, cfg config.LoadedConfig, req stageRunRequest) (stageRuntime, error) {
+	parsed, err := addInlineParams(req.parsed, req.kind)
+	if err != nil {
+		return stageRuntime{}, err
+	}
+	req.parsed = parsed
 	if req.mode == stageModePlan && req.parsed.WatchSpecified {
 		return stageRuntime{}, ExitErrorf(2, "plan does not support --watch/--no-watch")
 	}
@@ -96,6 +101,7 @@ func buildStageRuntime(stderr io.Writer, runOpts cli.PrepareOptions, cfg config.
 		runtime.cleanup = bound.cleanup
 		runtime.opts.PsqlArgs = bound.PsqlArgs
 		runtime.opts.Params = toClientParams(req.parsed.Params)
+		runtime.opts.AllowUndeclaredParams = len(req.parsed.Parameters) > 0
 		runtime.opts.Stdin = bound.Stdin
 		runtime.opts.PrepareKind = "psql"
 	case "lb":

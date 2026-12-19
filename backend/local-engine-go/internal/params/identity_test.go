@@ -1,10 +1,8 @@
 package params
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -25,7 +23,7 @@ func pilotSpecs() []Spec {
 		{Name: "orders_per_user", Type: TypeInt},
 		{Name: "response_probability", Type: TypeDecimal},
 		{Name: "seed", Type: TypeInt},
-		{Name: "statement_timeout", Type: TypeString, Impact: ImpactExecution},
+		{Name: "statement_timeout", Type: TypeString},
 	}
 }
 
@@ -79,15 +77,15 @@ func TestDigestStateChangeChangesDigest(t *testing.T) {
 	}
 }
 
-// P6: execution-only parameters never enter the identity.
-func TestDigestIgnoresExecutionParameters(t *testing.T) {
+func TestDigestIncludesOptionalParameter(t *testing.T) {
 	with := append(baseSupplied(), Supplied{Name: "statement_timeout", Raw: "5s"})
-	if got := digestOf(t, pilotSpecs(), with, BindOptions{}); got != goldenV1 {
-		t.Fatalf("execution parameter changed the digest: %s", got)
+	withDigest := digestOf(t, pilotSpecs(), with, BindOptions{})
+	if withDigest == goldenV1 {
+		t.Fatal("adding an optional parameter must change the digest")
 	}
 	other := append(baseSupplied(), Supplied{Name: "statement_timeout", Raw: "10min"})
-	if digestOf(t, pilotSpecs(), other, BindOptions{}) != goldenV1 {
-		t.Fatal("a different execution value changed the digest")
+	if digestOf(t, pilotSpecs(), other, BindOptions{}) == withDigest {
+		t.Fatal("changing the optional parameter must change the digest")
 	}
 }
 
@@ -119,7 +117,7 @@ func TestDigestFileInputs(t *testing.T) {
 	if b := withFile(write("other/place/seed-copy.csv", "a,b\n")); b != a {
 		t.Fatal("same content at another path changed the digest")
 	}
-	if c := withFile(write("c/seed.csv", "a,b,c\n")); c != goldenV7 || c == a {
+	if c := withFile(write("a/seed.csv", "a,b,c\n")); c != goldenV7 || c == a {
 		t.Fatalf("changed content must change the digest, got %s", c)
 	}
 	crlf := withFile(write("d/seed.csv", "a,b\r\n"))
@@ -141,101 +139,33 @@ func TestDigestTypeTagMatters(t *testing.T) {
 	}
 }
 
-// B1: no state parameter, no identity section.
-func TestDigestOmittedWithoutStateParameters(t *testing.T) {
+// B1: no bound parameters, no identity section.
+func TestDigestOmittedWithoutBoundParameters(t *testing.T) {
 	if got := (*Bound)(nil).Digest(); got != "" {
 		t.Fatalf("nil Bound digest = %q", got)
 	}
 	if got := (&Bound{}).Digest(); got != "" {
 		t.Fatalf("empty digest = %q", got)
 	}
-	onlyExec := mustBind(t, pilotSpecs()[4:], sup("statement_timeout", "5s"), BindOptions{})
-	if got := onlyExec.Digest(); got != "" {
-		t.Fatalf("execution-only run must have no digest, got %q", got)
+	optional := []Spec{{Name: "statement_timeout", Type: TypeString}}
+	if got := mustBind(t, optional, nil, BindOptions{}).Digest(); got != "" {
+		t.Fatalf("an unset optional parameter must have no digest, got %q", got)
 	}
 	if got := mustBind(t, nil, nil, BindOptions{}).Digest(); got != "" {
 		t.Fatalf("no parameters must have no digest, got %q", got)
 	}
 }
 
-func TestDigestExecutionFileIsSkipped(t *testing.T) {
+func TestDigestIncludesFileOnlyInput(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "x.csv")
 	if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	specs := []Spec{{Name: "f", Type: TypeFile, Impact: ImpactExecution}}
+	specs := []Spec{{Name: "f", Type: TypeFile}}
 	b := mustBind(t, specs, sup("f", path), BindOptions{Files: DirFiles{Root: root}})
-	if b.Digest() != "" {
-		t.Fatal("an execution-only file must not enter the identity")
-	}
-	if len(b.Inputs()) != 1 {
-		t.Fatal("it is still an input of the run")
-	}
-	if (*Bound)(nil).Inputs() != nil {
-		t.Fatal("nil Bound has no inputs")
-	}
-}
-
-func TestDigestSecretsAreNeverHashedInClear(t *testing.T) {
-	b := &Bound{Values: []Value{
-		{Name: "token", Type: TypeString, Impact: ImpactState, Secret: true, Canonical: "s3cret", Arg: "s3cret"},
-	}}
-	if b.Digest() != "" {
-		t.Fatal("secret values are not part of the digest in this version")
-	}
-}
-
-func TestManifestRedactsSecretsAndPaths(t *testing.T) {
-	root := t.TempDir()
-	path := filepath.Join(root, "seed.csv")
-	if err := os.WriteFile(path, []byte("a,b\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	specs := append(pilotSpecs(), Spec{Name: "seed_file", Type: TypeFile})
-	in := append(baseSupplied(), Supplied{Name: "seed_file", Raw: path}, Supplied{Name: "statement_timeout", Raw: "5s"})
-	b := mustBind(t, specs, in, BindOptions{Files: DirFiles{Root: root}})
-	b.Values = append(b.Values, Value{Name: "token", Type: TypeString, Impact: ImpactExecution, Secret: true, Canonical: "hunter2", Source: SourceCLI})
-
-	m := b.Manifest()
-	raw, err := json.Marshal(m)
-	if err != nil {
-		t.Fatal(err)
-	}
-	text := string(raw)
-	if strings.Contains(text, "hunter2") {
-		t.Fatalf("secret leaked into the manifest: %s", text)
-	}
-	if strings.Contains(text, root) {
-		t.Fatalf("file path leaked into the manifest: %s", text)
-	}
-	if m.Schema != SchemaTag || m.ParamsDigest != b.Digest() {
-		t.Fatalf("manifest header: %+v", m)
-	}
-	entries := map[string]ManifestEntry{}
-	for _, e := range m.Params {
-		entries[e.Name] = e
-	}
-	if e := entries["token"]; e.Value != Redacted || e.InIdentity {
-		t.Fatalf("token entry = %+v", e)
-	}
-	if e := entries["seed_file"]; e.Digest == "" || e.Size != 4 || e.Value != "" || !e.InIdentity {
-		t.Fatalf("file entry = %+v", e)
-	}
-	if e := entries["statement_timeout"]; e.InIdentity || e.Value != "5s" {
-		t.Fatalf("execution entry = %+v", e)
-	}
-	if e := entries["seed"]; !e.InIdentity || e.Value != "42" {
-		t.Fatalf("state entry = %+v", e)
-	}
-	if empty := (*Bound)(nil).Manifest(); empty.Schema != SchemaTag || len(empty.Params) != 0 {
-		t.Fatalf("nil manifest = %+v", empty)
-	}
-}
-
-func TestLookupOnNil(t *testing.T) {
-	if _, ok := (*Bound)(nil).Lookup("x"); ok {
-		t.Fatal("nil Bound has no values")
+	if b.Digest() == "" {
+		t.Fatal("a file parameter must contribute to the identity")
 	}
 }
 

@@ -2629,12 +2629,16 @@ components:
           type: array
           description: |
             Parameter declaration of the recipe. Values are supplied as `psql`
-            variables (`-v name=value`) in `psql_args`; the engine binds them
-            to the declaration, canonicalizes them and includes the
-            `state` parameters and file digests in the state identity. Binding
-            errors are reported before any container is started.
+            variables (`-v name=value`) in `psql_args`. Each bound parameter
+            contributes to the state identity through its canonical value or,
+            for a file parameter, its content digest. Binding errors are
+            reported before any container is started.
           items:
             $ref: "#/components/schemas/ParameterSpec"
+        allow_undeclared_params:
+          type: boolean
+          default: false
+          description: Treat native variables outside the inline declarations of a direct invocation as strings.
     CacheExplainPrepareRequestLiquibase:
       type: object
       additionalProperties: false
@@ -2723,7 +2727,8 @@ components:
       required:
         - name
         - type
-      description: Declaration of one recipe parameter.
+      description: |
+        Declaration of a recipe parameter whose bound value contributes to the state identity.
       properties:
         name:
           type: string
@@ -2738,12 +2743,6 @@ components:
         default:
           type: string
           description: Default value as a literal of the type.
-        impact:
-          type: string
-          enum: [state, execution]
-          description: |
-            `state` (default) parameters take part in the state identity;
-            `execution` parameters never do.
         secret:
           type: boolean
           description: Not supported yet; a declaration with `secret` is rejected.
@@ -2791,12 +2790,16 @@ components:
           type: array
           description: |
             Parameter declaration of the recipe. Values are supplied as `psql`
-            variables (`-v name=value`) in `psql_args`; the engine binds them
-            to the declaration, canonicalizes them and includes the
-            `state` parameters and file digests in the state identity. Binding
-            errors are reported before any container is started.
+            variables (`-v name=value`) in `psql_args`. Each bound parameter
+            contributes to the state identity through its canonical value or,
+            for a file parameter, its content digest. Binding errors are
+            reported before any container is started.
           items:
             $ref: "#/components/schemas/ParameterSpec"
+        allow_undeclared_params:
+          type: boolean
+          default: false
+          description: Treat native variables outside the inline declarations of a direct invocation as strings.
         plan_only:
           type: boolean
           description: When true, only the plan is computed and no instance is created.

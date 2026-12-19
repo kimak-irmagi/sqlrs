@@ -331,7 +331,11 @@ func (r runner) run(args []string) error {
 			if err != nil {
 				return err
 			}
-			alias.Args = aliasPrepareArgs(alias, aliasPath, cmdCtx.cwd, invocation.Vars)
+			vars, err := appendAliasParams(alias, invocation.Vars, invocation.Parameters)
+			if err != nil {
+				return err
+			}
+			alias.Args = aliasPrepareArgs(alias, aliasPath, cmdCtx.cwd, vars)
 			prepareOpts := cmdCtx.prepareOptions(len(commands) > 1)
 			parsed := prepareArgs{
 				Image:          alias.Image,
@@ -443,7 +447,11 @@ func (r runner) run(args []string) error {
 			if err != nil {
 				return err
 			}
-			alias.Args = aliasPrepareArgs(alias, aliasPath, cmdCtx.cwd, invocation.Vars)
+			vars, err := appendAliasParams(alias, invocation.Vars, invocation.Parameters)
+			if err != nil {
+				return err
+			}
+			alias.Args = aliasPrepareArgs(alias, aliasPath, cmdCtx.cwd, vars)
 			return runPlanStageRequest(r.deps.stdout, r.deps.stderr, cmdCtx.prepareOptions(false), cmdCtx.cfgResult, stageRunRequest{
 				mode:                    stageModePlan,
 				class:                   "alias",

@@ -18,7 +18,6 @@ import (
 	"github.com/sqlrs/engine-local/internal/deletion"
 	"github.com/sqlrs/engine-local/internal/instanceaccess"
 	"github.com/sqlrs/engine-local/internal/managedidentity"
-	"github.com/sqlrs/engine-local/internal/params"
 	"github.com/sqlrs/engine-local/internal/prepare/queue"
 	"github.com/sqlrs/engine-local/internal/runtime"
 	"github.com/sqlrs/engine-local/internal/statefs"
@@ -116,7 +115,6 @@ type preparedRequest struct {
 	psqlInputs           []psqlInput
 	psqlSteps            []psqlStep
 	psqlWorkDir          string
-	paramsBound          *params.Bound
 	paramsDigest         string
 	paramFileVars        map[string]struct{}
 	liquibaseLockPaths   []string
@@ -1037,7 +1035,7 @@ func (m *PrepareService) prepareRequest(req Request) (preparedRequest, error) {
 	var prepared preparedRequest
 	switch kind {
 	case "psql":
-		boundParams, err := bindPsqlParams(req.PsqlArgs, req.Params)
+		boundParams, err := bindPsqlParams(req.PsqlArgs, req.Params, req.AllowUndeclaredParams)
 		if err != nil {
 			return preparedRequest{}, err
 		}
@@ -1053,12 +1051,11 @@ func (m *PrepareService) prepareRequest(req Request) (preparedRequest, error) {
 			psqlInputs:     psqlPrepared.inputs,
 			psqlSteps:      psqlPrepared.steps,
 			psqlWorkDir:    psqlPrepared.workDir,
-			paramsBound:    boundParams.bound,
 			paramsDigest:   boundParams.digest,
 			paramFileVars:  boundParams.fileVars,
 		}
 	case "lb":
-		if len(req.Params) != 0 {
+		if len(req.Params) != 0 || req.AllowUndeclaredParams {
 			return preparedRequest{}, ValidationError{Code: "invalid_argument", Message: "parameters are only supported for prepare kind psql"}
 		}
 		cwd, _ := os.Getwd()

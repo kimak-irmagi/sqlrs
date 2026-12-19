@@ -25,7 +25,6 @@ func TestValidateSpecsRejects(t *testing.T) {
 		{"duplicate", []Spec{{Name: "a", Type: TypeInt}, {Name: "a", Type: TypeInt}}, CodeInvalidDeclaration},
 		{"reserved", []Spec{{Name: "ECHO", Type: TypeString}}, CodeInvalidDeclaration},
 		{"unknown type", []Spec{{Name: "a", Type: "float"}}, CodeInvalidDeclaration},
-		{"bad impact", []Spec{{Name: "a", Type: TypeInt, Impact: "maybe"}}, CodeInvalidDeclaration},
 		{"required and default", []Spec{{Name: "a", Type: TypeInt, Required: true, Default: str("1")}}, CodeInvalidDeclaration},
 		{"default of wrong type", []Spec{{Name: "a", Type: TypeInt, Default: str("x")}}, CodeInvalidDeclaration},
 		{"default out of range", []Spec{{Name: "a", Type: TypeInt, Default: str("0"), Min: str("1")}}, CodeInvalidDeclaration},
@@ -62,14 +61,5 @@ func TestValidateSpecsSecretWithDefault(t *testing.T) {
 	got := codes(diags)
 	if len(got) != 2 {
 		t.Fatalf("codes = %v, want invalid_declaration and secret_unsupported", got)
-	}
-}
-
-func TestNormalizeSpecDefaultsToState(t *testing.T) {
-	if got := NormalizeSpec(Spec{Name: "a", Type: TypeInt}).Impact; got != ImpactState {
-		t.Fatalf("default impact = %q, want state (fail-closed)", got)
-	}
-	if got := NormalizeSpec(Spec{Name: "a", Type: TypeInt, Impact: ImpactExecution}).Impact; got != ImpactExecution {
-		t.Fatalf("explicit impact lost: %q", got)
 	}
 }

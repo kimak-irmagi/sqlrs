@@ -15,24 +15,14 @@ type DeclarationOptions struct {
 	Reserved func(name string) bool
 }
 
-// NormalizeSpec fills the defaults of a declaration: the role defaults to
-// ImpactState (fail-closed rule C1).
-func NormalizeSpec(spec Spec) Spec {
-	if spec.Impact == "" {
-		spec.Impact = ImpactState
-	}
-	return spec
-}
-
 // ValidateSpecs checks a declaration list against the declaration rules of the
-// model: name syntax and uniqueness, known type and role, enum values,
+// model: name syntax and uniqueness, known type, enum values,
 // required/default exclusivity, constraint consistency and default validity.
 // It returns all problems in deterministic order.
 func ValidateSpecs(specs []Spec, opts DeclarationOptions) Diagnostics {
 	var out Diagnostics
 	seen := map[string]bool{}
-	for _, raw := range specs {
-		spec := NormalizeSpec(raw)
+	for _, spec := range specs {
 		bad := func(format string, args ...any) {
 			out = append(out, Diagnostic{Code: CodeInvalidDeclaration, Param: spec.Name, Message: fmt.Sprintf(format, args...)})
 		}
@@ -63,9 +53,6 @@ func validateSpec(spec Spec) Diagnostics {
 	default:
 		bad("unknown type %q", spec.Type)
 		return out
-	}
-	if spec.Impact != ImpactState && spec.Impact != ImpactExecution {
-		bad("impact must be %q or %q", ImpactState, ImpactExecution)
 	}
 	if spec.Secret {
 		out = append(out, Diagnostic{Code: CodeSecretUnsupported, Param: spec.Name, Message: "secret parameters are not supported in this version"})

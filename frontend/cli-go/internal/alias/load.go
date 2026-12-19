@@ -126,7 +126,6 @@ type paramYAML struct {
 	Type     string    `yaml:"type"`
 	Required bool      `yaml:"required"`
 	Default  yaml.Node `yaml:"default"`
-	Impact   string    `yaml:"impact"`
 	Secret   bool      `yaml:"secret"`
 	Values   []string  `yaml:"values"`
 	Min      yaml.Node `yaml:"min"`
@@ -152,7 +151,6 @@ func paramsFromYAML(in map[string]paramYAML) []Param {
 			Type:     strings.ToLower(strings.TrimSpace(p.Type)),
 			Required: p.Required,
 			Default:  scalarText(p.Default),
-			Impact:   strings.ToLower(strings.TrimSpace(p.Impact)),
 			Secret:   p.Secret,
 			Values:   p.Values,
 			Min:      scalarText(p.Min),

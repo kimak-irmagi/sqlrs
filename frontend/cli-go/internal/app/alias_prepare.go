@@ -1,11 +1,6 @@
 package app
 
-import (
-	"strings"
-
-	aliaspkg "github.com/sqlrs/cli/internal/alias"
-	"github.com/sqlrs/cli/internal/inputset"
-)
+import "strings"
 
 type prepareAliasInvocation struct {
 	Ref             string
@@ -16,7 +11,8 @@ type prepareAliasInvocation struct {
 	WatchSpecified  bool
 	ProvenancePath  string
 	// Vars holds the `-v name=value` assignments given after `--`.
-	Vars []string
+	Vars       []string
+	Parameters []prepareParam
 }
 
 type planAliasInvocation struct {
@@ -26,7 +22,8 @@ type planAliasInvocation struct {
 	RefKeepWorktree bool
 	ProvenancePath  string
 	// Vars holds the `-v name=value` assignments given after `--`.
-	Vars []string
+	Vars       []string
+	Parameters []prepareParam
 }
 
 func parsePrepareAliasArgs(args []string) (prepareAliasInvocation, bool, error) {
@@ -42,6 +39,13 @@ func parsePrepareAliasArgs(args []string) (prepareAliasInvocation, bool, error) 
 		case arg == "--no-watch":
 			opts.Watch = false
 			opts.WatchSpecified = true
+		case isParamFlag(arg):
+			param, last, err := readParamFlag(args, i, false)
+			if err != nil {
+				return opts, false, err
+			}
+			opts.Parameters = append(opts.Parameters, param)
+			i = last
 		case arg == "--provenance-path":
 			if i+1 >= len(args) {
 				return opts, false, ExitErrorf(2, "Missing value for --provenance-path")
@@ -122,6 +126,13 @@ func parsePlanAliasArgs(args []string) (planAliasInvocation, bool, error) {
 			return opts, true, nil
 		case arg == "--watch" || arg == "--no-watch":
 			return opts, false, ExitErrorf(2, "plan does not support --watch/--no-watch")
+		case isParamFlag(arg):
+			param, last, err := readParamFlag(args, i, false)
+			if err != nil {
+				return opts, false, err
+			}
+			opts.Parameters = append(opts.Parameters, param)
+			i = last
 		case arg == "--provenance-path":
 			if i+1 >= len(args) {
 				return opts, false, ExitErrorf(2, "Missing value for --provenance-path")
@@ -188,65 +199,4 @@ func parsePlanAliasArgs(args []string) (planAliasInvocation, bool, error) {
 	}
 	opts.RefMode = mode
 	return opts, false, nil
-}
-
-func resolvePrepareAliasPath(workspaceRoot string, cwd string, ref string) (string, error) {
-	return resolvePrepareAliasPathWithFS(workspaceRoot, cwd, ref, inputset.OSFileSystem{})
-}
-
-func resolvePrepareAliasPathWithFS(workspaceRoot string, cwd string, ref string, fs inputset.FileSystem) (string, error) {
-	target, err := aliaspkg.ResolveTargetWithFS(aliaspkg.ResolveOptions{
-		WorkspaceRoot: workspaceRoot,
-		CWD:           cwd,
-		Ref:           ref,
-		Class:         aliaspkg.ClassPrepare,
-	}, fs)
-	if err != nil {
-		return "", wrapAliasResolveError(aliaspkg.ClassPrepare, err)
-	}
-	return target.Path, nil
-}
-
-func buildPrepareAliasCommandArgs(alias aliaspkg.Definition, invocation prepareAliasInvocation) []string {
-	args := make([]string, 0, len(alias.Args)+3)
-	args = appendRefArgs(args, invocation.GitRef, invocation.RefMode, invocation.RefKeepWorktree)
-	if invocation.WatchSpecified {
-		if invocation.Watch {
-			args = append(args, "--watch")
-		} else if strings.TrimSpace(invocation.GitRef) == "" {
-			args = append(args, "--no-watch")
-		}
-	}
-	if strings.TrimSpace(alias.Image) != "" {
-		args = append(args, "--image", strings.TrimSpace(alias.Image))
-	}
-	args = append(args, "--")
-	args = append(args, alias.Args...)
-	return args
-}
-
-func buildPlanAliasCommandArgs(alias aliaspkg.Definition, invocation planAliasInvocation) []string {
-	args := make([]string, 0, len(alias.Args)+3)
-	args = appendRefArgs(args, invocation.GitRef, invocation.RefMode, invocation.RefKeepWorktree)
-	if strings.TrimSpace(alias.Image) != "" {
-		args = append(args, "--image", strings.TrimSpace(alias.Image))
-	}
-	args = append(args, "--")
-	args = append(args, alias.Args...)
-	return args
-}
-
-func appendRefArgs(dst []string, gitRef string, refMode string, refKeepWorktree bool) []string {
-	gitRef = strings.TrimSpace(gitRef)
-	if gitRef == "" {
-		return dst
-	}
-	dst = append(dst, "--ref", gitRef)
-	if strings.TrimSpace(refMode) != "" && refMode != "worktree" {
-		dst = append(dst, "--ref-mode", refMode)
-	}
-	if refKeepWorktree {
-		dst = append(dst, "--ref-keep-worktree")
-	}
-	return dst
 }
