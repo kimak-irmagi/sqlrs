@@ -38,11 +38,22 @@ type CacheStatus struct {
 }
 
 type CacheExplainPrepareResponse struct {
-	Decision        string `json:"decision"`
-	ReasonCode      string `json:"reason_code,omitempty"`
-	Signature       string `json:"signature,omitempty"`
-	MatchedStateID  string `json:"matched_state_id,omitempty"`
-	ResolvedImageID string `json:"resolved_image_id,omitempty"`
+	Decision        string                  `json:"decision"`
+	ReasonCode      string                  `json:"reason_code,omitempty"`
+	Signature       string                  `json:"signature,omitempty"`
+	MatchedStateID  string                  `json:"matched_state_id,omitempty"`
+	ResolvedImageID string                  `json:"resolved_image_id,omitempty"`
+	Parameters      []CacheExplainParameter `json:"parameters,omitempty"`
+}
+
+// CacheExplainParameter is an effective parameter reported by the engine.
+type CacheExplainParameter struct {
+	Name   string  `json:"name"`
+	Type   string  `json:"type"`
+	Source string  `json:"source"`
+	Value  *string `json:"value,omitempty"`
+	Path   string  `json:"path,omitempty"`
+	Hash   string  `json:"hash,omitempty"`
 }
 
 type ListFilters struct {

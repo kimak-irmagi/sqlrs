@@ -2712,6 +2712,31 @@ components:
             - type: string
             - type: "null"
           description: Resolved image id when the engine can report it.
+        parameters:
+          type: array
+          description: Effective psql parameter bindings used for the cache decision, ordered by name.
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, type, source]
+            properties:
+              name:
+                type: string
+              type:
+                type: string
+                enum: [string, int, bool, enum, decimal, file]
+              source:
+                type: string
+                enum: [argument, default]
+              value:
+                type: string
+                description: Canonical value of a non-file parameter. May be empty.
+              path:
+                type: string
+                description: Engine-side path of a file parameter.
+              hash:
+                type: string
+                description: SHA-256 content digest of a file parameter.
     PrepareJobRequest:
       oneOf:
         - $ref: "#/components/schemas/PrepareJobRequestPsql"

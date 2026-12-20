@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/sqlrs/engine-local/internal/params"
 	"github.com/sqlrs/engine-local/internal/prepare/queue"
 )
 
@@ -72,6 +73,16 @@ func (m *PrepareService) CacheExplain(ctx context.Context, req Request) (result 
 		ReasonCode:      "no_matching_state",
 		Signature:       signature,
 		ResolvedImageID: prepared.effectiveImageID(),
+	}
+	for _, value := range prepared.boundParams {
+		parameter := CacheExplainParameter{Name: value.Name, Type: value.Type, Source: value.Source}
+		if value.Type == params.TypeFile {
+			parameter.Path = value.Arg
+			parameter.Hash = value.Canonical
+		} else {
+			parameter.Value = &value.Canonical
+		}
+		result.Parameters = append(result.Parameters, parameter)
 	}
 	if cached {
 		result.Decision = "hit"

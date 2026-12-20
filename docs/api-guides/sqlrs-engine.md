@@ -1796,7 +1796,17 @@ a job, instance, or mutate cache state.
   "reason_code": "string",
   "signature": "string",
   "matched_state_id": "string",
-  "resolved_image_id": "string"
+  "resolved_image_id": "string",
+  "parameters": [
+    {
+      "name": "string",
+      "type": "string",
+      "source": "argument",
+      "value": "string",
+      "path": "string",
+      "hash": "string"
+    }
+  ]
 }
 ```
 
@@ -8929,7 +8939,17 @@ xor
   "reason_code": "string",
   "signature": "string",
   "matched_state_id": "string",
-  "resolved_image_id": "string"
+  "resolved_image_id": "string",
+  "parameters": [
+    {
+      "name": "string",
+      "type": "string",
+      "source": "argument",
+      "value": "string",
+      "path": "string",
+      "hash": "string"
+    }
+  ]
 }
 
 ```
@@ -8973,12 +8993,32 @@ or
 |---|---|---|---|---|
 |» *anonymous*|null|false|none|none|
 
+continued
+
+|Name|Type|Required|Restrictions|Description|
+|---|---|---|---|---|
+|parameters|[object]|false|none|Effective psql parameter bindings used for the cache decision, ordered by name.|
+|» name|string|true|none|none|
+|» type|string|true|none|none|
+|» source|string|true|none|none|
+|» value|string|false|none|Canonical value of a non-file parameter. May be empty.|
+|» path|string|false|none|Engine-side path of a file parameter.|
+|» hash|string|false|none|SHA-256 content digest of a file parameter.|
+
 #### Enumerated Values
 
 |Property|Value|
 |---|---|
 |decision|hit|
 |decision|miss|
+|type|string|
+|type|int|
+|type|bool|
+|type|enum|
+|type|decimal|
+|type|file|
+|source|argument|
+|source|default|
 
 <h2 id="tocS_PrepareJobRequest">PrepareJobRequest</h2>
 <!-- backwards compatibility -->

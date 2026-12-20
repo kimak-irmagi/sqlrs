@@ -17,6 +17,33 @@ import (
 	"github.com/sqlrs/cli/internal/config"
 )
 
+func TestCacheExplainPrintsEngineParameterBindings(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "prepare.sql"), []byte("select :users;\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	value := "60"
+	parameters := []client.CacheExplainParameter{
+		{Name: "users", Type: "int", Source: "argument", Value: &value},
+	}
+	previous := explainPrepareCacheFn
+	t.Cleanup(func() { explainPrepareCacheFn = previous })
+	explainPrepareCacheFn = func(_ context.Context, opts cli.PrepareOptions) (client.CacheExplainPrepareResponse, error) {
+		if len(opts.Params) != 1 || opts.Params[0].Name != "users" {
+			t.Fatalf("unexpected parameters sent to engine: %+v", opts.Params)
+		}
+		return client.CacheExplainPrepareResponse{Decision: "hit", Parameters: parameters}, nil
+	}
+	var output bytes.Buffer
+	args := []string{"explain", "prepare:psql", "--image", "img", "-p", "int:users=060", "--", "-f", "prepare.sql"}
+	if err := runCache(&output, io.Discard, cli.PrepareOptions{}, config.LoadedConfig{}, root, root, args, "json"); err != nil {
+		t.Fatal(err)
+	}
+	if got := decodeCacheExplainResult(t, output.Bytes()).Parameters; !reflect.DeepEqual(got, parameters) {
+		t.Fatalf("parameters = %+v, want %+v", got, parameters)
+	}
+}
+
 func TestCacheExplainMatchesPrepareBindingForRawStage(t *testing.T) {
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "prepare.sql"), []byte("select 1;\n"), 0o600); err != nil {

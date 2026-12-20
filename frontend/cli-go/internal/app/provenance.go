@@ -273,7 +273,8 @@ func cacheExplainResult(trace prepareTraceBase, response client.CacheExplainPrep
 			MatchedStateID:  response.MatchedStateID,
 			ResolvedImageID: response.ResolvedImageID,
 		},
-		Inputs: append([]cli.CacheExplainInput{}, trace.Inputs...),
+		Inputs:     append([]cli.CacheExplainInput{}, trace.Inputs...),
+		Parameters: response.Parameters,
 	}
 	if result.Decision == "" {
 		result.Decision = "miss"

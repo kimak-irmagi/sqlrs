@@ -18,6 +18,7 @@ import (
 	"github.com/sqlrs/engine-local/internal/deletion"
 	"github.com/sqlrs/engine-local/internal/instanceaccess"
 	"github.com/sqlrs/engine-local/internal/managedidentity"
+	"github.com/sqlrs/engine-local/internal/params"
 	"github.com/sqlrs/engine-local/internal/prepare/queue"
 	"github.com/sqlrs/engine-local/internal/runtime"
 	"github.com/sqlrs/engine-local/internal/statefs"
@@ -116,6 +117,7 @@ type preparedRequest struct {
 	psqlSteps            []psqlStep
 	psqlWorkDir          string
 	paramsDigest         string
+	boundParams          []params.Value
 	paramFileVars        map[string]struct{}
 	liquibaseLockPaths   []string
 	liquibaseSearchPaths []string
@@ -1052,6 +1054,7 @@ func (m *PrepareService) prepareRequest(req Request) (preparedRequest, error) {
 			psqlSteps:      psqlPrepared.steps,
 			psqlWorkDir:    psqlPrepared.workDir,
 			paramsDigest:   boundParams.digest,
+			boundParams:    boundParams.values,
 			paramFileVars:  boundParams.fileVars,
 		}
 	case "lb":

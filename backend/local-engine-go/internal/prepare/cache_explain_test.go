@@ -2,12 +2,16 @@ package prepare
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/sqlrs/engine-local/internal/params"
 	"github.com/sqlrs/engine-local/internal/store"
 )
 
@@ -79,6 +83,45 @@ func TestCacheExplainReturnsMiss(t *testing.T) {
 	}
 	if result.MatchedStateID != "" || result.Signature == "" {
 		t.Fatalf("unexpected miss payload: %+v", result)
+	}
+}
+
+func TestCacheExplainReportsEffectiveParameters(t *testing.T) {
+	mgr := newManagerWithQueue(t, &fakeStore{}, newQueueStore(t))
+	dir := t.TempDir()
+	scriptPath := filepath.Join(dir, "prepare.sql")
+	filePath := filepath.Join(dir, "users.csv")
+	data := []byte("id\n1\n")
+	if err := os.WriteFile(scriptPath, []byte("select :users;\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filePath, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	seed, users, empty := "42", "60", ""
+	result, err := mgr.CacheExplain(context.Background(), Request{
+		PrepareKind: "psql",
+		ImageID:     "image-1",
+		PsqlArgs:    []string{"-f", scriptPath, "-v", "users=060", "-v", "seed_file=" + filePath, "-v", "label="},
+		Params: []params.Spec{
+			{Name: "users", Type: params.TypeInt},
+			{Name: "seed", Type: params.TypeInt, Default: &seed},
+			{Name: "seed_file", Type: params.TypeFile},
+			{Name: "optional", Type: params.TypeString},
+			{Name: "label", Type: params.TypeString},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []CacheExplainParameter{
+		{Name: "label", Type: params.TypeString, Source: "argument", Value: &empty},
+		{Name: "seed", Type: params.TypeInt, Source: "default", Value: &seed},
+		{Name: "seed_file", Type: params.TypeFile, Source: "argument", Path: filePath, Hash: fmt.Sprintf("sha256:%x", sha256.Sum256(data))},
+		{Name: "users", Type: params.TypeInt, Source: "argument", Value: &users},
+	}
+	if !reflect.DeepEqual(result.Parameters, want) {
+		t.Fatalf("parameters = %+v, want %+v", result.Parameters, want)
 	}
 }
 

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+
+	"github.com/sqlrs/cli/internal/client"
 )
 
 type CacheExplainPrepareSpec struct {
@@ -30,12 +32,13 @@ type CacheExplainInput struct {
 }
 
 type CacheExplainResult struct {
-	Decision   string                  `json:"decision"`
-	ReasonCode string                  `json:"reasonCode,omitempty"`
-	Prepare    CacheExplainPrepareSpec `json:"prepare"`
-	RefContext *CacheExplainRefContext `json:"refContext,omitempty"`
-	Cache      CacheExplainDecision    `json:"cache"`
-	Inputs     []CacheExplainInput     `json:"inputs"`
+	Decision   string                         `json:"decision"`
+	ReasonCode string                         `json:"reasonCode,omitempty"`
+	Prepare    CacheExplainPrepareSpec        `json:"prepare"`
+	RefContext *CacheExplainRefContext        `json:"refContext,omitempty"`
+	Cache      CacheExplainDecision           `json:"cache"`
+	Inputs     []CacheExplainInput            `json:"inputs"`
+	Parameters []client.CacheExplainParameter `json:"parameters,omitempty"`
 }
 
 func PrintCacheExplain(w io.Writer, result CacheExplainResult, output string) error {
@@ -83,6 +86,17 @@ func PrintCacheExplain(w io.Writer, result CacheExplainResult, output string) er
 			continue
 		}
 		fmt.Fprintf(w, "input[%d]: %s\n", i, input.Path)
+	}
+	if len(result.Parameters) != 0 {
+		fmt.Fprintf(w, "parameter.count: %d\n", len(result.Parameters))
+	}
+	for i, parameter := range result.Parameters {
+		fmt.Fprintf(w, "parameter[%d]: %q type=%s source=%s", i, parameter.Name, parameter.Type, parameter.Source)
+		if parameter.Value != nil {
+			fmt.Fprintf(w, " value=%q\n", *parameter.Value)
+			continue
+		}
+		fmt.Fprintf(w, " path=%q hash=%s\n", parameter.Path, parameter.Hash)
 	}
 	return nil
 }

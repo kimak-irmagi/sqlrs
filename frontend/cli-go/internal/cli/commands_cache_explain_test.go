@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/sqlrs/cli/internal/client"
 )
 
 func TestPrintCacheUsage(t *testing.T) {
@@ -77,5 +79,43 @@ func TestPrintCacheExplainHumanAndJSON(t *testing.T) {
 func TestIsCommandTokenIncludesCache(t *testing.T) {
 	if !isCommandToken("cache") {
 		t.Fatalf("expected cache to be a command token")
+	}
+}
+
+func TestPrintCacheExplainParameters(t *testing.T) {
+	label := "first\nsecond"
+	result := CacheExplainResult{
+		Decision: "hit",
+		Prepare:  CacheExplainPrepareSpec{Kind: "psql"},
+		Parameters: []client.CacheExplainParameter{
+			{Name: "label", Type: "string", Source: "default", Value: &label},
+			{Name: "seed_file", Type: "file", Source: "argument", Path: "/data/users file.csv", Hash: "sha256:abc"},
+		},
+	}
+	var human bytes.Buffer
+	if err := PrintCacheExplain(&human, result, "human"); err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{
+		"parameter.count: 2",
+		`parameter[0]: "label" type=string source=default value="first\nsecond"`,
+		`parameter[1]: "seed_file" type=file source=argument path="/data/users file.csv" hash=sha256:abc`,
+	} {
+		if !strings.Contains(human.String(), line+"\n") {
+			t.Errorf("missing line %q in %q", line, human.String())
+		}
+	}
+	var machine bytes.Buffer
+	if err := PrintCacheExplain(&machine, result, "json"); err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{
+		`"parameters":[`,
+		`"value":"first\nsecond"`,
+		`"path":"/data/users file.csv","hash":"sha256:abc"`,
+	} {
+		if !strings.Contains(machine.String(), field) {
+			t.Errorf("missing field %q in %q", field, machine.String())
+		}
 	}
 }

@@ -25,6 +25,9 @@ and the implemented interaction flow in
 - Provenance remains a JSON side artifact only.
 - `cache explain` remains read-only and does not create jobs or mutate cache.
 - The design should avoid a second command-binding path just for diagnostics.
+- For psql, the engine returns the parameter bindings computed for the cache
+  decision, including file content digests. The CLI renders these bindings
+  alongside its input trace in both human and JSON output.
 
 ## 2. Implemented component split
 

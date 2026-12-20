@@ -120,6 +120,28 @@ input[1]: examples/chinook/prepare.sql sha256:...
 input[2]: examples/chinook/include.sql sha256:...
 ```
 
+For a parameterized psql invocation, the engine also reports the effective
+bindings. For example, `sqlrs cache explain prepare freelance -p users=060`
+reports `users` as an `int` with the canonical value `60`:
+
+```text
+parameter.count: 4
+parameter[0]: "orders_per_user" type=int source=default value="10"
+parameter[1]: "response_probability" type=decimal source=default value="0.2"
+parameter[2]: "seed" type=int source=default value="42"
+parameter[3]: "users" type=int source=argument value="60"
+```
+
+The source is `argument` for explicitly supplied values (including tool
+arguments saved in an alias) or `default` for declaration defaults. Every
+reported binding contributes to state identity. An unset optional parameter is
+omitted. A file parameter shows the resolved engine-side path and the SHA-256
+digest of the file contents used for lookup, for example:
+
+```text
+parameter[0]: "seed_file" type=file source=argument path="/workspace/users.csv" hash=sha256:...
+```
+
 For a miss, the current implementation returns:
 
 - `reasonCode: no_matching_state`
@@ -150,6 +172,9 @@ With `--output json`, the command emits one stable object:
     "signature": "sha256:...",
     "matchedStateId": "state-123"
   },
+  "parameters": [
+    {"name": "users", "type": "int", "source": "argument", "value": "60"}
+  ],
   "inputs": [
     {"path": "examples/chinook.prep.s9s.yaml", "hash": "sha256:..."},
     {"path": "examples/chinook/prepare.sql", "hash": "sha256:..."}
@@ -157,8 +182,10 @@ With `--output json`, the command emits one stable object:
 }
 ```
 
-The JSON shape is stable enough for scripting and aligns with the provenance
-artifact written by `--provenance-path`.
+The optional `parameters` array is emitted to stdout with the rest of the
+result. File entries carry `path` and `hash` in place of `value`. Declared
+secrets are currently rejected by the parameter binder. Use ordinary parameter
+arguments only for values that can appear in diagnostic output.
 
 ---
 

@@ -87,7 +87,7 @@ func Bind(specs []Spec, supplied []Supplied, opts BindOptions) (*Bound, Diagnost
 			// ValidateSpecs already proved the default valid for its type.
 			canonical, _ := Canonicalize(spec, *spec.Default)
 			values[spec.Name] = Value{
-				Name: spec.Name, Type: spec.Type,
+				Name: spec.Name, Type: spec.Type, Source: SourceDefault,
 				Canonical: canonical, Arg: canonical,
 			}
 		case spec.Required:
@@ -119,7 +119,7 @@ func bindOne(spec Spec, item Supplied, opts BindOptions) (Value, *Diagnostic) {
 	if source == "" {
 		source = SourceCLI
 	}
-	value := Value{Name: spec.Name, Type: spec.Type}
+	value := Value{Name: spec.Name, Type: spec.Type, Source: SourceArgument}
 	if spec.Type == TypeFile {
 		if opts.Files == nil {
 			return Value{}, &Diagnostic{Code: CodeInputNotFound, Param: spec.Name, Message: "file inputs are not available", Got: item.Raw, Source: source}

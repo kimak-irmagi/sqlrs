@@ -47,6 +47,12 @@ type Supplied struct {
 // SourceCLI identifies a parameter supplied through the command line.
 const SourceCLI = "cli"
 
+// A bound value comes from an invocation argument or the parameter declaration.
+const (
+	SourceArgument = "argument"
+	SourceDefault  = "default"
+)
+
 // Input is an external file input: its content digest, not its path, takes part
 // in the identity.
 type Input struct {
@@ -56,8 +62,9 @@ type Input struct {
 
 // Value is one bound parameter after canonicalization.
 type Value struct {
-	Name string
-	Type Type
+	Name   string
+	Type   Type
+	Source string
 	// Canonical is the canonical form used for identity. For files it is the
 	// content digest "sha256:<hex>".
 	Canonical string

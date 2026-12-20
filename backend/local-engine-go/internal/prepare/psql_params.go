@@ -35,6 +35,8 @@ type psqlParams struct {
 	args []string
 	// digest is ParamsDigest, "" when the identity has no parameter section.
 	digest string
+	// values are the bindings used for the digest and cache explanation.
+	values []params.Value
 	// fileVars names the variables whose value is a host file path that must be
 	// mapped to the container path.
 	fileVars map[string]struct{}
@@ -107,7 +109,7 @@ func bindPsqlParams(args []string, specs []params.Spec, allowUndeclared bool) (p
 			Details: diags.Error(),
 		}
 	}
-	out := psqlParams{digest: bound.Digest(), fileVars: map[string]struct{}{}}
+	out := psqlParams{digest: bound.Digest(), values: bound.Values, fileVars: map[string]struct{}{}}
 	rewritten := make([]string, 0, 2*len(bound.Values)+len(rest))
 	for _, v := range bound.Values {
 		rewritten = append(rewritten, "-v", v.Name+"="+v.Arg)

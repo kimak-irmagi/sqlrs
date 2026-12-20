@@ -24,6 +24,9 @@ bounded diagnostics surface:
   идентичным существующему пути `plan` / `prepare`.
 - Provenance остается только JSON side artifact.
 - `cache explain` остается read-only и не создает jobs и не мутирует cache.
+- Для psql движок возвращает связанные параметры, использованные при проверке
+  кеша, включая хеши содержимого файлов. CLI выводит их вместе со списком
+  входов в текстовом и JSON-форматах.
 - Дизайн должен избегать второго command-binding path только ради diagnostics.
 
 ## 2. Реализованный component split
