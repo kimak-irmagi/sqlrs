@@ -76,14 +76,12 @@ type Definition struct {
 // engine before any container starts; the CLI only parses and forwards it.
 // Default, Min and Max keep the literal text written in the YAML file.
 type Param struct {
-	Name     string   `json:"name"`
-	Type     string   `json:"type"`
-	Required bool     `json:"required,omitempty"`
-	Default  *string  `json:"default,omitempty"`
-	Secret   bool     `json:"secret,omitempty"`
-	Values   []string `json:"values,omitempty"`
-	Min      *string  `json:"min,omitempty"`
-	Max      *string  `json:"max,omitempty"`
+	Name    string   `json:"name"`
+	Type    string   `json:"type"`
+	Default *string  `json:"default,omitempty"`
+	Values  []string `json:"values,omitempty"`
+	Min     *string  `json:"min,omitempty"`
+	Max     *string  `json:"max,omitempty"`
 }
 
 // Issue is one static validation finding.

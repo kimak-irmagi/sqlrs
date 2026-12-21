@@ -24,9 +24,8 @@ params:
   users: {type: int, default: 1000, min: 1}
   region: {type: Enum, values: [eu, us], default: eu}
   p: {type: decimal, default: 0.20, min: 0, max: 1}
-  seed: {type: int, required: true}
+  seed: {type: int}
   timeout: {type: string}
-  token: {type: string, secret: true}
 `)
 	def, err := loadPrepareAlias(path)
 	if err != nil {
@@ -36,7 +35,7 @@ params:
 	for _, p := range def.Params {
 		names = append(names, p.Name)
 	}
-	if !reflect.DeepEqual(names, []string{"p", "region", "seed", "timeout", "token", "users"}) {
+	if !reflect.DeepEqual(names, []string{"p", "region", "seed", "timeout", "users"}) {
 		t.Fatalf("names = %v", names)
 	}
 	byName := map[string]Param{}
@@ -49,11 +48,11 @@ params:
 	if r := byName["region"]; r.Type != "enum" || !reflect.DeepEqual(r.Values, []string{"eu", "us"}) || *r.Default != "eu" {
 		t.Fatalf("enum: %+v", r)
 	}
-	if s := byName["seed"]; !s.Required || s.Default != nil {
+	if s := byName["seed"]; s.Type != "int" || s.Default != nil {
 		t.Fatalf("seed: %+v", s)
 	}
-	if byName["timeout"].Type != "string" || !byName["token"].Secret || *byName["users"].Min != "1" {
-		t.Fatalf("flags: %+v", byName)
+	if byName["timeout"].Type != "string" || *byName["users"].Min != "1" {
+		t.Fatalf("params: %+v", byName)
 	}
 }
 

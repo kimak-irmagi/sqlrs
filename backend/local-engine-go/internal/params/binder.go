@@ -30,7 +30,7 @@ type BindOptions struct {
 //   - with a declaration a supplied name that is neither declared nor reserved is
 //     an unknown_parameter error, unless AllowUndeclared is set;
 //   - a declared parameter without a value takes its default, or fails with
-//     missing_required when it is required, or stays unset;
+//     missing_required when it has no default;
 //   - the same name supplied twice with different canonical values is a
 //     duplicate_binding error.
 func Bind(specs []Spec, supplied []Supplied, opts BindOptions) (*Bound, Diagnostics) {
@@ -90,7 +90,7 @@ func Bind(specs []Spec, supplied []Supplied, opts BindOptions) (*Bound, Diagnost
 				Name: spec.Name, Type: spec.Type, Source: SourceDefault,
 				Canonical: canonical, Arg: canonical,
 			}
-		case spec.Required:
+		default:
 			diags = append(diags, Diagnostic{
 				Code:    CodeMissingRequired,
 				Param:   spec.Name,

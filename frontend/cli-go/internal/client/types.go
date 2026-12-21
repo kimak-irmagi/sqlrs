@@ -122,14 +122,12 @@ type PrepareJobRequest struct {
 // ParamSpec mirrors the engine's parameter declaration (see the engine OpenAPI
 // ParameterSpec schema).
 type ParamSpec struct {
-	Name     string   `json:"name"`
-	Type     string   `json:"type"`
-	Required bool     `json:"required,omitempty"`
-	Default  *string  `json:"default,omitempty"`
-	Secret   bool     `json:"secret,omitempty"`
-	Values   []string `json:"values,omitempty"`
-	Min      *string  `json:"min,omitempty"`
-	Max      *string  `json:"max,omitempty"`
+	Name    string   `json:"name"`
+	Type    string   `json:"type"`
+	Default *string  `json:"default,omitempty"`
+	Values  []string `json:"values,omitempty"`
+	Min     *string  `json:"min,omitempty"`
+	Max     *string  `json:"max,omitempty"`
 }
 
 // SourceManifest is the CLI-side representation of the remote source-sync

@@ -1597,7 +1597,20 @@ const inputBody = '{
         "complete": true
       }
     }
-  }
+  },
+  "params": [
+    {
+      "name": "string",
+      "type": "string",
+      "default": "string",
+      "values": [
+        "string"
+      ],
+      "min": "string",
+      "max": "string"
+    }
+  ],
+  "allow_undeclared_params": false
 }';
 const headers = {
   'Content-Type':'application/json',
@@ -1776,7 +1789,20 @@ a job, instance, or mutate cache state.
         "complete": true
       }
     }
-  }
+  },
+  "params": [
+    {
+      "name": "string",
+      "type": "string",
+      "default": "string",
+      "values": [
+        "string"
+      ],
+      "min": "string",
+      "max": "string"
+    }
+  ],
+  "allow_undeclared_params": false
 }
 ```
 
@@ -2291,6 +2317,19 @@ const inputBody = '{
       }
     }
   },
+  "params": [
+    {
+      "name": "string",
+      "type": "string",
+      "default": "string",
+      "values": [
+        "string"
+      ],
+      "min": "string",
+      "max": "string"
+    }
+  ],
+  "allow_undeclared_params": false,
   "plan_only": true
 }';
 const headers = {
@@ -2473,6 +2512,19 @@ an instance; the plan tasks are returned in the job status.
       }
     }
   },
+  "params": [
+    {
+      "name": "string",
+      "type": "string",
+      "default": "string",
+      "values": [
+        "string"
+      ],
+      "min": "string",
+      "max": "string"
+    }
+  ],
+  "allow_undeclared_params": false,
   "plan_only": true
 }
 ```
@@ -8765,7 +8817,20 @@ directory listings, and retry the original request.
         "complete": true
       }
     }
-  }
+  },
+  "params": [
+    {
+      "name": "string",
+      "type": "string",
+      "default": "string",
+      "values": [
+        "string"
+      ],
+      "min": "string",
+      "max": "string"
+    }
+  ],
+  "allow_undeclared_params": false
 }
 
 ```
@@ -8829,7 +8894,20 @@ xor
         "complete": true
       }
     }
-  }
+  },
+  "params": [
+    {
+      "name": "string",
+      "type": "string",
+      "default": "string",
+      "values": [
+        "string"
+      ],
+      "min": "string",
+      "max": "string"
+    }
+  ],
+  "allow_undeclared_params": false
 }
 
 ```
@@ -8843,6 +8921,8 @@ xor
 |psql_args|[string]|true|none|Arguments passed to `psql` (excluding connection flags). Argument<br>ordering is preserved. File paths must already be absolute and<br>normalized for the bound client execution context. With<br>`source_manifest`, they are logical client coordinates and are not<br>opened on the server filesystem.|
 |stdin|string|false|none|SQL content to use for stdin when `psql_args` includes `-f -`.|
 |source_manifest|[SourceManifest](#schemasourcemanifest)|false|none|Optional remote-source manifest attached to file-bearing prepare and<br>cache-explain requests. The server uses this manifest with its scoped<br>content cache to build a virtual workspace for authoritative<br>format-specific input resolution. File-bearing request arguments retain<br>absolute client paths; `workspace_ref` binds those logical coordinates<br>to workspace-relative manifest keys. An empty manifest is a valid<br>first-round handshake and may produce `source_inputs_missing`.|
+|params|[[ParameterSpec](#schemaparameterspec)]|false|none|Parameter declaration of the recipe. Values are supplied as `psql`<br>variables (`-v name=value`) in `psql_args`. Each bound parameter<br>contributes to the state identity through its canonical value or,<br>for a file parameter, its content digest. Binding errors are<br>reported before any container is started.|
+|allow_undeclared_params|boolean|false|none|Treat native variables outside the inline declarations of a direct invocation as strings.|
 
 #### Enumerated Values
 
@@ -9066,6 +9146,19 @@ continued
       }
     }
   },
+  "params": [
+    {
+      "name": "string",
+      "type": "string",
+      "default": "string",
+      "values": [
+        "string"
+      ],
+      "min": "string",
+      "max": "string"
+    }
+  ],
+  "allow_undeclared_params": false,
   "plan_only": true
 }
 
@@ -9084,6 +9177,52 @@ xor
 |Name|Type|Required|Restrictions|Description|
 |---|---|---|---|---|
 |*anonymous*|[PrepareJobRequestLiquibase](#schemapreparejobrequestliquibase)|false|none|none|
+
+<h2 id="tocS_ParameterSpec">ParameterSpec</h2>
+<!-- backwards compatibility -->
+<a id="schemaparameterspec"></a>
+<a id="schema_ParameterSpec"></a>
+<a id="tocSparameterspec"></a>
+<a id="tocsparameterspec"></a>
+
+```json
+{
+  "name": "string",
+  "type": "string",
+  "default": "string",
+  "values": [
+    "string"
+  ],
+  "min": "string",
+  "max": "string"
+}
+
+```
+
+Declaration of a recipe parameter whose bound value contributes to the state identity.
+The invocation must supply a value when the declaration has no default.
+
+### Properties
+
+|Name|Type|Required|Restrictions|Description|
+|---|---|---|---|---|
+|name|string|true|none|Parameter name; equals the `psql` variable name.|
+|type|string|true|none|none|
+|default|string|false|none|Default value as a literal of the type. File parameters cannot have defaults.|
+|values|[string]|false|none|Allowed values of an `enum`.|
+|min|string|false|none|Lower bound for `int` and `decimal`.|
+|max|string|false|none|Upper bound for `int` and `decimal`.|
+
+#### Enumerated Values
+
+|Property|Value|
+|---|---|
+|type|string|
+|type|int|
+|type|bool|
+|type|enum|
+|type|decimal|
+|type|file|
 
 <h2 id="tocS_PrepareJobRequestPsql">PrepareJobRequestPsql</h2>
 <!-- backwards compatibility -->
@@ -9131,6 +9270,19 @@ xor
       }
     }
   },
+  "params": [
+    {
+      "name": "string",
+      "type": "string",
+      "default": "string",
+      "values": [
+        "string"
+      ],
+      "min": "string",
+      "max": "string"
+    }
+  ],
+  "allow_undeclared_params": false,
   "plan_only": true
 }
 
@@ -9145,6 +9297,8 @@ xor
 |psql_args|[string]|true|none|Arguments passed to `psql` (excluding connection flags). Argument<br>ordering is preserved. File paths must be absolute. With<br>`source_manifest`, they are logical client coordinates and are not<br>opened on the server filesystem.|
 |stdin|string|false|none|SQL content to use for stdin when `psql_args` includes `-f -`.|
 |source_manifest|[SourceManifest](#schemasourcemanifest)|false|none|Optional remote-source manifest attached to file-bearing prepare and<br>cache-explain requests. The server uses this manifest with its scoped<br>content cache to build a virtual workspace for authoritative<br>format-specific input resolution. File-bearing request arguments retain<br>absolute client paths; `workspace_ref` binds those logical coordinates<br>to workspace-relative manifest keys. An empty manifest is a valid<br>first-round handshake and may produce `source_inputs_missing`.|
+|params|[[ParameterSpec](#schemaparameterspec)]|false|none|Parameter declaration of the recipe. Values are supplied as `psql`<br>variables (`-v name=value`) in `psql_args`. Each bound parameter<br>contributes to the state identity through its canonical value or,<br>for a file parameter, its content digest. Binding errors are<br>reported before any container is started.|
+|allow_undeclared_params|boolean|false|none|Treat native variables outside the inline declarations of a direct invocation as strings.|
 |plan_only|boolean|false|none|When true, only the plan is computed and no instance is created.|
 
 #### Enumerated Values

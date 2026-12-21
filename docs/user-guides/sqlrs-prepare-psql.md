@@ -161,6 +161,7 @@ When the request carries a parameter declaration (a `psql` prepare alias with
 `params:`, see [sqlrs aliases](sqlrs-aliases.md#parameters-of-a-psql-prepare-alias)),
 the engine binds the variables to it before starting a container:
 
+- a declared parameter must be supplied unless its declaration provides a default;
 - values are converted to a canonical form (`01000` becomes `1000`) and the script
   receives the canonical value;
 - every bound parameter contributes to the identity through its canonical value

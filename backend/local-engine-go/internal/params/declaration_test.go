@@ -1,6 +1,9 @@
 package params
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestValidateSpecsAcceptsFreelanceDeclaration(t *testing.T) {
 	specs := append(freelanceSpecs(),
@@ -25,7 +28,6 @@ func TestValidateSpecsRejects(t *testing.T) {
 		{"duplicate", []Spec{{Name: "a", Type: TypeInt}, {Name: "a", Type: TypeInt}}, CodeInvalidDeclaration},
 		{"reserved", []Spec{{Name: "ECHO", Type: TypeString}}, CodeInvalidDeclaration},
 		{"unknown type", []Spec{{Name: "a", Type: "float"}}, CodeInvalidDeclaration},
-		{"required and default", []Spec{{Name: "a", Type: TypeInt, Required: true, Default: str("1")}}, CodeInvalidDeclaration},
 		{"default of wrong type", []Spec{{Name: "a", Type: TypeInt, Default: str("x")}}, CodeInvalidDeclaration},
 		{"default out of range", []Spec{{Name: "a", Type: TypeInt, Default: str("0"), Min: str("1")}}, CodeInvalidDeclaration},
 		{"default on file", []Spec{{Name: "a", Type: TypeFile, Default: str("x")}}, CodeInvalidDeclaration},
@@ -37,7 +39,6 @@ func TestValidateSpecsRejects(t *testing.T) {
 		{"min above max", []Spec{{Name: "a", Type: TypeInt, Min: str("5"), Max: str("1")}}, CodeInvalidDeclaration},
 		{"bad min literal", []Spec{{Name: "a", Type: TypeInt, Min: str("x")}}, CodeInvalidDeclaration},
 		{"bad max literal", []Spec{{Name: "a", Type: TypeDecimal, Max: str("1e3")}}, CodeInvalidDeclaration},
-		{"secret unsupported", []Spec{{Name: "a", Type: TypeString, Secret: true}}, CodeSecretUnsupported},
 	}
 	for _, c := range cases {
 		diags := ValidateSpecs(c.specs, DeclarationOptions{Reserved: reservedPsql})
@@ -56,10 +57,12 @@ func TestValidateSpecsRejects(t *testing.T) {
 	}
 }
 
-func TestValidateSpecsSecretWithDefault(t *testing.T) {
-	diags := ValidateSpecs([]Spec{{Name: "a", Type: TypeString, Secret: true, Default: str("x")}}, DeclarationOptions{})
-	got := codes(diags)
-	if len(got) != 2 {
-		t.Fatalf("codes = %v, want invalid_declaration and secret_unsupported", got)
+func TestSpecJSONAcceptsLegacyRequired(t *testing.T) {
+	var spec Spec
+	if err := json.Unmarshal([]byte(`{"name":"seed","type":"int","required":true}`), &spec); err != nil {
+		t.Fatal(err)
+	}
+	if _, diags := Bind([]Spec{spec}, nil, BindOptions{}); len(diags) != 1 || diags[0].Code != CodeMissingRequired {
+		t.Fatalf("seed without a default should be required, got %v", diags)
 	}
 }

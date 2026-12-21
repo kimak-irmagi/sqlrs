@@ -17,7 +17,7 @@ type DeclarationOptions struct {
 
 // ValidateSpecs checks a declaration list against the declaration rules of the
 // model: name syntax and uniqueness, known type, enum values,
-// required/default exclusivity, constraint consistency and default validity.
+// constraint consistency and default validity.
 // It returns all problems in deterministic order.
 func ValidateSpecs(specs []Spec, opts DeclarationOptions) Diagnostics {
 	var out Diagnostics
@@ -54,14 +54,8 @@ func validateSpec(spec Spec) Diagnostics {
 		bad("unknown type %q", spec.Type)
 		return out
 	}
-	if spec.Secret {
-		out = append(out, Diagnostic{Code: CodeSecretUnsupported, Param: spec.Name, Message: "secret parameters are not supported in this version"})
-	}
-	if spec.Required && spec.Default != nil {
-		bad("required and default are mutually exclusive")
-	}
-	if spec.Default != nil && (spec.Secret || spec.Type == TypeFile) {
-		bad("default is not allowed for secret and file parameters")
+	if spec.Default != nil && spec.Type == TypeFile {
+		bad("default is not allowed for file parameters")
 	}
 	if spec.Type == TypeEnum {
 		if len(spec.Values) == 0 {
@@ -84,7 +78,7 @@ func validateSpec(spec Spec) Diagnostics {
 	if numeric {
 		out = append(out, validateLimits(spec)...)
 	}
-	if spec.Default != nil && spec.Type != TypeFile && !spec.Secret {
+	if spec.Default != nil && spec.Type != TypeFile {
 		if _, diag := Canonicalize(spec, *spec.Default); diag != nil {
 			bad("default %q is invalid: %s", *spec.Default, diag.Message)
 		}

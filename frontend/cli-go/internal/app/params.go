@@ -218,8 +218,8 @@ func toClientParams(params []aliaspkg.Param) []client.ParamSpec {
 	out := make([]client.ParamSpec, 0, len(params))
 	for _, p := range params {
 		out = append(out, client.ParamSpec{
-			Name: p.Name, Type: p.Type, Required: p.Required, Default: p.Default,
-			Secret: p.Secret, Values: p.Values, Min: p.Min, Max: p.Max,
+			Name: p.Name, Type: p.Type, Default: p.Default,
+			Values: p.Values, Min: p.Min, Max: p.Max,
 		})
 	}
 	return out

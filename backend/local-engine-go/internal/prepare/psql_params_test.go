@@ -19,8 +19,8 @@ func pilotDeclaration() []params.Spec {
 		{Name: "users", Type: params.TypeInt, Default: strp("1000")},
 		{Name: "orders_per_user", Type: params.TypeInt, Default: strp("10")},
 		{Name: "response_probability", Type: params.TypeDecimal, Default: strp("0.2")},
-		{Name: "seed", Type: params.TypeInt, Required: true},
-		{Name: "statement_timeout", Type: params.TypeString},
+		{Name: "seed", Type: params.TypeInt},
+		{Name: "statement_timeout", Type: params.TypeString, Default: strp("0")},
 	}
 }
 
@@ -77,7 +77,11 @@ func TestBindPsqlParamsRewritesToCanonicalFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
-		"-v", "orders_per_user=10", "-v", "response_probability=0.2", "-v", "seed=42", "-v", "users=1000",
+		"-v", "orders_per_user=10",
+		"-v", "response_probability=0.2",
+		"-v", "seed=42",
+		"-v", "statement_timeout=0",
+		"-v", "users=1000",
 		"-f", "x.sql",
 	}
 	if !reflect.DeepEqual(got.args, want) {
@@ -261,7 +265,7 @@ func TestTaskHashIncludesAllBoundParameters(t *testing.T) {
 	}
 	withTimeout := taskHashFor(t, withDecl(psqlRequest("-v", "seed=42", "-v", "statement_timeout=5s")))
 	if withTimeout == base {
-		t.Fatal("adding a timeout must change the task hash")
+		t.Fatal("changing the default timeout must change the task hash")
 	}
 	if taskHashFor(t, withDecl(psqlRequest("-v", "seed=42", "-v", "statement_timeout=10min"))) == withTimeout {
 		t.Fatal("changing the timeout must change the task hash")
@@ -325,8 +329,6 @@ func TestPrepareRequestBindingErrorsBeforeExecution(t *testing.T) {
 		{"missing required", withDecl(psqlRequest()), "missing_required"},
 		{"type mismatch", withDecl(psqlRequest("-v", "seed=abc")), "type_mismatch"},
 		{"unknown", withDecl(psqlRequest("-v", "seed=1", "-v", "bogus=1")), "unknown_parameter"},
-		{"secret", Request{PrepareKind: "psql", ImageID: "i", PsqlArgs: []string{"-c", "select 1"},
-			Params: []params.Spec{{Name: "t", Type: params.TypeString, Secret: true}}}, "secret_unsupported"},
 	}
 	for _, c := range cases {
 		_, err := mgr.prepareRequest(c.req)
@@ -402,7 +404,7 @@ func TestPlanCacheHitForEquivalentParameters(t *testing.T) {
 		t.Fatal("equivalent spellings must hit the cache")
 	}
 	if cached(withDecl(psqlRequest("-v", "seed=42", "-v", "statement_timeout=9s"))) {
-		t.Fatal("adding a timeout must miss the cache")
+		t.Fatal("changing the default timeout must miss the cache")
 	}
 	if cached(withDecl(psqlRequest("-v", "seed=43"))) {
 		t.Fatal("changing the seed must miss the cache")

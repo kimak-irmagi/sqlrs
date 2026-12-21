@@ -123,13 +123,11 @@ func loadDefinition(path string, class Class, fs inputset.FileSystem) (Definitio
 // written as numbers (default, min, max) are kept as nodes so the literal text
 // survives, for example `default: 0.20`.
 type paramYAML struct {
-	Type     string    `yaml:"type"`
-	Required bool      `yaml:"required"`
-	Default  yaml.Node `yaml:"default"`
-	Secret   bool      `yaml:"secret"`
-	Values   []string  `yaml:"values"`
-	Min      yaml.Node `yaml:"min"`
-	Max      yaml.Node `yaml:"max"`
+	Type    string    `yaml:"type"`
+	Default yaml.Node `yaml:"default"`
+	Values  []string  `yaml:"values"`
+	Min     yaml.Node `yaml:"min"`
+	Max     yaml.Node `yaml:"max"`
 }
 
 // paramsFromYAML turns the `params:` mapping into a list sorted by name, so the
@@ -147,14 +145,12 @@ func paramsFromYAML(in map[string]paramYAML) []Param {
 	for _, name := range names {
 		p := in[name]
 		out = append(out, Param{
-			Name:     name,
-			Type:     strings.ToLower(strings.TrimSpace(p.Type)),
-			Required: p.Required,
-			Default:  scalarText(p.Default),
-			Secret:   p.Secret,
-			Values:   p.Values,
-			Min:      scalarText(p.Min),
-			Max:      scalarText(p.Max),
+			Name:    name,
+			Type:    strings.ToLower(strings.TrimSpace(p.Type)),
+			Default: scalarText(p.Default),
+			Values:  p.Values,
+			Min:     scalarText(p.Min),
+			Max:     scalarText(p.Max),
 		})
 	}
 	return out

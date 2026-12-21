@@ -23,7 +23,6 @@ func pilotSpecs() []Spec {
 		{Name: "orders_per_user", Type: TypeInt},
 		{Name: "response_probability", Type: TypeDecimal},
 		{Name: "seed", Type: TypeInt},
-		{Name: "statement_timeout", Type: TypeString},
 	}
 }
 
@@ -77,15 +76,16 @@ func TestDigestStateChangeChangesDigest(t *testing.T) {
 	}
 }
 
-func TestDigestIncludesOptionalParameter(t *testing.T) {
+func TestDigestIncludesAdditionalParameter(t *testing.T) {
+	specs := append(pilotSpecs(), Spec{Name: "statement_timeout", Type: TypeString})
 	with := append(baseSupplied(), Supplied{Name: "statement_timeout", Raw: "5s"})
-	withDigest := digestOf(t, pilotSpecs(), with, BindOptions{})
+	withDigest := digestOf(t, specs, with, BindOptions{})
 	if withDigest == goldenV1 {
-		t.Fatal("adding an optional parameter must change the digest")
+		t.Fatal("adding a parameter must change the digest")
 	}
 	other := append(baseSupplied(), Supplied{Name: "statement_timeout", Raw: "10min"})
-	if digestOf(t, pilotSpecs(), other, BindOptions{}) == withDigest {
-		t.Fatal("changing the optional parameter must change the digest")
+	if digestOf(t, specs, other, BindOptions{}) == withDigest {
+		t.Fatal("changing the parameter must change the digest")
 	}
 }
 
@@ -146,10 +146,6 @@ func TestDigestOmittedWithoutBoundParameters(t *testing.T) {
 	}
 	if got := (&Bound{}).Digest(); got != "" {
 		t.Fatalf("empty digest = %q", got)
-	}
-	optional := []Spec{{Name: "statement_timeout", Type: TypeString}}
-	if got := mustBind(t, optional, nil, BindOptions{}).Digest(); got != "" {
-		t.Fatalf("an unset optional parameter must have no digest, got %q", got)
 	}
 	if got := mustBind(t, nil, nil, BindOptions{}).Digest(); got != "" {
 		t.Fatalf("no parameters must have no digest, got %q", got)

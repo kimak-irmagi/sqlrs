@@ -134,9 +134,9 @@ parameter[3]: "users" type=int source=argument value="60"
 
 The source is `argument` for explicitly supplied values (including tool
 arguments saved in an alias) or `default` for declaration defaults. Every
-reported binding contributes to state identity. An unset optional parameter is
-omitted. A file parameter shows the resolved engine-side path and the SHA-256
-digest of the file contents used for lookup, for example:
+reported binding contributes to state identity. Each declared parameter has
+either a supplied value or a default. A file parameter shows the resolved
+engine-side path and the SHA-256 digest of the contents used for lookup:
 
 ```text
 parameter[0]: "seed_file" type=file source=argument path="/workspace/users.csv" hash=sha256:...
@@ -183,9 +183,8 @@ With `--output json`, the command emits one stable object:
 ```
 
 The optional `parameters` array is emitted to stdout with the rest of the
-result. File entries carry `path` and `hash` in place of `value`. Declared
-secrets are currently rejected by the parameter binder. Use ordinary parameter
-arguments only for values that can appear in diagnostic output.
+result. File entries carry `path` and `hash` in place of `value`. Use
+parameter arguments only for values that can appear in diagnostic output.
 
 ---
 

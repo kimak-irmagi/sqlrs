@@ -14,8 +14,7 @@ func freelanceSpecs() []Spec {
 		{Name: "users", Type: TypeInt, Default: str("1000"), Min: str("1")},
 		{Name: "orders_per_user", Type: TypeInt, Default: str("10")},
 		{Name: "response_probability", Type: TypeDecimal, Default: str("0.2"), Min: str("0"), Max: str("1")},
-		{Name: "seed", Type: TypeInt, Required: true},
-		{Name: "statement_timeout", Type: TypeString},
+		{Name: "seed", Type: TypeInt},
 	}
 }
 
@@ -64,9 +63,6 @@ func TestBindAppliesDefaultsAndCanonicalizes(t *testing.T) {
 			t.Fatalf("%s = %+v (%v), want %s", name, v, ok, canonical)
 		}
 	}
-	if _, ok := lookupBoundValue(b, "statement_timeout"); ok {
-		t.Fatal("optional parameter without default must stay unset")
-	}
 	var names []string
 	for _, v := range b.Values {
 		names = append(names, v.Name)
@@ -110,20 +106,20 @@ func TestBindCollectsAllErrorsInOrder(t *testing.T) {
 
 // A rejected value is reported once; it is neither "missing" nor replaced by the default.
 func TestBindRejectedValueIsNotAlsoMissing(t *testing.T) {
-	specs := []Spec{{Name: "seed", Type: TypeInt, Required: true}, {Name: "users", Type: TypeInt, Default: str("1000")}}
+	specs := []Spec{{Name: "seed", Type: TypeInt}, {Name: "users", Type: TypeInt, Default: str("1000")}}
 	_, diags := Bind(specs, sup("seed", "abc", "users", "x"), BindOptions{})
 	got := codes(diags)
 	if len(got) != 2 || got[0] != CodeTypeMismatch || got[1] != CodeTypeMismatch {
 		t.Fatalf("codes = %v, want one type_mismatch per parameter", got)
 	}
-	_, diags = Bind([]Spec{{Name: "f", Type: TypeFile, Required: true}}, sup("f", "/no/such/file"), BindOptions{Files: DirFiles{}})
+	_, diags = Bind([]Spec{{Name: "f", Type: TypeFile}}, sup("f", "/no/such/file"), BindOptions{Files: DirFiles{}})
 	if got := codes(diags); len(got) != 1 || got[0] != CodeInputNotFound {
 		t.Fatalf("codes = %v, want only input_not_found", got)
 	}
 }
 
 func TestBindUnknownWithoutHint(t *testing.T) {
-	_, diags := Bind([]Spec{{Name: "alpha", Type: TypeString}}, sup("zzzzzzzz", "1"), BindOptions{})
+	_, diags := Bind([]Spec{{Name: "alpha", Type: TypeString, Default: str("")}}, sup("zzzzzzzz", "1"), BindOptions{})
 	if len(diags) != 1 || diags[0].Code != CodeUnknownParameter || strings.Contains(diags[0].Message, "did you mean") {
 		t.Fatalf("diags = %+v", diags)
 	}

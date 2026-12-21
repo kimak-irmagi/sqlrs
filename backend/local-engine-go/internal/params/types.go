@@ -23,18 +23,17 @@ const (
 	TypeFile    Type = "file"
 )
 
-// Spec declares one parameter. Default, Min and Max hold literals in the same
+// Spec declares one parameter. A parameter without a default is required.
+// Default, Min and Max hold literals in the same
 // textual form as run-time values; they are validated and canonicalized by the
 // declaration rules.
 type Spec struct {
-	Name     string   `json:"name"`
-	Type     Type     `json:"type"`
-	Required bool     `json:"required,omitempty"`
-	Default  *string  `json:"default,omitempty"`
-	Secret   bool     `json:"secret,omitempty"`
-	Values   []string `json:"values,omitempty"`
-	Min      *string  `json:"min,omitempty"`
-	Max      *string  `json:"max,omitempty"`
+	Name    string   `json:"name"`
+	Type    Type     `json:"type"`
+	Default *string  `json:"default,omitempty"`
+	Values  []string `json:"values,omitempty"`
+	Min     *string  `json:"min,omitempty"`
+	Max     *string  `json:"max,omitempty"`
 }
 
 // Supplied is one raw value provided for a run, for example by `psql -v`.

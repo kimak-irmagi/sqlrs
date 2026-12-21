@@ -20,11 +20,9 @@ const (
 	CodeDuplicateBinding      Code = "duplicate_binding"
 	CodeInputNotFound         Code = "input_not_found"
 	CodeInputOutsideWorkspace Code = "input_outside_workspace"
-	CodeSecretUnsupported     Code = "secret_unsupported"
 )
 
-// Diagnostic describes one declaration or binding problem. Secret declarations
-// are rejected before binding any values.
+// Diagnostic describes one declaration or binding problem.
 type Diagnostic struct {
 	Code     Code   `json:"code"`
 	Param    string `json:"param"`

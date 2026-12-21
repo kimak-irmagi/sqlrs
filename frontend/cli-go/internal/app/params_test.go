@@ -128,7 +128,7 @@ func TestToClientParams(t *testing.T) {
 		t.Fatal("nil declaration must stay nil")
 	}
 	d, lo := "5", "1"
-	got := toClientParams([]aliaspkg.Param{{Name: "n", Type: "int", Required: false, Default: &d, Min: &lo, Values: []string{"x"}}})
+	got := toClientParams([]aliaspkg.Param{{Name: "n", Type: "int", Default: &d, Min: &lo, Values: []string{"x"}}})
 	if len(got) != 1 || got[0].Name != "n" || *got[0].Default != "5" || *got[0].Min != "1" || got[0].Values[0] != "x" {
 		t.Fatalf("got %+v", got)
 	}
@@ -211,10 +211,10 @@ params:
     default: 0.20
   statement_timeout:
     type: string
+    default: "0"
     impact: execution
   seed:
     type: int
-    required: true
 args:
   - -c
   - select 1
@@ -264,8 +264,8 @@ func TestPrepareAliasSendsDeclarationAndVariables(t *testing.T) {
 	if timeout := byName["statement_timeout"]; timeout["type"] != "string" || timeout["impact"] != nil {
 		t.Fatalf("legacy impact must not be sent: %+v", timeout)
 	}
-	if byName["seed"]["required"] != true {
-		t.Fatalf("required flag lost: %+v", byName["seed"])
+	if seed := byName["seed"]; seed["type"] != "int" || seed["default"] != nil || len(seed) != 2 {
+		t.Fatalf("seed should have only name and type: %+v", seed)
 	}
 	wantArgs := []string{"-c", "select 1", "-v", "seed=042", "-v", "users=5"}
 	if !reflect.DeepEqual(captured.PsqlArgs, wantArgs) {

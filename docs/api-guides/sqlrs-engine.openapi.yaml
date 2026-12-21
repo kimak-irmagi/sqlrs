@@ -2754,6 +2754,7 @@ components:
         - type
       description: |
         Declaration of a recipe parameter whose bound value contributes to the state identity.
+        The invocation must supply a value when the declaration has no default.
       properties:
         name:
           type: string
@@ -2762,15 +2763,9 @@ components:
         type:
           type: string
           enum: [string, int, bool, enum, decimal, file]
-        required:
-          type: boolean
-          description: The value must be supplied; exclusive with `default`.
         default:
           type: string
-          description: Default value as a literal of the type.
-        secret:
-          type: boolean
-          description: Not supported yet; a declaration with `secret` is rejected.
+          description: Default value as a literal of the type. File parameters cannot have defaults.
         values:
           type: array
           items:

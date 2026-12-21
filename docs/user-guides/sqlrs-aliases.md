@@ -250,8 +250,8 @@ image: postgres:17
 params:
   users:                { type: int, default: 1000, min: 1 }
   response_probability: { type: decimal, default: "0.2", min: "0", max: "1" }
-  seed:                 { type: int, required: true }
-  statement_timeout:    { type: string }
+  seed:                 { type: int }
+  statement_timeout:    { type: string, default: "0" }
 args:
   - -f
   - freelance/generate.sql
@@ -270,8 +270,13 @@ values and reports conflicting values as an error.
 Declaration fields:
 
 - `type`: `string`, `int`, `bool`, `enum` (with `values`), `decimal`, `file`;
-- `required` or `default` (not both); `min` / `max` for `int` and `decimal`;
-- `secret` is reserved: a declaration that sets it is rejected for now.
+- `default` supplies a value when the invocation omits it. A parameter without
+  a default must be supplied. File parameters must always be supplied;
+- `min` / `max` set the bounds for `int` and `decimal`.
+
+Remove legacy `required` keys from your aliases. The presence of a default now
+determines whether the caller can omit a value. Parameter values can appear in
+diagnostic output, so use this interface for non-sensitive values.
 
 Every bound parameter contributes to the state identity, including values from
 defaults. For older aliases, remove the obsolete `impact` field. The alias

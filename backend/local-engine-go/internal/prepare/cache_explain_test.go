@@ -107,7 +107,6 @@ func TestCacheExplainReportsEffectiveParameters(t *testing.T) {
 			{Name: "users", Type: params.TypeInt},
 			{Name: "seed", Type: params.TypeInt, Default: &seed},
 			{Name: "seed_file", Type: params.TypeFile},
-			{Name: "optional", Type: params.TypeString},
 			{Name: "label", Type: params.TypeString},
 		},
 	})
