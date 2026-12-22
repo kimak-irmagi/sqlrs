@@ -1,0 +1,31 @@
+kind: psql
+image: postgres:17
+params:
+  seed_file:
+    type: file
+  orders_per_user:
+    type: int
+    default: 3
+    min: 0
+    max: 10000
+  seed:
+    type: int
+    default: 42
+  cancellation_rate:
+    type: decimal
+    default: "0.10"
+    min: "0"
+    max: "1"
+  order_prefix:
+    type: string
+    default: WEB
+  order_distribution:
+    type: enum
+    default: uniform
+    values: [uniform, skewed]
+  create_city_index:
+    type: bool
+    default: false
+args:
+  - -f
+  - online-shop/generate.sql
