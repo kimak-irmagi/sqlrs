@@ -148,7 +148,7 @@ AND stderr_retired_at IS NOT NULL AND manifest_retired_at IS NOT NULL`, id.JobID
 		}
 	}
 	assertTemporaryAbsent(allowed)
-	deletes, err := deletion.NewManager(deletion.Options{Store: f.st, Runtime: runtime, StateFS: f.fs, Access: f.access, StateStoreRoot: f.root})
+	deletes, err := deletion.NewManager(deletion.Options{StateDeletionFence: f.m.GuardStateDeletion, Store: f.st, Runtime: runtime, StateFS: f.fs, Access: f.access, StateStoreRoot: f.root})
 	if err != nil {
 		t.Fatal(err)
 	}

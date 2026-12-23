@@ -291,7 +291,7 @@ func TestMainPathLiquibasePrepareDocker(t *testing.T) {
 	}
 	// Use the public deletion workflow to remove only the final snapshot.
 	// The original recipe/bundle stays identical, so exactly SQL3 must run.
-	deletes, err := deletion.NewManager(deletion.Options{Store: st, Runtime: rt, StateFS: fs, Access: access, StateStoreRoot: root})
+	deletes, err := deletion.NewManager(deletion.Options{StateDeletionFence: m.GuardStateDeletion, Store: st, Runtime: rt, StateFS: fs, Access: access, StateStoreRoot: root})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -60,6 +60,7 @@ func (s *issue174ExecutionPublicationStore) CreateState(ctx context.Context, sta
 // refer to the sole normally planned output, including the locked cache recheck;
 // the adapter first performs the real SQLite read and never invents a row.
 func TestIssue174PsqlColdStateReadAuthority(t *testing.T) {
+	var count int
 	run := func(t *testing.T, failAt int) int {
 		t.Helper()
 		m, prepared, _, db, runtime := newIssue174Workflow(t)
@@ -106,7 +107,15 @@ func TestIssue174PsqlColdStateReadAuthority(t *testing.T) {
 		if output == "" && len(sql.runs) != 0 {
 			t.Fatal("unplanned output reached SQL execution")
 		}
-		if len(metadata.reads) != failAt || status.Status != StatusFailed || status.Result != nil || status.Error == nil || len(sql.runs) > 1 || len(runtime.databases) != 0 || runtime.passwords != 0 {
+		// #171 PA04: only the final state read follows activation.
+		wantActivations := 0
+		if failAt == count {
+			wantActivations = 1
+			if len(sql.runs) != 1 {
+				t.Fatal("final read must follow exactly one SQL execution", len(sql.runs))
+			}
+		}
+		if len(metadata.reads) != failAt || status.Status != StatusFailed || status.Result != nil || status.Error == nil || len(sql.runs) > 1 || len(runtime.databases) != 0 || runtime.passwords != wantActivations {
 			t.Fatal("unreadable state advanced or replayed execution", failAt, status.Error, len(metadata.reads))
 		}
 		peer := issue174ManagerPeer(t, db)
@@ -116,9 +125,8 @@ func TestIssue174PsqlColdStateReadAuthority(t *testing.T) {
 		}
 		return len(metadata.reads)
 	}
-	var count int
 	t.Run("control", func(t *testing.T) { count = run(t, 0) })
-	if count < 3 {
+	if count < 4 {
 		t.Fatal("control missed cold-cache and publication reads", count)
 	}
 	for index := 1; index <= count; index++ {

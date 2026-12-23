@@ -156,6 +156,14 @@ func TestManagedPreparePlanningAndRecovery(t *testing.T) {
 	if err := st.CreateState(ctx, store.StateCreate{StateID: stateID, StateFingerprint: stateID, ImageID: req.ImageID, PrepareKind: "psql", PrepareArgsNormalized: restored.argsNormalized, CreatedAt: job.CreatedAt, LineageRef: job.LineageRef, IdentityDigest: job.IdentityDigest}); err != nil {
 		t.Fatal(err)
 	}
+	// Approved MT01: a positive cache fixture includes canonical readiness.
+	stateDir, err := m.statefs.StateDir(m.stateStoreRoot, req.ImageID, stateID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writeStateBuildMarker(stateDir, m.statefs.Kind()); err != nil {
+		t.Fatal(err)
+	}
 	req.PlanOnly = false
 	second, err := m.CacheExplain(ctx, req)
 	if err != nil || second.Decision != "hit" || second.MatchedStateID != stateID || second.Signature != first.Signature {

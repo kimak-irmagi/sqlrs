@@ -585,12 +585,13 @@ func run(args []string) (int, error) {
 	}
 
 	deleteMgr, err := newDeletionManagerFn(deletion.Options{
-		Access:         access,
-		Store:          store,
-		Conn:           conntrack.Noop{},
-		Runtime:        rt,
-		StateFS:        stateFS,
-		StateStoreRoot: stateStoreRoot,
+		StateDeletionFence: prepareSvc.GuardStateDeletion,
+		Access:             access,
+		Store:              store,
+		Conn:               conntrack.Noop{},
+		Runtime:            rt,
+		StateFS:            stateFS,
+		StateStoreRoot:     stateStoreRoot,
 	})
 	if err != nil {
 		return 1, fmt.Errorf("delete manager: %v", err)

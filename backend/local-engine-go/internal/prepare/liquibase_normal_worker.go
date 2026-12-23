@@ -22,7 +22,7 @@ import (
 
 // normalLiquibaseJournal is the local worker's consumer-owned capability set.
 // Reads never grant replay authority. Installation is separate and psql keeps
-// its previous executor. See issue89-normal-path-storage-extraction.md §2.
+// its previous executor. See issue89-normal-path-storage-extraction.md Р’В§2.
 type normalLiquibaseJournal interface {
 	queue.Store
 	liquibaseBindingQueue
@@ -242,8 +242,23 @@ func (c *jobCoordinator) runObservedContainerLiquibase(ctx context.Context, runn
 		}
 		if working == nil && task.Cached != nil && *task.Cached {
 			if err := preparecost.ObserveCall(ctx, preparecost.StepStatus, func(child context.Context) error {
-				return m.updateTaskStatus(child, jobID, task.TaskID, StatusSucceeded, nil, strPtr(m.normalTimestamp()), nil)
+				// A projected hit is not a lasting reference. Revalidate exact
+				// managed readiness under the same descriptor as removal, then
+				// publish its unfinished-job output pin before releasing it.
+				// Issue171 delivery plan Р’В§4A, A04.
+				return withEvictLock(child, m.stateStoreRoot, func() error {
+					if _, found, err := m.loadManagedState(child, task.OutputStateID, p); err != nil {
+						return err
+					} else if !found {
+						return fmt.Errorf("cached source disappeared before admission")
+					}
+					return q.UpdateTask(child, jobID, task.TaskID, queue.TaskUpdate{Status: strPtr(StatusSucceeded), FinishedAt: strPtr(m.normalTimestamp())})
+				})
 			}); err != nil {
+				m.pauseContainerLiquibase(jobID, err)
+				return preparecost.Failed
+			}
+			if err := m.appendEvent(jobID, Event{Type: "task", TaskID: task.TaskID, Status: StatusSucceeded, Ts: m.normalTimestamp()}); err != nil {
 				m.pauseContainerLiquibase(jobID, err)
 				return preparecost.Failed
 			}
@@ -664,16 +679,36 @@ func (m *PrepareService) observeStartNormalLiquibaseSession(ctx context.Context,
 		CaptureHelperDigest: helperDigest, ProtectedConfigRef: protectedRef, CreatedAt: m.normalTimestamp()}
 	session, err = preparecost.Observe(ctx, preparecost.SessionPlan, func(child context.Context) (queue.LiquibaseSessionRecord, error) {
 		launch := queue.LiquibaseSessionLaunch{Session: session, Clone: clone, FirstTaskID: task.TaskID, ExecutionDigest: binding.Digest, HelperLeaseID: "session-helper-" + id}
-		if retained != nil {
-			journal, ok := q.(planningDBJournal)
-			if !ok {
-				return queue.LiquibaseSessionRecord{}, queue.ErrPlanningSchema
+		plan := func() (queue.LiquibaseSessionRecord, error) {
+			if retained != nil {
+				journal, ok := q.(planningDBJournal)
+				if !ok {
+					return queue.LiquibaseSessionRecord{}, queue.ErrPlanningSchema
+				}
+				return preparecost.Observe(child, preparecost.PlanDBTransfer, func(ctx context.Context) (queue.LiquibaseSessionRecord, error) {
+					return journal.TransferPlanningDBToFirstSession(ctx, launch)
+				})
 			}
-			return preparecost.Observe(child, preparecost.PlanDBTransfer, func(ctx context.Context) (queue.LiquibaseSessionRecord, error) {
-				return journal.TransferPlanningDBToFirstSession(ctx, launch)
-			})
+			return q.PlanLiquibaseSession(child, launch)
 		}
-		return q.PlanLiquibaseSession(child, launch)
+		if clone.SourceKind != "state" {
+			return plan()
+		}
+		// #171 §4A: the session cursor becomes an independent owner.
+		// Validate the exact source before committing the launch. The
+		// runtime itself starts only after the descriptor has been released.
+		var planned queue.LiquibaseSessionRecord
+		err := withEvictLock(child, m.stateStoreRoot, func() error {
+			if _, found, err := m.loadManagedState(child, clone.SourceStateID, p); err != nil {
+				return err
+			} else if !found {
+				return fmt.Errorf("session source disappeared before admission")
+			}
+			var err error
+			planned, err = plan()
+			return err
+		})
+		return planned, err
 	})
 	if err != nil {
 		return nil, err
@@ -835,7 +870,7 @@ func (m *PrepareService) observeExecuteNormalLiquibaseStep(ctx context.Context, 
 	if err != nil {
 		return err
 	}
-	if problem := m.ensureCacheCapacity(ctx, w.session.JobID, "snapshot", task.OutputStateID); problem != nil {
+	if problem := m.ensureCheckpointCapacity(ctx, w.session.JobID, "snapshot", task.OutputStateID); problem != nil {
 		return fmt.Errorf("snapshot capacity unavailable: %s", problem.Code)
 	}
 	if err := os.MkdirAll(paths.statesDir, 0700); err != nil {
@@ -865,13 +900,23 @@ func (m *PrepareService) observeExecuteNormalLiquibaseStep(ctx context.Context, 
 		}
 		entry := store.StateCreate{StateID: task.OutputStateID, StateFingerprint: task.OutputStateID, ParentStateID: parentStateID(task.Input), ImageID: p.effectiveImageID(), PrepareKind: "lb", PrepareArgsNormalized: p.argsNormalized, CreatedAt: m.normalTimestamp(), SizeBytes: &size, LineageRef: p.managed.LineageRef, IdentityDigest: p.managed.IdentityDigest, LiquibaseExecutionFingerprint: p.liquibaseFingerprint}
 		if err := preparecost.ObserveCall(ctx, preparecost.StatePublish, func(child context.Context) error {
-			return q.PublishLiquibaseSessionState(child, w.session, invocation, entry, paths.stateDir, kind, complete, quiet, m.normalTimestamp())
+			// #171 В§4A: serialize the new cursor and parent reference with removal.
+			return withEvictLock(child, m.stateStoreRoot, func() error {
+				return q.PublishLiquibaseSessionState(child, w.session, invocation, entry, paths.stateDir, kind, complete, quiet, m.normalTimestamp())
+			})
 		}); err != nil {
 			return err
 		}
 		w.rt.stateID = task.OutputStateID
 		if err := readSession(); err != nil {
 			return err
+		}
+		// Snapshot size is only known after publication. Retain the committed
+		// task/cursor and healthy working copy before this fallible observation;
+		// pressure must stop the next SQL child or instance, never erase/replay
+		// the completed step. Requirements: issue171 delivery section 4C/CC12.
+		if problem := m.ensureCheckpointCapacity(ctx, w.session.JobID, "metadata_commit", task.OutputStateID); problem != nil {
+			return fmt.Errorf("metadata checkpoint capacity unavailable: %s", problem.Code)
 		}
 		return m.appendEvent(w.session.JobID, Event{Type: "task", Status: StatusSucceeded, TaskID: task.TaskID, Ts: m.normalTimestamp()})
 	})
@@ -934,8 +979,20 @@ func (m *PrepareService) publishNormalLiquibaseInstance(ctx context.Context, q n
 		return m.managedAccess.EnsurePassword(ctx, connection, secret.Password)
 	}, func() error {
 		active := store.InstanceStatusActive
-		var err error
-		intent, err = q.PublishInstanceAndBeginFinalization(ctx, jobID, store.InstanceCreate{InstanceID: instanceID, StateID: stateID, ImageID: p.effectiveImageID(), CreatedAt: m.normalTimestamp(), RuntimeID: &rt.instance.ID, RuntimeDir: &rt.runtimeDir, Status: &active}, rt.instance.Binding, rt.operation)
+		// A04/A07: cached-result publication shares the activation -> eviction
+		// -> SQLite order with working promotion. Earlier cached-task pins do
+		// not replace this final readiness/seal recheck. Native password work
+		// has already completed outside the descriptor.
+		err := withEvictLock(ctx, m.stateStoreRoot, func() error {
+			if _, found, err := m.loadManagedState(ctx, stateID, p); err != nil {
+				return err
+			} else if !found {
+				return fmt.Errorf("cached state unavailable before instance publication")
+			}
+			var err error
+			intent, err = q.PublishInstanceAndBeginFinalization(ctx, jobID, store.InstanceCreate{InstanceID: instanceID, StateID: stateID, ImageID: p.effectiveImageID(), CreatedAt: m.normalTimestamp(), RuntimeID: &rt.instance.ID, RuntimeDir: &rt.runtimeDir, Status: &active}, rt.instance.Binding, rt.operation)
+			return err
+		})
 		publicationError = err
 		return err
 	})
@@ -1007,7 +1064,21 @@ func (m *PrepareService) publishNormalLiquibaseWorkingInstance(ctx context.Conte
 		}, func() error {
 			active := store.InstanceStatusActive
 			intent, publicationError = preparecost.Observe(ctx, preparecost.PublicationCommit, func(child context.Context) (queue.FinalizationSnapshot, error) {
-				return q.PublishWorkingInstanceAndBeginFinalization(child, w.session, store.InstanceCreate{InstanceID: instanceID, StateID: stateID, ImageID: p.effectiveImageID(), CreatedAt: m.normalTimestamp(), RuntimeID: &w.rt.instance.ID, RuntimeDir: &w.rt.runtimeDir, Status: &active}, w.rt.instance.Binding, w.rt.operation)
+				var result queue.FinalizationSnapshot
+				// A04: activation -> eviction -> SQLite. Native password work
+				// has completed before this short reference-publication fence.
+				// Recheck readiness/seal inside it, then commit the real owner.
+				err := withEvictLock(child, m.stateStoreRoot, func() error {
+					if _, found, err := m.loadManagedState(child, stateID, p); err != nil {
+						return err
+					} else if !found {
+						return fmt.Errorf("completed state unavailable before instance publication")
+					}
+					var err error
+					result, err = q.PublishWorkingInstanceAndBeginFinalization(child, w.session, store.InstanceCreate{InstanceID: instanceID, StateID: stateID, ImageID: p.effectiveImageID(), CreatedAt: m.normalTimestamp(), RuntimeID: &w.rt.instance.ID, RuntimeDir: &w.rt.runtimeDir, Status: &active}, w.rt.instance.Binding, w.rt.operation)
+					return err
+				})
+				return result, err
 			})
 			return publicationError
 		})

@@ -52,29 +52,7 @@ func (m *PrepareService) isManagedStateCached(stateID string, prepared preparedR
 	if m.identity == nil {
 		return m.isStateCached(stateID)
 	}
-	entry, found, err := m.loadManagedState(context.Background(), stateID, prepared)
-	if err == nil && found && prepared.liquibaseFingerprint != "" {
-		q, ok := m.queue.(interface {
-			GetLiquibaseStateExecution(context.Context, string) (string, bool, error)
-		})
-		if !ok {
-			return false, queue.ErrLiquibaseBinding
-		}
-		fingerprint, bound, readErr := q.GetLiquibaseStateExecution(context.Background(), stateID)
-		if readErr != nil {
-			return false, readErr
-		}
-		if !bound || fingerprint != prepared.liquibaseFingerprint {
-			return false, queue.ErrLiquibaseBinding
-		}
-		paths, pathErr := resolveStatePaths(m.stateStoreRoot, entry.ImageID, stateID, m.statefs)
-		if pathErr != nil {
-			return false, pathErr
-		}
-		if markerErr := statefs.VerifyPublishedMarker(paths.stateDir, snapshotKind(m.statefs)); markerErr != nil {
-			return false, markerErr
-		}
-	}
+	_, found, err := m.loadManagedState(context.Background(), stateID, prepared)
 	return found, err
 }
 
@@ -95,6 +73,32 @@ func (m *PrepareService) loadManagedState(ctx context.Context, stateID string, p
 	if m.access != nil {
 		if err := m.access.CheckSeal(ctx, stateID, prepared.managed.IdentityBinding); err != nil {
 			return store.StateEntry{}, false, err
+		}
+	}
+	// A06/A07: the managed seal authenticates identity, not current byte
+	// completeness. Readiness is independently revoked before destructive
+	// removal and must be checked by lookup AND clone/instance consumers.
+	// See issue171-delivery-plan-2026-12-13.md section 4A.
+	paths, err := resolveStatePaths(m.stateStoreRoot, entry.ImageID, stateID, m.statefs)
+	if err != nil {
+		return store.StateEntry{}, false, err
+	}
+	if err := statefs.VerifyPublishedMarker(paths.stateDir, snapshotKind(m.statefs)); err != nil {
+		return store.StateEntry{}, false, err
+	}
+	if prepared.liquibaseFingerprint != "" {
+		q, ok := m.queue.(interface {
+			GetLiquibaseStateExecution(context.Context, string) (string, bool, error)
+		})
+		if !ok {
+			return store.StateEntry{}, false, queue.ErrLiquibaseBinding
+		}
+		fingerprint, bound, readErr := q.GetLiquibaseStateExecution(ctx, stateID)
+		if readErr != nil {
+			return store.StateEntry{}, false, readErr
+		}
+		if !bound || fingerprint != prepared.liquibaseFingerprint {
+			return store.StateEntry{}, false, queue.ErrLiquibaseBinding
 		}
 	}
 	return entry, true, nil

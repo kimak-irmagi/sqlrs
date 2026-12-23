@@ -380,7 +380,7 @@ To keep keys meaningful:
 - Single-writer (engine process) with SQLite WAL; concurrent readers allowed.
 - Per-store lock file to prevent multiple engine daemons from mutating the same store concurrently.
 - Base initialization uses a per-base directory lock + marker (`base/.init.lock`, `base/.init.ok`) so only one job runs `initdb` per base image at a time. Competing jobs wait for the marker or the lock to clear.
-- State snapshotting uses a per-state lock + marker (`states/<state_id>/.build.lock`, `states/<state_id>/.build.ok`) so only one job builds a given state at a time. Other jobs wait for the marker or the lock to clear before proceeding.
+- Before snapshotting, acquire the persistent `states/.build/<state_id>.lock` descriptor and recheck readiness. Keep the file after release. The marker is `states/<state_id>/.build.ok` or, for Btrfs, `states/.build/<state_id>.ok`. See [state build exclusion](issue171-state-build-lock-proposal-2026-12-17.md).
 
 ---
 

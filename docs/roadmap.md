@@ -74,6 +74,22 @@ gantt
 
 ---
 
+## #171 part A — state protection (2026-12-23)
+
+Implemented and checked locally. State admission, publication, eviction and
+explicit removal share a lock. Interrupted deletion leaves the snapshot
+unavailable until cleanup succeeds. An active prepare keeps its published
+output. Ordinary instance references still allow authorized recursive force deletion.
+
+All 31 engine packages passed on Windows and Linux. Every measured package
+met the 95% threshold. See the [coverage results](architecture/issue171-a-coverage-2026-12-22.md)
+and [delivery boundary](architecture/issue171-a-boundary-2026-12-22.md).
+
+Keep #171 open for selected cache handoff and RF01 history checks in part B
+and continuation from recorded outcomes in part C. Unknown outcomes remain in #170.
+
+---
+
 ## #173 search-path delivery (updated 2026-12-12)
 
 Search-path selection, exact dependency capture, resource names, persisted

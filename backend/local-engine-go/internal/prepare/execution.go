@@ -280,6 +280,11 @@ func (e *taskExecutor) executeStateTask(ctx context.Context, jobID string, prepa
 		task.Cached = &cachedFlag
 	}
 	if cached {
+		if !ephemeral && m.identity != nil && m.access != nil && prepared.request.PrepareKind == "psql" {
+			if problem := m.admitCachedCommonTask(ctx, jobID, prepared, task); problem != nil {
+				return "", problem
+			}
+		}
 		m.logTask(jobID, task.TaskID, "cached output_state=%s", outputStateID)
 		e.backfillCachedStateSizeIfMissing(ctx, jobID, outputStateID)
 		// Cached states are trusted after marker/metadata checks above; defer
@@ -327,6 +332,12 @@ func (e *taskExecutor) executeStateTask(ctx context.Context, jobID string, prepa
 				return errStateBuildFailed
 			}
 			if cached {
+				if !ephemeral && m.identity != nil && m.access != nil && prepared.request.PrepareKind == "psql" {
+					if problem := m.admitCachedCommonTask(ctx, jobID, prepared, task); problem != nil {
+						errResp = problem
+						return errStateBuildFailed
+					}
+				}
 				m.logTask(jobID, task.TaskID, "cached output_state=%s", outputStateID)
 				e.backfillCachedStateSizeIfMissing(ctx, jobID, outputStateID)
 				return nil
@@ -445,24 +456,31 @@ func (e *taskExecutor) executeStateTask(ctx context.Context, jobID string, prepa
 			CreatedAt:             createdAt,
 			SizeBytes:             &stateSize,
 		}
-		if err := m.store.CreateState(ctx, entry); err != nil {
+		// #171 §4A: publish the catalog entry and readiness marker under
+		// one descriptor. Snapshot I/O and capacity enforcement stay outside.
+		var createFailed, markerFailed bool
+		if err := withEvictLock(ctx, m.stateStoreRoot, func() error {
+			if err := m.store.CreateState(ctx, entry); err != nil {
+				createFailed = true
+				return err
+			}
+			err := m.writeOwnedStateBuildMarker(paths.stateDir, kind)
+			markerFailed = err != nil
+			return err
+		}); err != nil {
 			if ctx.Err() != nil {
 				errResp = errorResponse("cancelled", "task cancelled", "")
 				return errStateBuildFailed
 			}
-			_ = m.statefs.RemovePath(context.Background(), paths.stateDir)
+			if createFailed {
+				_ = m.statefs.RemovePath(context.Background(), paths.stateDir)
+			}
 			if noSpaceResp := noSpaceErrorResponse("insufficient storage during metadata commit", "metadata_commit", err); noSpaceResp != nil {
 				errResp = noSpaceResp
+			} else if markerFailed {
+				errResp = errorResponse("internal_error", "cannot write state marker", err.Error())
 			} else {
 				errResp = errorResponse("internal_error", "cannot store state", err.Error())
-			}
-			return errStateBuildFailed
-		}
-		if err := m.writeOwnedStateBuildMarker(paths.stateDir, kind); err != nil {
-			if noSpaceResp := noSpaceErrorResponse("insufficient storage during metadata commit", "metadata_commit", err); noSpaceResp != nil {
-				errResp = noSpaceResp
-			} else {
-				errResp = errorResponse("internal_error", "cannot write state marker", err.Error())
 			}
 			return errStateBuildFailed
 		}
@@ -1334,45 +1352,16 @@ func stateBuildMarkerPath(stateDir string, kind string) string {
 	return filepath.Join(stateDir, stateBuildMarkerName)
 }
 
+// stateBuildLockPath keeps the persistent descriptor outside removable snapshot
+// bytes for every backend. See issue171-state-build-lock-proposal-2026-12-17.md.
 func stateBuildLockPath(stateDir string, kind string) string {
-	if kind == "btrfs" {
-		base := filepath.Dir(stateDir)
-		stateID := filepath.Base(stateDir)
-		return filepath.Join(base, stateBuildLockDirName, stateID+".lock")
-	}
-	return filepath.Join(stateDir, stateBuildLockName)
+	return filepath.Join(filepath.Dir(stateDir), stateBuildLockDirName, filepath.Base(stateDir)+".lock")
 }
 
+// withStateBuildLock always runs the protected readiness recheck after acquiring
+// the descriptor. A marker alone never grants entry or permission to unlink.
 func withStateBuildLock(ctx context.Context, stateDir string, lockPath string, kind string, fn func() error) error {
-	if fn == nil {
-		return fmt.Errorf("lock callback is required")
-	}
-	if strings.TrimSpace(lockPath) == "" {
-		return fmt.Errorf("lock path is required")
-	}
-	if err := os.MkdirAll(filepath.Dir(lockPath), 0o700); err != nil {
-		return err
-	}
-	for {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err == nil {
-			_ = f.Close()
-			defer os.Remove(lockPath)
-			return fn()
-		}
-		if shouldRetryLockAcquire(err, lockPath) {
-			if stateBuildMarkerExists(stateDir, kind) {
-				_ = os.Remove(lockPath)
-				return nil
-			}
-			time.Sleep(50 * time.Millisecond)
-			continue
-		}
-		return err
-	}
+	return withPersistentFileLock(ctx, lockPath, fn)
 }
 
 func shouldRetryLockAcquire(err error, lockPath string) bool {

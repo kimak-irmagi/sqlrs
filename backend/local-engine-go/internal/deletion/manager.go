@@ -28,21 +28,25 @@ const (
 )
 
 type Options struct {
-	Access         *instanceaccess.Service
-	Store          store.Store
-	Conn           conntrack.Tracker
-	Runtime        runtime.Runtime
-	StateFS        statefs.StateFS
-	StateStoreRoot string
+	// StateDeletionFence is supplied by prepare and shares admission/removal
+	// exclusion. Nil removal is read-only. See issue171-delivery-plan-2026-12-13.md.
+	StateDeletionFence func(context.Context, string, func() error) (bool, error)
+	Access             *instanceaccess.Service
+	Store              store.Store
+	Conn               conntrack.Tracker
+	Runtime            runtime.Runtime
+	StateFS            statefs.StateFS
+	StateStoreRoot     string
 }
 
 type Manager struct {
-	access         *instanceaccess.Service
-	store          store.Store
-	conn           conntrack.Tracker
-	runtime        runtime.Runtime
-	statefs        statefs.StateFS
-	stateStoreRoot string
+	stateDeletionFence func(context.Context, string, func() error) (bool, error)
+	access             *instanceaccess.Service
+	store              store.Store
+	conn               conntrack.Tracker
+	runtime            runtime.Runtime
+	statefs            statefs.StateFS
+	stateStoreRoot     string
 }
 
 var (
@@ -83,12 +87,13 @@ func NewManager(opts Options) (*Manager, error) {
 		tracker = conntrack.Noop{}
 	}
 	return &Manager{
-		access:         opts.Access,
-		store:          opts.Store,
-		conn:           tracker,
-		runtime:        opts.Runtime,
-		statefs:        opts.StateFS,
-		stateStoreRoot: strings.TrimSpace(opts.StateStoreRoot),
+		stateDeletionFence: opts.StateDeletionFence,
+		access:             opts.Access,
+		store:              opts.Store,
+		conn:               tracker,
+		runtime:            opts.Runtime,
+		statefs:            opts.StateFS,
+		stateStoreRoot:     strings.TrimSpace(opts.StateStoreRoot),
 	}, nil
 }
 
@@ -190,13 +195,21 @@ func (m *Manager) DeleteState(ctx context.Context, stateID string, opts DeleteOp
 			Outcome: outcomeFor(false, opts.DryRun),
 			Root:    node,
 		}
+		pinned, err := m.guardStateDeletion(ctx, stateID, nil)
+		if err != nil {
+			return DeleteResult{}, true, err
+		}
+		if pinned {
+			result.Outcome, result.Root.Blocked = OutcomeBlocked, BlockActiveTasks
+			return result, true, nil
+		}
 		if opts.DryRun {
 			return result, true, nil
 		}
-		if err := m.removeStateDir(node.ImageID, node.ID); err != nil {
-			return DeleteResult{}, true, err
-		}
-		if err := m.store.DeleteState(ctx, stateID); err != nil {
+		if err := m.deleteStateLeaf(ctx, node); err != nil {
+			if applyStateDeletionBlock(&result, err) {
+				return result, true, nil
+			}
 			return DeleteResult{}, true, err
 		}
 		return result, true, nil
@@ -215,6 +228,9 @@ func (m *Manager) DeleteState(ctx context.Context, stateID string, opts DeleteOp
 		return result, true, nil
 	}
 	if err := m.deleteTree(ctx, tree); err != nil {
+		if applyStateDeletionBlock(&result, err) {
+			return result, true, nil
+		}
 		return DeleteResult{}, true, err
 	}
 	return result, true, nil
@@ -255,6 +271,14 @@ func (m *Manager) buildStateNode(ctx context.Context, stateID string, opts Delet
 		return node, true, nil
 	}
 
+	pinned, err := m.guardStateDeletion(ctx, stateID, nil)
+	if err != nil {
+		return DeleteNode{}, false, err
+	}
+	if pinned {
+		node.Blocked = BlockActiveTasks
+		return node, true, nil
+	}
 	blocked := false
 	instances, err := m.store.ListInstances(ctx, store.InstanceFilters{StateID: stateID})
 	if err != nil {
@@ -327,15 +351,7 @@ func (m *Manager) deleteTree(ctx context.Context, node DeleteNode) error {
 		}
 		return m.store.DeleteInstance(ctx, node.ID)
 	case "state":
-		if held, err := store.PrepareProtectsState(ctx, m.store, node.ID); err != nil {
-			return err
-		} else if held {
-			return storeError("state is retained by prepare")
-		}
-		if err := m.removeStateDir(node.ImageID, node.ID); err != nil {
-			return err
-		}
-		return m.store.DeleteState(ctx, node.ID)
+		return m.deleteStateLeaf(ctx, node)
 	default:
 		return nil
 	}
@@ -432,7 +448,10 @@ func (m *Manager) removeStateDir(imageID *string, stateID string) error {
 	if err != nil {
 		return err
 	}
-	return m.statefs.RemovePath(context.Background(), path)
+	// A06/DF06: after destructive entry, residual bytes remain unready even if
+	// deletion fails. Requirements: issue171-delivery-plan-2026-12-13.md §4A.
+	_, err = statefs.RemovePublishedState(context.Background(), m.statefs, path)
+	return err
 }
 
 func strPtr(value string) *string {
