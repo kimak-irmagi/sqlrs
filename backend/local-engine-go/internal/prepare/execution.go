@@ -175,6 +175,8 @@ func normalizeEnvKey(key string) string {
 	return key
 }
 
+// A nonempty output alongside an error means publication already committed.
+// The coordinator must preserve that task when failing the job (#171, section 4A).
 func (e *taskExecutor) executeStateTask(ctx context.Context, jobID string, prepared preparedRequest, task taskState) (string, *ErrorResponse) {
 	m := e.m
 	if ctx.Err() != nil {
@@ -324,6 +326,7 @@ func (e *taskExecutor) executeStateTask(ctx context.Context, jobID string, prepa
 	var errResp *ErrorResponse
 	kind := snapshotKind(m.statefs)
 	lockPath := stateBuildLockPath(paths.stateDir, kind)
+	var publishedAt string
 	lockErr := withStateBuildLock(ctx, paths.stateDir, lockPath, kind, func() error {
 		if !forceRebuild {
 			cached, err := m.isManagedStateCached(outputStateID, prepared)
@@ -456,7 +459,7 @@ func (e *taskExecutor) executeStateTask(ctx context.Context, jobID string, prepa
 			CreatedAt:             createdAt,
 			SizeBytes:             &stateSize,
 		}
-		// #171 §4A: publish the catalog entry and readiness marker under
+		// #171 section 4A: publish the catalog entry and readiness marker under
 		// one descriptor. Snapshot I/O and capacity enforcement stay outside.
 		var createFailed, markerFailed bool
 		if err := withEvictLock(ctx, m.stateStoreRoot, func() error {
@@ -466,7 +469,16 @@ func (e *taskExecutor) executeStateTask(ctx context.Context, jobID string, prepa
 			}
 			err := m.writeOwnedStateBuildMarker(paths.stateDir, kind)
 			markerFailed = err != nil
-			return err
+			if err != nil || ephemeral || m.identity == nil || m.access == nil || prepared.request.PrepareKind != "psql" {
+				return err
+			}
+			// A04: the running task alone does not pin the new snapshot.
+			// Commit its exact output before releasing eviction exclusion.
+			publishedAt = m.normalTimestamp()
+			return m.queue.UpdateTask(ctx, jobID, task.TaskID, queue.TaskUpdate{
+				Status: strPtr(StatusSucceeded), FinishedAt: &publishedAt,
+				OutputStateID: &outputStateID, TaskHash: &taskHash, Cached: &cachedFlag,
+			})
 		}); err != nil {
 			if ctx.Err() != nil {
 				errResp = errorResponse("cancelled", "task cancelled", "")
@@ -484,9 +496,11 @@ func (e *taskExecutor) executeStateTask(ctx context.Context, jobID string, prepa
 			}
 			return errStateBuildFailed
 		}
-		if capErr := m.ensureCacheCapacity(ctx, jobID, "metadata_commit", outputStateID); capErr != nil {
-			errResp = capErr
-			return errStateBuildFailed
+		if publishedAt == "" {
+			if capErr := m.ensureCacheCapacity(ctx, jobID, "metadata_commit", outputStateID); capErr != nil {
+				errResp = capErr
+				return errStateBuildFailed
+			}
 		}
 		rt.stateID = outputStateID
 		return nil
@@ -499,6 +513,15 @@ func (e *taskExecutor) executeStateTask(ctx context.Context, jobID string, prepa
 			return "", errorResponse("cancelled", "task cancelled", "")
 		}
 		return "", errorResponse("internal_error", "cannot acquire state build lock", lockErr.Error())
+	}
+	// A11: event delivery and capacity enforcement may fail independently
+	// of the published output. Neither may run under the eviction lock.
+	if publishedAt != "" {
+		m.logTask(jobID, task.TaskID, "status=%s", StatusSucceeded)
+		if err := m.appendEvent(jobID, Event{Type: "task", TaskID: task.TaskID, Status: StatusSucceeded, Ts: publishedAt}); err != nil {
+			return outputStateID, errorResponse("internal_error", "cannot update task status", err.Error())
+		}
+		return outputStateID, m.ensureCheckpointCapacity(ctx, jobID, "metadata_commit", outputStateID)
 	}
 	return outputStateID, nil
 }

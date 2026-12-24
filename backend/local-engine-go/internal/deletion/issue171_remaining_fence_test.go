@@ -135,7 +135,9 @@ func TestIssue171A05StateDeletionFenceRemaining(t *testing.T) {
 
 func newIssue171RemainingFence(t *testing.T) issue171RemainingFence {
 	t.Helper()
-	root := t.TempDir()
+	// Resolve the macOS temporary directory alias before opening the managed store.
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	mustIssue171Fence(t, err)
 	db, err := sql.Open("sqlite", filepath.Join(root, "catalog.db"))
 	mustIssue171Fence(t, err)
 	t.Cleanup(func() { _ = db.Close() })

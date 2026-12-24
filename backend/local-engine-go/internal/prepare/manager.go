@@ -849,7 +849,11 @@ func (c *jobCoordinator) runJob(prepared preparedRequest, jobID string) {
 		case "state_execute":
 			outputID, errResp := c.executor.executeStateTask(ctx, jobID, prepared, task)
 			if errResp != nil {
-				_ = m.updateTaskStatus(ctx, jobID, task.TaskID, StatusFailed, nil, strPtr(m.now().UTC().Format(time.RFC3339Nano)), errResp)
+				// A post-publication error stops the job without undoing
+				// the successful SQL task or its original finish time.
+				if outputID == "" {
+					_ = m.updateTaskStatus(ctx, jobID, task.TaskID, StatusFailed, nil, strPtr(m.now().UTC().Format(time.RFC3339Nano)), errResp)
+				}
 				_ = m.failJob(jobID, errResp)
 				return
 			}
@@ -861,7 +865,7 @@ func (c *jobCoordinator) runJob(prepared preparedRequest, jobID string) {
 					return
 				}
 				if completed {
-					// The executor already committed its exact hit and event under
+					// The executor already committed its output and event under
 					// admission. Do not overwrite its first completion time/event.
 					continue
 				}

@@ -37,7 +37,9 @@ type issue171NoNativeDeletion struct{ engineRuntime.Runtime }
 func TestIssue171A09DeletionHTTPContract(t *testing.T) {
 	for _, variant := range []string{"leaf-blocked", "force-blocked", "recursive-blocked", "dry-run-blocked", "eligible-control"} {
 		t.Run(variant, func(t *testing.T) {
-			root := t.TempDir()
+			// Resolve the macOS temporary directory alias before opening the managed store.
+			root, err := filepath.EvalSymlinks(t.TempDir())
+			mustIssue171HTTP(t, err)
 			db, err := sql.Open("sqlite", filepath.Join(root, "catalog.db"))
 			mustIssue171HTTP(t, err)
 			t.Cleanup(func() { _ = db.Close() })

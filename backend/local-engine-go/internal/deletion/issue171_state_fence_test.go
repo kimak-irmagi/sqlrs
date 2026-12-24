@@ -33,7 +33,9 @@ func TestIssue171A05StateDeletionFence(t *testing.T) {
 	for _, variant := range []string{"leaf", "force", "recursive", "dry-run", "child-added", "instance-added", "missing-managed-fence", "read-error", "cancelled-waiter", "instance-retirement-outside-fence"} {
 		t.Run(variant, func(t *testing.T) {
 			ctx := t.Context()
-			root := t.TempDir()
+			// Resolve the macOS temporary directory alias before opening the managed store.
+			root, err := filepath.EvalSymlinks(t.TempDir())
+			mustIssue171Fence(t, err)
 			db, err := sql.Open("sqlite", filepath.Join(root, "catalog.db"))
 			mustIssue171Fence(t, err)
 			t.Cleanup(func() { db.Close() })
