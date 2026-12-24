@@ -61,8 +61,9 @@ func TestIssue173CapacityWindowsEnumerationRefusal(t *testing.T) {
 	}
 }
 
-// A stale lock is removable only when native deletion succeeds. A failed
-// deletion must not run the protected callback or change the lock contents.
+// OT171-03: genuine Windows open denial preserves bytes and callback authority.
+// Repair permits descriptor acquisition; the persistent file is not deleted.
+// See docs/architecture/issue171-test-program-2026-12-13.md.
 func TestIssue173CapacityWindowsStaleLockDeletionRefusal(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, evictLockFileName)
@@ -70,24 +71,27 @@ func TestIssue173CapacityWindowsStaleLockDeletionRefusal(t *testing.T) {
 	if err := os.WriteFile(path, original, 0600); err != nil {
 		t.Fatal(err)
 	}
-	old := time.Now().Add(-2 * evictLockStaleAfter)
+	old := time.Now().Add(-24 * time.Hour)
 	if err := os.Chtimes(path, old, old); err != nil {
 		t.Fatal(err)
 	}
-	release := issue174ProjectionShare(t, path, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE)
+	release := issue174ProjectionShare(t, path, windows.FILE_SHARE_READ)
 	called := false
 	if err := withEvictLock(t.Context(), root, func() error { called = true; return nil }); !errors.Is(err, windows.ERROR_SHARING_VIOLATION) || called {
-		t.Fatal("deletion failure granted lock or lost cause", err, called)
+		t.Fatal("open failure granted lock or lost cause", err, called)
 	}
 	if got, err := os.ReadFile(path); err != nil || !reflect.DeepEqual(got, original) {
-		t.Fatal("failed stale-lock cleanup changed contents", err)
+		t.Fatal("failed descriptor acquisition changed contents", err)
 	}
 	release()
 	if err := withEvictLock(t.Context(), root, func() error { called = true; return nil }); err != nil || !called {
 		t.Fatal("lock did not recover after release", err, called)
 	}
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		t.Fatal("successful lock retained lock file", err)
+	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
+		t.Fatal("successful release lost persistent descriptor file", err)
+	}
+	if got, err := os.ReadFile(path); err != nil || !reflect.DeepEqual(got, original) {
+		t.Fatal("repaired descriptor acquisition changed original bytes", err)
 	}
 }
 

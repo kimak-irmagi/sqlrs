@@ -28,7 +28,7 @@ func newIssue174FreshWorkflow(t *testing.T) (*PrepareService, preparedRequest, s
 	if !found || status.Result == nil {
 		t.Fatal("cold prefix prerequisite has no result")
 	}
-	d, err := deletion.NewManager(deletion.Options{Store: m.store, Runtime: m.runtime, StateFS: m.statefs, Access: m.access, StateStoreRoot: m.stateStoreRoot})
+	d, err := deletion.NewManager(deletion.Options{StateDeletionFence: m.GuardStateDeletion, Store: m.store, Runtime: m.runtime, StateFS: m.statefs, Access: m.access, StateStoreRoot: m.stateStoreRoot})
 	if err != nil {
 		t.Fatal(err)
 	}

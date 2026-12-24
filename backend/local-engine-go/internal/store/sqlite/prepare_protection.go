@@ -1,22 +1,13 @@
 package sqlite
 
-import "context"
+import (
+	"context"
+	"github.com/sqlrs/engine-local/internal/store"
+)
 
-// StateProtectedByPrepare exposes the existing immutable clone-source guard
-// before physical removal. Counting clone rows gives one physical owner across
-// planning/session handoff; released history adds no permanent source pin.
-// Requirements: issue89-planning-db-handoff-schema.md §§4–5, PG07.
+// StateProtectedByPrepare shares queue's durable ownership policy before physical
+// removal. Independent output and retained source references have distinct lives.
+// Requirements: issue171-delivery-plan-2026-12-13.md §4A, A02/A03/CC04.
 func (s *Store) StateProtectedByPrepare(ctx context.Context, stateID string) (bool, error) {
-	var installed int
-	if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='prepare_clones'").Scan(&installed); err != nil {
-		return false, err
-	}
-	// Standalone legacy stores do not own a prepare namespace. Managed startup
-	// independently validates the complete installed catalog before admission.
-	if installed == 0 {
-		return false, nil
-	}
-	var protected bool
-	err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM prepare_clones WHERE source_state_id=? AND phase<>'released')", stateID).Scan(&protected)
-	return protected, err
+	return store.ReadPrepareStateProtection(ctx, s.db, stateID)
 }

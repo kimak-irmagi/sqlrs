@@ -429,7 +429,7 @@ func TestIssue174ConnectedPartialCache(t *testing.T) {
 	if status.Result == nil {
 		t.Fatal("cold prefix prerequisite lacks result")
 	}
-	deletes, err := deletion.NewManager(deletion.Options{Store: m.store, Runtime: m.runtime, StateFS: m.statefs, Access: m.access, StateStoreRoot: m.stateStoreRoot})
+	deletes, err := deletion.NewManager(deletion.Options{StateDeletionFence: m.GuardStateDeletion, Store: m.store, Runtime: m.runtime, StateFS: m.statefs, Access: m.access, StateStoreRoot: m.stateStoreRoot})
 	if err != nil {
 		t.Fatal(err)
 	}

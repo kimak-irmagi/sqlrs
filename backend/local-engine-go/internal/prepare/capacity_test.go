@@ -461,8 +461,11 @@ func TestWithEvictLockBranches(t *testing.T) {
 		t.Fatalf("expected callback call")
 	}
 	lockPath := filepath.Join(root, evictLockFileName)
-	if _, err := os.Stat(lockPath); !os.IsNotExist(err) {
-		t.Fatalf("expected lock file cleanup, err=%v", err)
+	if info, err := os.Stat(lockPath); err != nil || !info.Mode().IsRegular() {
+		t.Fatalf("expected persistent regular lock file, err=%v", err)
+	}
+	if err := withEvictLock(context.Background(), root, func() error { return nil }); err != nil {
+		t.Fatal("released descriptor cannot be reacquired", err)
 	}
 
 	if err := os.WriteFile(lockPath, []byte("busy"), 0o600); err != nil {
@@ -1438,51 +1441,46 @@ func TestWithEvictLockAdditionalBranches(t *testing.T) {
 
 	t.Run("retries until lock released", func(t *testing.T) {
 		root := t.TempDir()
-		lockPath := filepath.Join(root, evictLockFileName)
-		if err := os.WriteFile(lockPath, []byte("busy"), 0o600); err != nil {
-			t.Fatalf("write lock: %v", err)
-		}
-		go func() {
-			time.Sleep(80 * time.Millisecond)
-			_ = os.Remove(lockPath)
-		}()
-		called := false
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		owner := issue171StartLockOwner(t, root)
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		defer cancel()
-		if err := withEvictLock(ctx, root, func() error {
-			called = true
-			return nil
-		}); err != nil {
-			t.Fatalf("withEvictLock: %v", err)
+		waiting := &issue171ObservedWaitContext{Context: ctx, waiting: make(chan struct{})}
+		done := make(chan error, 1)
+		calls := 0
+		go func() { done <- withEvictLock(waiting, root, func() error { calls++; return nil }) }()
+		select {
+		case <-waiting.waiting:
+		case <-ctx.Done():
+			t.Fatal("contender did not reach actual wait")
 		}
-		if !called {
-			t.Fatalf("expected callback call after lock release")
+		owner.release(t)
+		select {
+		case err := <-done:
+			if err != nil || calls != 1 {
+				t.Fatal("released lock did not invoke callback once", err, calls)
+			}
+		case <-ctx.Done():
+			t.Fatal("contender did not acquire released descriptor")
 		}
 	})
 
-	t.Run("removes stale lock before waiting", func(t *testing.T) {
+	t.Run("old live descriptor cannot be stolen", func(t *testing.T) {
 		root := t.TempDir()
+		owner := issue171StartLockOwner(t, root)
 		lockPath := filepath.Join(root, evictLockFileName)
-		if err := os.WriteFile(lockPath, []byte("stale"), 0o600); err != nil {
-			t.Fatalf("write lock: %v", err)
-		}
-		old := time.Now().Add(-2 * evictLockStaleAfter)
+		old := time.Now().Add(-24 * time.Hour)
 		if err := os.Chtimes(lockPath, old, old); err != nil {
-			t.Fatalf("set stale modtime: %v", err)
+			t.Fatal(err)
 		}
-
-		called := false
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-		defer cancel()
-		if err := withEvictLock(ctx, root, func() error {
-			called = true
-			return nil
-		}); err != nil {
-			t.Fatalf("withEvictLock: %v", err)
+		calls := 0
+		ctx, cancel := context.WithTimeout(t.Context(), 150*time.Millisecond)
+		err := withEvictLock(ctx, root, func() error { calls++; return nil })
+		cancel()
+		if !errors.Is(err, context.DeadlineExceeded) || calls != 0 {
+			t.Fatal("age granted live ownership", err, calls)
 		}
-		if !called {
-			t.Fatalf("expected callback call after stale lock cleanup")
-		}
+		owner.release(t)
+		issue171AcquireReleasedLock(t, root)
 	})
 }
 

@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/sqlrs/engine-local/internal/statefs"
 	"github.com/sqlrs/engine-local/internal/store"
 )
 
@@ -22,7 +23,6 @@ const (
 	defaultCapacityMinStateAge   = 10 * time.Minute
 	defaultReserveMinBytes       = int64(10 << 30) // 10 GiB
 	evictLockFileName            = ".evict.lock"
-	evictLockStaleAfter          = 5 * time.Minute
 )
 
 type capacitySettings struct {
@@ -53,6 +53,20 @@ var (
 // ensureCacheCapacity applies strict cache budget enforcement before/after snapshot
 // phases as defined in docs/architecture/state-cache-capacity-control.md.
 func (m *PrepareService) ensureCacheCapacity(ctx context.Context, jobID string, phase string, protectedStateIDs ...string) *ErrorResponse {
+	return m.ensureCapacityWithSettings(ctx, jobID, phase, m.loadCapacitySettings, protectedStateIDs...)
+}
+
+// ensureCheckpointCapacity refuses an unavailable setting instead of treating
+// it as an optional default. Each setting is read once for this checkpoint;
+// callers retain their durable original result before this fallible check.
+// Requirements: issue171 delivery section 4C, CC01/CC07/CC11.
+func (m *PrepareService) ensureCheckpointCapacity(ctx context.Context, jobID string, phase string, protectedStateIDs ...string) *ErrorResponse {
+	return m.ensureCapacityWithSettings(ctx, jobID, phase, m.loadCheckpointCapacitySettings, protectedStateIDs...)
+}
+
+// ensureCapacityWithSettings shares actual accounting and eviction, without
+// changing the service's configuration capability or copying service mutexes.
+func (m *PrepareService) ensureCapacityWithSettings(ctx context.Context, jobID string, phase string, load func(int64) (capacitySettings, error), protectedStateIDs ...string) *ErrorResponse {
 	if m == nil || m.config == nil || strings.TrimSpace(m.stateStoreRoot) == "" {
 		return nil
 	}
@@ -63,7 +77,7 @@ func (m *PrepareService) ensureCacheCapacity(ctx context.Context, jobID string, 
 			"error": err.Error(),
 		})
 	}
-	settings, err := m.loadCapacitySettings(totalBytes)
+	settings, err := load(totalBytes)
 	if err != nil {
 		return capacityError("cache_enforcement_unavailable", "cannot load cache capacity settings", map[string]any{
 			"phase": phase,
@@ -171,15 +185,45 @@ func (m *PrepareService) ensureCacheCapacity(ctx context.Context, jobID string, 
 	})
 }
 
+// loadCapacitySettings retains the existing legacy preflight/default policy.
+// Established-result checkpoint consumers use the strict loader below.
 func (m *PrepareService) loadCapacitySettings(storeTotalBytes int64) (capacitySettings, error) {
+	if m.config == nil {
+		return readCapacitySettings(storeTotalBytes, nil)
+	}
+	return readCapacitySettings(storeTotalBytes, m.config.Get)
+}
+
+// loadCheckpointCapacitySettings preserves nil optional defaults while refusing
+// unavailable reads. Only the fixed setting name enters the error; a provider's
+// private diagnostic cannot become a checkpoint's public or saved problem.
+func (m *PrepareService) loadCheckpointCapacitySettings(storeTotalBytes int64) (capacitySettings, error) {
+	if m.config == nil {
+		return readCapacitySettings(storeTotalBytes, nil)
+	}
+	var unavailable error
+	settings, err := readCapacitySettings(storeTotalBytes, func(key string, effective bool) (any, error) {
+		value, problem := m.config.Get(key, effective)
+		if problem != nil && unavailable == nil {
+			unavailable = fmt.Errorf("%s is unavailable", key)
+		}
+		return value, problem
+	})
+	if unavailable != nil {
+		return capacitySettings{}, unavailable
+	}
+	return settings, err
+}
+
+func readCapacitySettings(storeTotalBytes int64, get func(string, bool) (any, error)) (capacitySettings, error) {
 	high := defaultCapacityHighWatermark
 	low := defaultCapacityLowWatermark
 	maxBytes := int64(0)
 	minAge := defaultCapacityMinStateAge
 	var reserveOverride *int64
 
-	if m.config != nil {
-		if value, err := m.config.Get("cache.capacity.maxBytes", true); err == nil {
+	if get != nil {
+		if value, err := get("cache.capacity.maxBytes", true); err == nil {
 			if value == nil {
 				maxBytes = 0
 			} else {
@@ -190,7 +234,7 @@ func (m *PrepareService) loadCapacitySettings(storeTotalBytes int64) (capacitySe
 				maxBytes = parsed
 			}
 		}
-		if value, err := m.config.Get("cache.capacity.reserveBytes", true); err == nil {
+		if value, err := get("cache.capacity.reserveBytes", true); err == nil {
 			if value != nil {
 				parsed, ok := asInt64(value)
 				if !ok {
@@ -199,7 +243,7 @@ func (m *PrepareService) loadCapacitySettings(storeTotalBytes int64) (capacitySe
 				reserveOverride = &parsed
 			}
 		}
-		if value, err := m.config.Get("cache.capacity.highWatermark", true); err == nil {
+		if value, err := get("cache.capacity.highWatermark", true); err == nil {
 			if value != nil {
 				parsed, ok := asFloat64(value)
 				if !ok {
@@ -208,7 +252,7 @@ func (m *PrepareService) loadCapacitySettings(storeTotalBytes int64) (capacitySe
 				high = parsed
 			}
 		}
-		if value, err := m.config.Get("cache.capacity.lowWatermark", true); err == nil {
+		if value, err := get("cache.capacity.lowWatermark", true); err == nil {
 			if value != nil {
 				parsed, ok := asFloat64(value)
 				if !ok {
@@ -217,7 +261,7 @@ func (m *PrepareService) loadCapacitySettings(storeTotalBytes int64) (capacitySe
 				low = parsed
 			}
 		}
-		if value, err := m.config.Get("cache.capacity.minStateAge", true); err == nil {
+		if value, err := get("cache.capacity.minStateAge", true); err == nil {
 			if value != nil {
 				str, ok := value.(string)
 				if !ok {
@@ -457,7 +501,9 @@ func (m *PrepareService) deleteEvictionCandidate(ctx context.Context, candidate 
 	if err != nil {
 		return err
 	}
-	if err := m.statefs.RemovePath(ctx, paths.stateDir); err != nil {
+	// A06/DF06: revoke readiness before backend entry. A failed partial removal
+	// must not leave the metadata row advertising reusable source bytes.
+	if _, err := statefs.RemovePublishedState(ctx, m.statefs, paths.stateDir); err != nil {
 		return err
 	}
 	if err := m.store.DeleteState(ctx, candidate.StateID); err != nil {
@@ -483,62 +529,21 @@ func (m *PrepareService) observedMinStateBytes(ctx context.Context) int64 {
 	return min
 }
 
+// withEvictLock fences reference admission and removal using process-owned
+// descriptor exclusion. Keep its file persistent: neither age nor unlink grants
+// ownership. Native commands and recursive acquisition are forbidden inside fn.
+// Requirements: docs/architecture/issue171-delivery-plan-2026-12-13.md §4A.
 func withEvictLock(ctx context.Context, stateStoreRoot string, fn func() error) error {
 	if fn == nil {
 		return fmt.Errorf("eviction callback is required")
 	}
-	if err := os.MkdirAll(stateStoreRoot, 0o700); err != nil {
+	if err := ctx.Err(); err != nil {
 		return err
 	}
-	lockPath := filepath.Join(stateStoreRoot, evictLockFileName)
-	for {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		handle, err := os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err == nil {
-			_ = handle.Close()
-			defer os.Remove(lockPath)
-			return fn()
-		}
-		if !os.IsExist(err) && !errors.Is(err, os.ErrExist) {
-			return err
-		}
-		removed, cleanupErr := removeStaleEvictLock(lockPath, evictLockStaleAfter)
-		if cleanupErr != nil {
-			return cleanupErr
-		}
-		if removed {
-			continue
-		}
-		time.Sleep(50 * time.Millisecond)
+	if strings.TrimSpace(stateStoreRoot) == "" {
+		return fmt.Errorf("state store root is required")
 	}
-}
-
-func removeStaleEvictLock(lockPath string, staleAfter time.Duration) (bool, error) {
-	if staleAfter <= 0 {
-		return false, nil
-	}
-	info, err := os.Stat(lockPath)
-	if err != nil {
-		if os.IsNotExist(err) || errors.Is(err, os.ErrNotExist) {
-			return false, nil
-		}
-		return false, err
-	}
-	if info.IsDir() {
-		return false, fmt.Errorf("eviction lock path is a directory")
-	}
-	if time.Since(info.ModTime()) < staleAfter {
-		return false, nil
-	}
-	if err := os.Remove(lockPath); err != nil {
-		if os.IsNotExist(err) || errors.Is(err, os.ErrNotExist) {
-			return false, nil
-		}
-		return false, err
-	}
-	return true, nil
+	return withPersistentFileLock(ctx, filepath.Join(stateStoreRoot, evictLockFileName), fn)
 }
 
 func capacityError(code string, message string, details map[string]any) *ErrorResponse {

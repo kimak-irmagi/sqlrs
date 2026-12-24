@@ -809,6 +809,14 @@ func (c *jobCoordinator) runJob(prepared preparedRequest, jobID string) {
 			return
 		}
 		if task.Type == "state_execute" && task.Cached != nil && *task.Cached && strings.TrimSpace(task.OutputStateID) != "" {
+			if m.identity != nil && m.access != nil && prepared.request.PrepareKind == "psql" {
+				if err := m.admitCachedCommonTask(ctx, jobID, prepared, task); err != nil {
+					_ = m.failJob(jobID, err)
+					return
+				}
+				stateID = task.OutputStateID
+				continue
+			}
 			cached, err := m.isManagedStateCached(task.OutputStateID, prepared)
 			if err != nil {
 				_ = m.failJob(jobID, errorResponse("internal_error", "cannot check state cache", err.Error()))
@@ -841,11 +849,27 @@ func (c *jobCoordinator) runJob(prepared preparedRequest, jobID string) {
 		case "state_execute":
 			outputID, errResp := c.executor.executeStateTask(ctx, jobID, prepared, task)
 			if errResp != nil {
-				_ = m.updateTaskStatus(ctx, jobID, task.TaskID, StatusFailed, nil, strPtr(m.now().UTC().Format(time.RFC3339Nano)), errResp)
+				// A post-publication error stops the job without undoing
+				// the successful SQL task or its original finish time.
+				if outputID == "" {
+					_ = m.updateTaskStatus(ctx, jobID, task.TaskID, StatusFailed, nil, strPtr(m.now().UTC().Format(time.RFC3339Nano)), errResp)
+				}
 				_ = m.failJob(jobID, errResp)
 				return
 			}
 			stateID = outputID
+			if m.identity != nil && m.access != nil && prepared.request.PrepareKind == "psql" {
+				completed, err := m.commonTaskCompletionCommitted(ctx, jobID, task.TaskID, outputID)
+				if err != nil {
+					_ = m.failJob(jobID, errorResponse("internal_error", "cannot read task completion", err.Error()))
+					return
+				}
+				if completed {
+					// The executor already committed its output and event under
+					// admission. Do not overwrite its first completion time/event.
+					continue
+				}
+			}
 		case "prepare_instance":
 			result, errResp := c.executor.createInstance(ctx, jobID, prepared, stateID)
 			if errResp != nil {
@@ -938,6 +962,17 @@ func (c *jobCoordinator) loadOrPlanTasks(ctx context.Context, jobID string, prep
 				return nil, "", errorResponse("internal_error", "cannot check recovered state cache", err.Error())
 			}
 			if exists {
+				// MA02 / A04: a recovered cold plan may now have a cache
+				// hit. Use the same fenced admission as a planned hit so
+				// publication can distinguish it from executed SQL.
+				if m.identity != nil && m.access != nil && prepared.request.PrepareKind == "psql" {
+					if problem := m.admitCachedCommonTask(ctx, jobID, prepared, *task); problem != nil {
+						return nil, "", problem
+					}
+					cached := true
+					task.Cached, task.Status = &cached, StatusSucceeded
+					continue
+				}
 				finishedAt := m.now().UTC().Format(time.RFC3339Nano)
 				_ = m.updateTaskStatus(ctx, jobID, task.TaskID, StatusSucceeded, nil, &finishedAt, nil)
 				task.Status = StatusSucceeded

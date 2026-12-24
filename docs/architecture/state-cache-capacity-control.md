@@ -98,8 +98,7 @@ Eviction runs on these triggers:
 3. before `state_execute` and before `Snapshot` when strict capacity mode is on,
 4. optional periodic background check.
 
-Execution must be serialized by a global evictor lock
-(`.evict.lock` under state-store root) to avoid concurrent eviction races.
+Eviction, explicit removal and state admission share the persistent `.evict.lock` descriptor at the store root. Admission validates readiness and records its reference while holding the lock. Copying and instance shutdown run outside it. See [removal rules](issue171-delivery-plan-2026-12-13.md).
 
 ## 7. Backend Responsibilities Across Snapshot Mechanisms
 

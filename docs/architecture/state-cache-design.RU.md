@@ -380,7 +380,7 @@ Taidon может работать в двух режимах, когда Liquib
 - Single-writer (engine process) с SQLite WAL; concurrent readers разрешены.
 - Per-store lock file для предотвращения одновременной модификации одним store двумя engine daemon.
 - Инициализация base использует lock + marker на каталог base (`base/.init.lock`, `base/.init.ok`), чтобы только один job выполнял `initdb` для одного образа. Конкурирующие job ждут появления marker или освобождения lock.
-- Снапшот state использует lock + marker (`states/<state_id>/.build.lock`, `states/<state_id>/.build.ok`), чтобы только один job строил данный state. Остальные job ждут появления marker или освобождения lock.
+- Перед созданием снимка движок получает блокировку файла `states/.build/<state_id>.lock` и повторно проверяет готовность. Файл остаётся на месте после освобождения блокировки. Маркер готовности находится в `states/<state_id>/.build.ok`, а для Btrfs в `states/.build/<state_id>.ok`. См. [правила сборки состояния](issue171-state-build-lock-proposal-2026-12-17.RU.md).
 
 ---
 

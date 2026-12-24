@@ -121,22 +121,9 @@ func (e *taskExecutor) observeStartManagedRuntimeWithPlan(ctx context.Context, j
 				}
 			}
 		case "state":
-			entry, found, err := m.loadManagedState(ctx, input.ID, prepared)
-			if err != nil {
-				return err
-			}
-			if !found {
-				return instanceaccess.ErrNotFound
-			}
-			paths, err := resolveStatePaths(m.managedRoot, entry.ImageID, input.ID, m.statefs)
-			if err != nil {
-				return err
-			}
-			source = paths.stateDir
-			bootstrap, _, err = m.access.Bootstrap(ctx, prepared.managed.IdentityBinding, false)
-			if err != nil {
-				return err
-			}
+			// State resolution and the read-only bootstrap lookup follow
+			// plan validation under the same lock as the assignment below.
+			return nil
 		default:
 			return instanceaccess.ErrInvalid
 		}
@@ -153,7 +140,36 @@ func (e *taskExecutor) observeStartManagedRuntimeWithPlan(ctx context.Context, j
 		}
 	}
 	op, err := preparecost.Observe(ctx, preparecost.DBAssign, func(child context.Context) (instanceaccess.Operation, error) {
-		return m.access.Assign(child, opRef, target, input.ID, prepared.managed.IdentityBinding)
+		assign := func() (instanceaccess.Operation, error) {
+			return m.access.Assign(child, opRef, target, input.ID, prepared.managed.IdentityBinding)
+		}
+		if input.Kind != "state" {
+			return assign()
+		}
+		// #171 Р’В§4A: deletion must see either no admission or the durable
+		// operation reference. Copying can then proceed outside the lock.
+		var assigned instanceaccess.Operation
+		err := withEvictLock(child, m.stateStoreRoot, func() error {
+			entry, found, err := m.loadManagedState(child, input.ID, prepared)
+			if err != nil {
+				return err
+			}
+			if !found {
+				return instanceaccess.ErrNotFound
+			}
+			paths, err := resolveStatePaths(m.managedRoot, entry.ImageID, input.ID, m.statefs)
+			if err != nil {
+				return err
+			}
+			source = paths.stateDir
+			bootstrap, _, err = m.access.Bootstrap(child, prepared.managed.IdentityBinding, false)
+			if err != nil {
+				return err
+			}
+			assigned, err = assign()
+			return err
+		})
+		return assigned, err
 	})
 	if err != nil {
 		return fail(err)
@@ -307,7 +323,16 @@ func (e *taskExecutor) createManagedInstance(ctx context.Context, jobID string, 
 		return nil
 	}, func() error {
 		status := store.InstanceStatusActive
-		return m.store.CreateInstance(ctx, store.InstanceCreate{InstanceID: instanceID, StateID: stateID, ImageID: prepared.effectiveImageID(), CreatedAt: m.now().UTC().Format(time.RFC3339Nano), RuntimeID: strPtr(rt.instance.ID), RuntimeDir: strPtr(rt.runtimeDir), Status: &status})
+		// #171 В§4A: activation precedes eviction exclusion and the final
+		// reference must still identify a published, sealed state.
+		return withEvictLock(ctx, m.stateStoreRoot, func() error {
+			if _, found, err := m.loadManagedState(ctx, stateID, prepared); err != nil {
+				return err
+			} else if !found {
+				return instanceaccess.ErrNotFound
+			}
+			return m.store.CreateInstance(ctx, store.InstanceCreate{InstanceID: instanceID, StateID: stateID, ImageID: prepared.effectiveImageID(), CreatedAt: m.now().UTC().Format(time.RFC3339Nano), RuntimeID: strPtr(rt.instance.ID), RuntimeDir: strPtr(rt.runtimeDir), Status: &status})
+		})
 	})
 	if err != nil {
 		return fail(err)

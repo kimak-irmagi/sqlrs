@@ -1,6 +1,6 @@
 # ADR 0020: state build lock and marker
 
-Status: Accepted
+Status: Obsolete. See [persistent state build descriptors](2026-12-17-issue171-state-build-locks.md).
 Date: 2026-01-21
 
 ## Decision Record 1: serialize state snapshotting with filesystem locks
