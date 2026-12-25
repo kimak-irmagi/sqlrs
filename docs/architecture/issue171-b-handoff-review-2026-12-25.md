@@ -105,3 +105,14 @@ BG1–BG3 and BC1–BC3 passed on Windows. The upgrade preserved all rows
 and changed exactly four definitions. Tests covered two reopens, rollback,
 lost COMMIT response and refusal on incomplete absence evidence. All six
 combinations of step and intervention reached the intended outcome.
+
+## Final verification on 26 December
+
+All three BC4 cases passed with PostgreSQL 17 and Liquibase on both platforms.
+Pre-transfer cancellation on Windows required a retry after a Docker
+registry timeout. The checks verified the original SQL result, no replay,
+donor data and container inventory before fallback cleanup. Repeat review
+found no outstanding violation in either P1 scenario.
+
+[Full measurements](issue171-b-coverage-2026-12-25.md) cover commit
+`40e7b9e`. Continuation after restart remains in part C.

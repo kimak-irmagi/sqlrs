@@ -82,3 +82,20 @@ These checks verify refusal on unreliable observations. Storage constraints
 remain enabled. Separate container runs passed A10 and B03 on both systems,
 as well as B12 transfer after each of three steps, failure before and after
 transfer, and cancellation. Physical checks do not contribute to coverage.
+
+## Requalification after PR #179 corrections on 26 December 2026
+
+All 31 packages passed on both systems at `40e7b9e`. After one failure in
+TestRunIdleTimeoutWaitsForInflightRequest on Windows, the complete group
+of four packages passed on identical sources with unchanged options and
+deadlines. The aggregate uses that successful group run.
+
+| OS | Engine | prepare | prepare/queue | managedstore |
+| --- | --- | --- | --- | --- |
+| Windows | 18971/19837 · 95.6344% | 6777/7130 · 95.0491% | 4634/4860 · 95.3498% | 184/192 · 95.8333% |
+| Linux | 19129/19988 · 95.7024% | 6766/7116 · 95.0815% | 4635/4860 · 95.3704% | 184/192 · 95.8333% |
+
+Every measured package reached 95%. Both minima were in prepare. The three
+changed packages passed go vet and a separate Linux race run of BG1–BG3
+and BC1–BC3. [BC4 container checks](issue171-b-handoff-review-2026-12-25.md)
+ran separately from the coverage measurement.
