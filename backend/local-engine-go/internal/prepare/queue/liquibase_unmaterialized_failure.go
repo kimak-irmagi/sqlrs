@@ -13,10 +13,54 @@ import (
 // grants no cleanup of attributed resources and creates no child/attempt proof.
 // Requirements: issue171 delivery plan section 4B, B06/JF05.
 func (s *SQLiteStore) RetireUnmaterializedLiquibaseFailureSession(ctx context.Context, intent FinalizationSnapshot, expected LiquibaseSessionRecord, verify func(context.Context, LiquibaseSessionRecord, ClonePlan) error, at string) error {
-	if s == nil || s.db == nil || verify == nil || !validFinalizationUTC(at) {
+	return s.retireUnmaterializedSession(ctx, intent, expected, verify, at, loadLiquibaseFailureOwnersTx)
+}
+
+// RetireCancelledCacheSuccessor accepts only the planned successor of this
+// transferred invocation. Cancellation has its own evidence domain and is
+// never submitted as a failure. See issue171-b-handoff-review, BC2/BC3.
+func (s *SQLiteStore) RetireCancelledCacheSuccessor(ctx context.Context, request JobCancellation, previous LiquibaseInvocationRecord, plan ClonePlan, expected LiquibaseSessionRecord, verify func(context.Context, LiquibaseSessionRecord, ClonePlan) error, at string) error {
+	a := previous.Attempt
+	if request.JobID == "" || request.JobID != a.JobID || expected.JobID != request.JobID || !validFinalizationUTC(request.RequestedAt) {
 		return ErrLiquibaseFinalization
 	}
-	before, err := s.LoadLiquibaseFailureOwners(ctx, intent)
+	raw, _ := json.Marshal([]any{"lb-cache-cancellation-v1", request, previous.SessionID, a.TaskID, a.AttemptNo})
+	// Only JobID and Digest are used by the shared inventory and evidence codec.
+	scope := FinalizationSnapshot{JobID: request.JobID, Digest: commonEvidenceDigest(string(raw))}
+	return s.retireUnmaterializedSession(ctx, scope, expected, verify, at, func(ctx context.Context, tx *sql.Tx, scope FinalizationSnapshot) (LiquibaseFailureOwners, error) {
+		var none LiquibaseFailureOwners
+		saved, ok, err := loadJobCancellation(ctx, tx, request.JobID)
+		if err != nil || !ok || saved != request {
+			return none, ErrLiquibaseFinalization
+		}
+		var allowed bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM prepare_liquibase_finalization_store_format WHERE slot=1 AND format_version=2) AND NOT EXISTS(SELECT 1 FROM prepare_liquibase_job_finalizations WHERE job_id=?)`, request.JobID).Scan(&allowed); err != nil || !allowed {
+			return none, ErrLiquibaseFinalization
+		}
+		h, ok, err := readLiquibaseCacheSelectionHistory(ctx, tx, a.JobID, a.TaskID, a.AttemptNo)
+		if err != nil || !ok || h.Selection.TransferredAt == nil || h.Selection.ReleasedAt != nil || h.OriginalSession.SessionID != previous.SessionID || h.SuccessorSession == nil || h.SuccessorSession.SessionID != expected.SessionID || h.SuccessorClone == nil || h.SuccessorClone.Plan != plan {
+			return none, ErrLiquibaseFinalization
+		}
+		owners, err := readLiquibaseOwnerInventory(ctx, tx, scope)
+		if err != nil || owners.Job.Status != "running" || owners.Job.PrepareKind != "lb" {
+			return none, ErrLiquibaseFinalization
+		}
+		return owners, nil
+	})
+}
+
+// Keep inspection outside SQL. Read the authority, inventory and disposal
+// together in each snapshot including a retry after an uncertain COMMIT.
+func (s *SQLiteStore) retireUnmaterializedSession(ctx context.Context, intent FinalizationSnapshot, expected LiquibaseSessionRecord, verify func(context.Context, LiquibaseSessionRecord, ClonePlan) error, at string, load func(context.Context, *sql.Tx, FinalizationSnapshot) (LiquibaseFailureOwners, error)) error {
+	if s == nil || s.db == nil || verify == nil || !validFinalizationUTC(at) || intent.JobID == "" {
+		return ErrLiquibaseFinalization
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	before, err := load(ctx, tx, intent)
 	if err != nil {
 		return err
 	}
@@ -24,35 +68,17 @@ func (s *SQLiteStore) RetireUnmaterializedLiquibaseFailureSession(ctx context.Co
 	if err != nil {
 		return err
 	}
-	// Retirement history alone never permits physical effects again.
-	if session.RetiredAt != nil {
-		tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
-		if err != nil {
-			return err
-		}
-		defer tx.Rollback()
-		if err := checkUnmaterializedFailureRows(ctx, tx, session, clone, intent, true); err != nil {
-			return err
-		}
-		return tx.Commit()
-	}
-	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
-	if err != nil {
+	if err := checkUnmaterializedFailureRows(ctx, tx, session, clone, intent, session.RetiredAt != nil); err != nil {
 		return err
 	}
-	err = checkUnmaterializedFailureRows(ctx, tx, session, clone, intent, false)
-	if err == nil {
-		err = tx.Commit()
-	}
-	_ = tx.Rollback()
-	if err != nil {
+	if err := tx.Commit(); err != nil || session.RetiredAt != nil {
 		return err
 	}
 	if err := verify(ctx, session, clone.Plan); err != nil {
 		return err
 	}
 	_, err = withFinalization(ctx, s, func(f *finalizationConnection) (struct{}, error) {
-		current, err := loadLiquibaseFailureOwnersTx(ctx, f.tx, intent)
+		current, err := load(ctx, f.tx, intent)
 		if err != nil {
 			return struct{}{}, err
 		}
@@ -92,7 +118,7 @@ func (s *SQLiteStore) RetireUnmaterializedLiquibaseFailureSession(ctx context.Co
 		if err := oneRowChanged(result); err != nil {
 			return struct{}{}, err
 		}
-		wanted, err := loadLiquibaseFailureOwnersTx(ctx, f.tx, intent)
+		wanted, err := load(ctx, f.tx, intent)
 		if err != nil {
 			return struct{}{}, err
 		}
@@ -104,7 +130,7 @@ func (s *SQLiteStore) RetireUnmaterializedLiquibaseFailureSession(ctx context.Co
 			return struct{}{}, err
 		}
 		err = f.commit(func(c context.Context, t *sql.Tx) (bool, error) {
-			observed, err := loadLiquibaseFailureOwnersTx(c, t, intent)
+			observed, err := load(c, t, intent)
 			if err != nil {
 				return false, err
 			}

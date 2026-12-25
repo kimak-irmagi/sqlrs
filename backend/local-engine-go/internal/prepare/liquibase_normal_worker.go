@@ -82,16 +82,19 @@ type normalLiquibaseRuntime interface {
 }
 
 type normalLiquibaseWorking struct {
-	session          queue.LiquibaseSessionRecord
-	clone            queue.ClonePlan
-	rt               *jobRuntime
-	coordinator      *liquibaseSessionCoordinator
-	protected        *effectiveconfig.ProtectedConfig
-	args             []string
-	helper           string
-	invocation       queue.LiquibaseInvocationRecord
-	cacheTransferred bool
-	successor        *normalLiquibaseWorking
+	session           queue.LiquibaseSessionRecord
+	clone             queue.ClonePlan
+	rt                *jobRuntime
+	coordinator       *liquibaseSessionCoordinator
+	protected         *effectiveconfig.ProtectedConfig
+	args              []string
+	helper            string
+	invocation        queue.LiquibaseInvocationRecord
+	cacheTransferred  bool
+	cacheDisposed     *normalLiquibaseAbsence
+	cacheLaunch       *queue.LiquibaseSessionLaunch
+	cacheCancellation *queue.JobCancellation
+	successor         *normalLiquibaseWorking
 }
 
 func (m *PrepareService) normalTimestamp() string { return m.now().UTC().Format(time.RFC3339Nano) }
@@ -306,7 +309,14 @@ func (c *jobCoordinator) runObservedContainerLiquibase(ctx context.Context, runn
 				}
 				return preparecost.Failed
 			}
-			if ctx.Err() != nil && working.invocation.Attempt.JobID == jobID {
+			// A durable request can precede the in-memory cancellation signal.
+			if working.cacheDisposed != nil && working.cacheCancellation == nil {
+				if readErr := working.observeCacheCancellation(ctx, q); readErr != nil {
+					m.pauseContainerLiquibase(jobID, readErr)
+					return preparecost.Failed
+				}
+			}
+			if (ctx.Err() != nil || working.cacheCancellation != nil) && working.invocation.Attempt.JobID == jobID {
 				if cleanupErr := m.finishNormalLiquibaseCancellation(ctx, q, runtime, working); cleanupErr != nil {
 					m.pauseContainerLiquibase(jobID, cleanupErr)
 					return preparecost.Failed
@@ -382,6 +392,9 @@ func (m *PrepareService) publishNormalLiquibaseResult(ctx context.Context, q nor
 func (m *PrepareService) finishNormalLiquibaseCancellation(ctx context.Context, q normalLiquibaseJournal, runtime normalLiquibaseRuntime, w *normalLiquibaseWorking) error {
 	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 90*time.Second)
 	defer cancel()
+	if w.cacheTransferred {
+		return m.finishTransferredCancellation(cleanup, q, runtime, w)
+	}
 	if err := q.RequestLiquibaseSessionCancellation(cleanup, w.session, w.invocation, m.normalTimestamp()); err != nil {
 		return err
 	}
@@ -1012,6 +1025,12 @@ func (m *PrepareService) observeExecuteNormalLiquibaseStep(ctx context.Context, 
 // disposeNormalLiquibaseSessionResources consumes an already saved disposal
 // basis. Its exact native absence probes run outside SQLite transactions.
 func (m *PrepareService) disposeNormalLiquibaseSessionResources(ctx context.Context, q normalLiquibaseJournal, runtime normalLiquibaseRuntime, w *normalLiquibaseWorking) (normalLiquibaseAbsence, error) {
+	// BC1: a completed cache disposal permits only a new observation, never
+	// another stop/removal. This witness cannot survive a worker restart.
+	if w.cacheDisposed != nil {
+		v := *w.cacheDisposed
+		return v, v.VerifyReleasedLiquibaseSession(ctx, w.session, w.clone, w.rt.instance.ID)
+	}
 	absence := normalLiquibaseAbsence{runtime: runtime, session: w.session, clone: w.clone, database: w.rt.instance.ID}
 	if err := m.access.RetireOperation(ctx, w.rt.operation); err != nil {
 		return absence, err

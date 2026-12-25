@@ -135,8 +135,11 @@ func ClassifyLiquibaseMainPathSchema(ctx context.Context, tx *sql.Tx) (string, e
 		}
 		return "fresh", nil
 	}
-	if mainPathMatches(actual, artifact, false) {
+	if mainPathMatches(actual, currentMainPath(artifact), false) {
 		return "current", nil
+	}
+	if mainPathMatches(actual, artifact, false) {
+		return "prior-guards", nil
 	}
 	if !mainPathMatches(actual, artifact, true) {
 		return "", ErrLiquibaseMainPathSchema
@@ -160,7 +163,7 @@ func MainPathSchemaDefinitions(ctx context.Context) (map[string]string, error) {
 	}
 	result := make(map[string]string, len(artifact.Objects))
 	for _, o := range artifact.Objects {
-		result[o.Name] = strings.Join(strings.Fields(strings.TrimSuffix(mainPathStatement(o), ";")), " ")
+		result[o.Name] = strings.Join(strings.Fields(strings.TrimSuffix(cancelledSuccessorDDL(o), ";")), " ")
 	}
 	return result, nil
 }
@@ -180,8 +183,11 @@ func InstallLiquibaseMainPathSchema(ctx context.Context, tx *sql.Tx) error {
 	if err != nil {
 		return err
 	}
-	if mainPathMatches(actual, artifact, false) {
+	if mainPathMatches(actual, currentMainPath(artifact), false) {
 		return VerifyLiquibaseMainPathSchema(ctx, tx)
+	}
+	if mainPathMatches(actual, artifact, false) {
+		return verifyMainPathCatalog(ctx, tx, false)
 	}
 	if _, hasJobs := actual["prepare_jobs"]; hasJobs {
 		mode, err := ClassifyLiquibaseMainPathSchema(ctx, tx)
@@ -230,7 +236,7 @@ func InstallLiquibaseMainPathSchema(ctx context.Context, tx *sql.Tx) error {
 			return err
 		}
 	}
-	return VerifyLiquibaseMainPathSchema(ctx, tx)
+	return verifyMainPathCatalog(ctx, tx, false)
 }
 
 func quoteMainPathName(name string) string {
@@ -314,6 +320,10 @@ func bridgeMainPathJobs(ctx context.Context, tx *sql.Tx, actual map[string]mainP
 // VerifyLiquibaseMainPathSchema never installs or repairs. It rechecks the
 // actual catalog, singleton component versions and actual FK relationships.
 func VerifyLiquibaseMainPathSchema(ctx context.Context, tx *sql.Tx) error {
+	return verifyMainPathCatalog(ctx, tx, true)
+}
+
+func verifyMainPathCatalog(ctx context.Context, tx *sql.Tx, current bool) error {
 	if tx == nil {
 		return ErrLiquibaseMainPathSchema
 	}
@@ -324,6 +334,9 @@ func VerifyLiquibaseMainPathSchema(ctx context.Context, tx *sql.Tx) error {
 	actual, err := readMainPathCatalog(ctx, tx)
 	if err != nil {
 		return err
+	}
+	if current {
+		artifact = currentMainPath(artifact)
 	}
 	if !mainPathMatches(actual, artifact, false) {
 		return ErrLiquibaseMainPathSchema

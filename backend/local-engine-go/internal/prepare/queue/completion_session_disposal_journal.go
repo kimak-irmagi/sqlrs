@@ -403,6 +403,15 @@ func loadLiquibaseFailureOwnersTx(ctx context.Context, tx *sql.Tx, intent Finali
 	if err := validateEarlyJobFailure(ctx, tx, saved.JobID, saved.Outcome); err != nil {
 		return none, failureOwnerReadError(ctx)
 	}
+	return readLiquibaseOwnerInventory(ctx, tx, saved)
+}
+
+// readLiquibaseOwnerInventory reads the common ownership graph only after
+// the caller checks its independent failure or cancellation authority.
+func readLiquibaseOwnerInventory(ctx context.Context, tx *sql.Tx, saved FinalizationSnapshot) (LiquibaseFailureOwners, error) {
+	var none LiquibaseFailureOwners
+	var err error
+	var found bool
 	result := LiquibaseFailureOwners{Intent: saved}
 	if owner, err := readPlanningDBOwner(ctx, tx, saved.JobID); err == nil {
 		result.planningDB = &owner

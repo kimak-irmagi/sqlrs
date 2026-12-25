@@ -72,6 +72,7 @@ func (m *PrepareService) tryNormalLiquibaseCacheHandoff(ctx context.Context, q n
 	if err != nil {
 		return false, err
 	}
+	w.cacheDisposed = &absence
 	// Obtain the exact fresh native observation before entering the shared gate.
 	// The in-gate verifier below only compares this transient witness; it never
 	// calls Docker, waits for another application lock or touches source bytes.
@@ -91,16 +92,26 @@ func (m *PrepareService) tryNormalLiquibaseCacheHandoff(ctx context.Context, q n
 		return false, err
 	}
 	w.cacheTransferred = true
+	w.cacheLaunch = replacement
 	// An accepted cancellation may have cancelled the work context in the
 	// COMMIT observer. Read durable outcome with bounded cleanup context so the
 	// retired predecessor is not mistaken for an active session to stop again.
 	observationCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 90*time.Second)
+	defer cancel()
 	_, selected, err := reader.LoadFinalization(observationCtx, w.session.JobID)
-	cancel()
 	if err != nil {
 		return true, err
 	} else if selected {
 		return true, queue.ErrLiquibaseFinalization
+	}
+	if err := w.observeCacheCancellation(observationCtx, q); err != nil {
+		return true, err
+	}
+	if w.cacheCancellation != nil {
+		if err := m.appendEvent(w.session.JobID, Event{Type: "task", TaskID: task.TaskID, Status: StatusSucceeded, Ts: m.normalTimestamp()}); err != nil {
+			return true, err
+		}
+		return true, context.Canceled
 	}
 	if replacement != nil {
 		w.successor, err = m.materializeNormalLiquibaseSession(ctx, q, runtime, w.session.JobID, p, nextTask, *replacement, nil)
@@ -186,4 +197,45 @@ func (v normalCacheHandoffAbsence) VerifyReleasedLiquibaseSession(ctx context.Co
 		return queue.ErrCommonAttempt
 	}
 	return nil
+}
+
+type cacheCancellationJournal interface {
+	LoadJobCancellation(context.Context, string) (queue.JobCancellation, bool, error)
+	RetireCancelledCacheSuccessor(context.Context, queue.JobCancellation, queue.LiquibaseInvocationRecord, queue.ClonePlan, queue.LiquibaseSessionRecord, func(context.Context, queue.LiquibaseSessionRecord, queue.ClonePlan) error, string) error
+}
+
+// Keep the first observed request for exact comparison inside the retirement
+// transaction. Context cancellation alone conveys no durable authority.
+func (w *normalLiquibaseWorking) observeCacheCancellation(ctx context.Context, q normalLiquibaseJournal) error {
+	journal, ok := q.(cacheCancellationJournal)
+	if !ok {
+		return queue.ErrLiquibaseFinalization
+	}
+	read, cancel := context.WithTimeout(context.WithoutCancel(ctx), 90*time.Second)
+	defer cancel()
+	request, found, err := journal.LoadJobCancellation(read, w.session.JobID)
+	if err == nil && found {
+		w.cacheCancellation = &request
+	}
+	return err
+}
+
+// BC2: after transfer the closed predecessor is historical. Only a proven
+// unstarted successor can be retired here, under the persisted request.
+func (m *PrepareService) finishTransferredCancellation(ctx context.Context, q normalLiquibaseJournal, runtime normalLiquibaseRuntime, w *normalLiquibaseWorking) error {
+	if next := w.cacheLaunch; next != nil {
+		journal, ok := q.(cacheCancellationJournal)
+		if !ok {
+			return queue.ErrLiquibaseFinalization
+		}
+		if w.cacheCancellation == nil {
+			return queue.ErrLiquibaseFinalization
+		}
+		session := next.Session
+		session.CursorPosition = session.StartPosition
+		if err := journal.RetireCancelledCacheSuccessor(ctx, *w.cacheCancellation, w.invocation, next.Clone, session, m.verifyUnmaterializedSession(runtime), m.normalTimestamp()); err != nil {
+			return err
+		}
+	}
+	return m.finishNormalLiquibaseCancellationOutcome(ctx, q, w.session.JobID)
 }

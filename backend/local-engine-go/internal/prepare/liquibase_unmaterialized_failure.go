@@ -32,27 +32,7 @@ func (m *PrepareService) retireUnmaterializedFailureOwners(ctx context.Context, 
 		if session.RetiredAt != nil {
 			continue
 		}
-		if err := journal.RetireUnmaterializedLiquibaseFailureSession(ctx, intent, session, func(ctx context.Context, s queue.LiquibaseSessionRecord, c queue.ClonePlan) error {
-			// B06 requires two different Docker namespaces. An executor lookup
-			// cannot establish absence of the planned database.
-			db, ok := runtime.(interface {
-				InspectNamedDatabaseContainer(context.Context, string) (engineRuntime.ContainerInspection, bool, error)
-			})
-			if !ok || s.PlannedRunnerName == "" || c.PlannedRuntimeName == "" {
-				return queue.ErrLiquibaseFinalization
-			}
-			if _, found, err := runtime.InspectNamedContainer(ctx, s.PlannedRunnerName); err != nil {
-				return err
-			} else if found {
-				return queue.ErrLiquibaseFinalization
-			}
-			if _, found, err := db.InspectNamedDatabaseContainer(ctx, c.PlannedRuntimeName); err != nil {
-				return err
-			} else if found {
-				return queue.ErrLiquibaseFinalization
-			}
-			return absentUnmaterializedCloneDirectory(m.stateStoreRoot, s.JobID, c.Ref)
-		}, m.normalTimestamp()); err != nil {
+		if err := journal.RetireUnmaterializedLiquibaseFailureSession(ctx, intent, session, m.verifyUnmaterializedSession(runtime), m.normalTimestamp()); err != nil {
 			return err
 		}
 	}
@@ -87,4 +67,29 @@ func absentUnmaterializedCloneDirectory(root, job, ref string) error {
 		current = filepath.Join(current, parts[index])
 	}
 	return queue.ErrLiquibaseFinalization
+}
+
+// BC3 and B06 require the same independent physical observations.
+func (m *PrepareService) verifyUnmaterializedSession(runtime normalLiquibaseRuntime) func(context.Context, queue.LiquibaseSessionRecord, queue.ClonePlan) error {
+	return func(ctx context.Context, s queue.LiquibaseSessionRecord, c queue.ClonePlan) error {
+		// B06 requires two different Docker namespaces. An executor lookup
+		// cannot establish absence of the planned database.
+		db, ok := runtime.(interface {
+			InspectNamedDatabaseContainer(context.Context, string) (engineRuntime.ContainerInspection, bool, error)
+		})
+		if !ok || s.PlannedRunnerName == "" || c.PlannedRuntimeName == "" {
+			return queue.ErrLiquibaseFinalization
+		}
+		if _, found, err := runtime.InspectNamedContainer(ctx, s.PlannedRunnerName); err != nil {
+			return err
+		} else if found {
+			return queue.ErrLiquibaseFinalization
+		}
+		if _, found, err := db.InspectNamedDatabaseContainer(ctx, c.PlannedRuntimeName); err != nil {
+			return err
+		} else if found {
+			return queue.ErrLiquibaseFinalization
+		}
+		return absentUnmaterializedCloneDirectory(m.stateStoreRoot, s.JobID, c.Ref)
+	}
 }
