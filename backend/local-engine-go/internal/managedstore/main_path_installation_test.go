@@ -77,6 +77,17 @@ func niExpected(t *testing.T) map[string]niCatalogObject {
 	if err := json.Unmarshal(body, &expected); err != nil {
 		t.Fatal(err)
 	}
+	// BG1: independent review pins for the four amended trigger definitions.
+	for name, digest := range map[string]string{
+		"prepare_liquibase_session_cursor_guard":       "55838671df1549617b3d541a9293b5201cd1ebd60533e869d18490292850df26",
+		"prepare_liquibase_session_db_phase_guard":     "01c7af0c892def9cbc3e00caa28e0fc04a165841ff6194cf29a11cd6c8f40bc6",
+		"prepare_liquibase_session_retirement_guard":   "f63b3785d483f8e1940435e8f59464c8c951645435d6e083070bd760b0627b0d",
+		"prepare_liquibase_session_runner_phase_guard": "5bd4bd1f5fd951e1a7c4503f7d010396c9741a909e86f17ef811fe4811bb4b3b",
+	} {
+		obj := expected[name]
+		obj.SHA256 = digest
+		expected[name] = obj
+	}
 	return expected
 }
 

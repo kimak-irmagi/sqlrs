@@ -74,6 +74,28 @@ gantt
 
 ---
 
+## #171 part B — cache handoff (2026-12-26)
+
+Implemented and checked locally. When another job publishes the required
+state, the engine pins it before cleaning up its previous working database.
+A final handoff ends the chain. For remaining steps the engine records one
+successor session. RF01 history survives transfer and release without
+acquiring a new pin.
+
+After cleanup the worker rechecks absence without repeating removal.
+An accepted cancellation can retire a planned successor once the transfer
+and absence of both containers and the clone directory are verified.
+Startup upgrades [four SQLite triggers](architecture/issue171-b-handoff-review-2026-12-25.md).
+
+All 31 packages passed on Windows and Linux. Engine coverage reached 95.63%
+and 95.70% respectively. Each measured package met 95%.
+See the [checks and results](architecture/issue171-b-coverage-2026-12-25.md).
+
+Keep #171 open for continuation from recorded outcomes in part C.
+Unknown outcomes and RF02 remain in #170.
+
+---
+
 ## #171 part A — state protection (2026-12-23)
 
 Implemented and checked locally. State admission, publication, eviction and
@@ -84,9 +106,6 @@ output. Ordinary instance references still allow authorized recursive force dele
 All 31 engine packages passed on Windows and Linux. Every measured package
 met the 95% threshold. See the [coverage results](architecture/issue171-a-coverage-2026-12-22.md)
 and [delivery boundary](architecture/issue171-a-boundary-2026-12-22.md).
-
-Keep #171 open for selected cache handoff and RF01 history checks in part B
-and continuation from recorded outcomes in part C. Unknown outcomes remain in #170.
 
 ---
 

@@ -52,8 +52,12 @@ type normalLiquibaseJournal interface {
 	PublishLiquibaseSessionState(context.Context, queue.LiquibaseSessionRecord, queue.LiquibaseInvocationRecord, store.StateCreate, string, string, int64, int64, string) error
 	RequestLiquibaseSessionDBRestart(context.Context, queue.LiquibaseSessionRecord) error
 	MarkLiquibaseSessionDBReady(context.Context, queue.LiquibaseSessionRecord, string, string) error
+
 	RecordLiquibaseSessionDisposalDBAbsent(context.Context, queue.LiquibaseSessionRecord, queue.CloneAbsenceVerifier, string) error
 	RetireLiquibaseSessionPrivateCapture(context.Context, queue.LiquibaseSessionRecord, queue.LiquibaseSessionAbsenceVerifier, string) error
+	SelectLiquibaseCacheTarget(context.Context, queue.LiquibaseSessionRecord, queue.LiquibaseInvocationRecord, string, string, string, string) (queue.LiquibaseCacheSelection, error)
+	SaveLiquibaseSessionCacheDisposal(context.Context, queue.LiquibaseSessionRecord, queue.LiquibaseInvocationRecord, string) error
+	CommitLiquibaseSessionCacheSupersession(context.Context, queue.LiquibaseSessionRecord, queue.LiquibaseInvocationRecord, string, *queue.LiquibaseSessionLaunch, string, string, queue.LiquibaseSessionAbsenceVerifier, string) error
 	SelectLiquibaseJobFailure(context.Context, string, finalizationcodec.Outcome, string) (queue.FinalizationSnapshot, error)
 	SaveLiquibaseSessionFailureDisposal(context.Context, queue.FinalizationSnapshot, queue.LiquibaseSessionRecord, string) error
 	DiscardSelectedLiquibaseFailureSession(context.Context, queue.FinalizationSnapshot, queue.LiquibaseSessionRecord, queue.LiquibaseSessionAbsenceVerifier, string) error
@@ -78,14 +82,19 @@ type normalLiquibaseRuntime interface {
 }
 
 type normalLiquibaseWorking struct {
-	session     queue.LiquibaseSessionRecord
-	clone       queue.ClonePlan
-	rt          *jobRuntime
-	coordinator *liquibaseSessionCoordinator
-	protected   *effectiveconfig.ProtectedConfig
-	args        []string
-	helper      string
-	invocation  queue.LiquibaseInvocationRecord
+	session           queue.LiquibaseSessionRecord
+	clone             queue.ClonePlan
+	rt                *jobRuntime
+	coordinator       *liquibaseSessionCoordinator
+	protected         *effectiveconfig.ProtectedConfig
+	args              []string
+	helper            string
+	invocation        queue.LiquibaseInvocationRecord
+	cacheTransferred  bool
+	cacheDisposed     *normalLiquibaseAbsence
+	cacheLaunch       *queue.LiquibaseSessionLaunch
+	cacheCancellation *queue.JobCancellation
+	successor         *normalLiquibaseWorking
 }
 
 func (m *PrepareService) normalTimestamp() string { return m.now().UTC().Format(time.RFC3339Nano) }
@@ -210,6 +219,13 @@ func (c *jobCoordinator) runObservedContainerLiquibase(ctx context.Context, runn
 			continue
 		}
 		if ctx.Err() != nil {
+			// A final handoff can retire the last session immediately before
+			// the prepare_instance task. Only a durable cancellation may finish.
+			if working == nil && plan.retained == nil {
+				if err := m.finishNormalLiquibaseCancellationOutcome(ctx, q, jobID); err == nil {
+					return preparecost.Cancelled
+				}
+			}
 			if plan.retained != nil {
 				if err := m.finishRetainedPlanningCancellation(ctx, q, runtime, plan.retained); err == nil {
 					return preparecost.Cancelled
@@ -287,7 +303,20 @@ func (c *jobCoordinator) runObservedContainerLiquibase(ctx context.Context, runn
 			runner.setRuntime(working.rt)
 		}
 		if err := m.executeNormalLiquibaseStep(ctx, q, runtime, p, task, binding, working); err != nil {
-			if ctx.Err() != nil && working.invocation.Attempt.JobID == jobID {
+			if handled, finishErr := m.finishNormalSelectedLiquibaseFailure(ctx, q, runtime, working); handled {
+				if finishErr != nil {
+					m.pauseContainerLiquibase(jobID, finishErr)
+				}
+				return preparecost.Failed
+			}
+			// A durable request can precede the in-memory cancellation signal.
+			if working.cacheDisposed != nil && working.cacheCancellation == nil {
+				if readErr := working.observeCacheCancellation(ctx, q); readErr != nil {
+					m.pauseContainerLiquibase(jobID, readErr)
+					return preparecost.Failed
+				}
+			}
+			if (ctx.Err() != nil || working.cacheCancellation != nil) && working.invocation.Attempt.JobID == jobID {
 				if cleanupErr := m.finishNormalLiquibaseCancellation(ctx, q, runtime, working); cleanupErr != nil {
 					m.pauseContainerLiquibase(jobID, cleanupErr)
 					return preparecost.Failed
@@ -304,8 +333,34 @@ func (c *jobCoordinator) runObservedContainerLiquibase(ctx context.Context, runn
 			m.pauseContainerLiquibase(jobID, err)
 			return preparecost.Failed
 		}
+		if handled, finishErr := m.finishNormalSelectedLiquibaseFailure(ctx, q, runtime, working); handled {
+			if finishErr != nil {
+				m.pauseContainerLiquibase(jobID, finishErr)
+			}
+			return preparecost.Failed
+		}
+		if working.cacheTransferred {
+			working = working.successor
+			if working == nil {
+				runner.setRuntime(nil)
+			} else {
+				runner.setRuntime(working.rt)
+			}
+		}
 	}
 	ctx = preparecost.WithPhase(workerCtx, preparecost.PhasePublication, 0)
+	// An accepted cancellation after a final cache transfer has no live working
+	// session left to discard. Preserve the committed transfer and finish only
+	// its cancellation outcome. Existing journal guards require actual accepted
+	// intent and complete retirement; a cancelled context alone grants neither.
+	// Requirements: issue171 delivery plan section 4B, B05/CS07/LC13.
+	if ctx.Err() != nil && working == nil && plan.retained == nil {
+		if err := m.finishNormalLiquibaseCancellationOutcome(ctx, q, jobID); err != nil {
+			m.pauseContainerLiquibase(jobID, err)
+			return preparecost.Failed
+		}
+		return preparecost.Cancelled
+	}
 	if plan.retained != nil {
 		if err := m.disposeNormalPlanningDB(ctx, q, runtime, plan.retained, "full_cache"); err != nil {
 			m.pauseContainerLiquibase(jobID, err)
@@ -337,6 +392,9 @@ func (m *PrepareService) publishNormalLiquibaseResult(ctx context.Context, q nor
 func (m *PrepareService) finishNormalLiquibaseCancellation(ctx context.Context, q normalLiquibaseJournal, runtime normalLiquibaseRuntime, w *normalLiquibaseWorking) error {
 	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 90*time.Second)
 	defer cancel()
+	if w.cacheTransferred {
+		return m.finishTransferredCancellation(cleanup, q, runtime, w)
+	}
 	if err := q.RequestLiquibaseSessionCancellation(cleanup, w.session, w.invocation, m.normalTimestamp()); err != nil {
 		return err
 	}
@@ -360,11 +418,20 @@ func (m *PrepareService) finishNormalLiquibaseCancellation(ctx context.Context, 
 	if err := q.DiscardCancelledLiquibaseSession(cleanup, w.session, w.invocation, absence, m.normalTimestamp()); err != nil {
 		return err
 	}
-	intent, err := q.BeginFinalization(cleanup, w.session.JobID, finalizationcodec.Outcome{Kind: finalizationcodec.Cancelled, EventProfile: finalizationcodec.StatusError, Problem: &finalizationcodec.PublicError{Code: "cancelled", Message: "job cancelled"}}, m.normalTimestamp())
+	return m.finishNormalLiquibaseCancellationOutcome(cleanup, q, w.session.JobID)
+}
+
+// After all private owners retire, use the existing independent cleanup budget.
+// BeginFinalization verifies durable cancellation authority;
+// projection cleanup independently refuses any still-live private resources.
+func (m *PrepareService) finishNormalLiquibaseCancellationOutcome(ctx context.Context, q normalLiquibaseJournal, jobID string) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 90*time.Second)
+	defer cancel()
+	intent, err := q.BeginFinalization(ctx, jobID, finalizationcodec.Outcome{Kind: finalizationcodec.Cancelled, EventProfile: finalizationcodec.StatusError, Problem: &finalizationcodec.PublicError{Code: "cancelled", Message: "job cancelled"}}, m.normalTimestamp())
 	if err != nil {
 		return err
 	}
-	return m.finishNormalLiquibase(cleanup, q, intent)
+	return m.finishNormalLiquibase(ctx, q, intent)
 }
 
 // A completed private manifest proves this unsuccessful child is not an
@@ -375,8 +442,22 @@ func (normalLiquibaseChildFailure) Error() string { return "Liquibase child exit
 
 func (m *PrepareService) finishNormalLiquibaseFailure(ctx context.Context, q normalLiquibaseJournal, runtime normalLiquibaseRuntime, w *normalLiquibaseWorking) error {
 	intent, err := q.SelectLiquibaseJobFailure(ctx, w.session.JobID, finalizationcodec.Outcome{Kind: finalizationcodec.Failure, EventProfile: finalizationcodec.StatusError, Problem: &finalizationcodec.PublicError{Code: "liquibase_failed", Message: "Liquibase exited unsuccessfully"}}, m.normalTimestamp())
+
 	if err != nil {
 		return fmt.Errorf("select known failure: %w", err)
+	}
+	return m.finishNormalLiquibaseFailureSession(ctx, q, runtime, w, intent)
+}
+
+// Reuse the already selected application outcome without replacing its public
+// error or disposal identity. A committed transfer is not cleanup authority for
+// its retired predecessor; strict finalization validates every remaining owner.
+func (m *PrepareService) finishNormalLiquibaseFailureSession(ctx context.Context, q normalLiquibaseJournal, runtime normalLiquibaseRuntime, w *normalLiquibaseWorking, intent queue.FinalizationSnapshot) error {
+	if w.cacheTransferred {
+		if err := m.retireUnmaterializedFailureOwners(ctx, q, runtime, intent); err != nil {
+			return err
+		}
+		return m.finishNormalLiquibase(ctx, q, intent)
 	}
 	if err := w.coordinator.stopRunner(ctx, w.session); err != nil {
 		return err
@@ -601,28 +682,33 @@ func (m *PrepareService) finishNormalLiquibase(ctx context.Context, q normalLiqu
 
 func (m *PrepareService) finishObservedNormalLiquibase(ctx context.Context, q normalLiquibaseJournal, intent queue.FinalizationSnapshot) error {
 	return m.withLiquibaseProjectionGate(ctx, intent.JobID, func() error {
-		owner, err := m.localLiquibaseProjectionOwner(false)
-		if err != nil {
-			return err
-		}
-		if err := preparecost.ObserveCall(ctx, preparecost.ProjectionCleanup, func(child context.Context) error { return owner.CleanupJob(child, intent) }); err != nil {
-			return err
-		}
-		confirmed, err := preparecost.Observe(ctx, preparecost.FinalConfirm, func(child context.Context) (queue.FinalizationSnapshot, error) {
-			return q.ConfirmProjectionsRemoved(child, intent, owner, m.normalTimestamp())
-		})
-		if err != nil {
-			return err
-		}
-		at := m.now().UTC()
-		if err := preparecost.ObserveCall(ctx, preparecost.FinalCommit, func(child context.Context) error {
-			return q.CommitFinalization(child, confirmed, at.Format(time.RFC3339Nano), at.Add(24*time.Hour).Format(time.RFC3339Nano))
-		}); err != nil {
-			return err
-		}
-		m.events.notify(intent.JobID)
-		return nil
+		return m.finishNormalLiquibaseUnderProjectionGate(ctx, q, intent)
 	})
+}
+
+// Caller serializes projection cleanup, including restart after selected failure.
+func (m *PrepareService) finishNormalLiquibaseUnderProjectionGate(ctx context.Context, q normalLiquibaseJournal, intent queue.FinalizationSnapshot) error {
+	owner, err := m.localLiquibaseProjectionOwner(false)
+	if err != nil {
+		return err
+	}
+	if err := preparecost.ObserveCall(ctx, preparecost.ProjectionCleanup, func(child context.Context) error { return owner.CleanupJob(child, intent) }); err != nil {
+		return err
+	}
+	confirmed, err := preparecost.Observe(ctx, preparecost.FinalConfirm, func(child context.Context) (queue.FinalizationSnapshot, error) {
+		return q.ConfirmProjectionsRemoved(child, intent, owner, m.normalTimestamp())
+	})
+	if err != nil {
+		return err
+	}
+	at := m.now().UTC()
+	if err := preparecost.ObserveCall(ctx, preparecost.FinalCommit, func(child context.Context) error {
+		return q.CommitFinalization(child, confirmed, at.Format(time.RFC3339Nano), at.Add(24*time.Hour).Format(time.RFC3339Nano))
+	}); err != nil {
+		return err
+	}
+	m.events.notify(intent.JobID)
+	return nil
 }
 
 func (m *PrepareService) startNormalLiquibaseSession(ctx context.Context, q normalLiquibaseJournal, runtime normalLiquibaseRuntime, jobID string, p preparedRequest, task taskState, position int, binding queue.ExecutionBinding, candidate ...*normalPlanningDB) (*normalLiquibaseWorking, error) {
@@ -713,6 +799,16 @@ func (m *PrepareService) observeStartNormalLiquibaseSession(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+	return m.materializeNormalLiquibaseSession(ctx, q, runtime, jobID, p, task, queue.LiquibaseSessionLaunch{Session: session, Clone: clone}, retained)
+}
+
+// materializeNormalLiquibaseSession consumes an already committed exact launch.
+// First admission and cache handoff share materialization, never admission:
+// a handoff successor must not be allocated a second time. #171 delivery §4B.
+func (m *PrepareService) materializeNormalLiquibaseSession(ctx context.Context, q normalLiquibaseJournal, runtime normalLiquibaseRuntime, jobID string, p preparedRequest, task taskState, launch queue.LiquibaseSessionLaunch, retained *normalPlanningDB) (*normalLiquibaseWorking, error) {
+	session, clone := launch.Session, launch.Clone
+	id, helperDigest, protectedRef := session.SessionID, session.CaptureHelperDigest, session.ProtectedConfigRef
+	var err error
 	var rt *jobRuntime
 	if retained != nil {
 		rt = retained.runtime
@@ -844,8 +940,12 @@ func (m *PrepareService) observeExecuteNormalLiquibaseStep(ctx context.Context, 
 	if err != nil {
 		return err
 	}
+
 	if capture.ExitCode != 0 {
 		return normalLiquibaseChildFailure{}
+	}
+	if selected, err := m.tryNormalLiquibaseCacheHandoff(ctx, q, runtime, p, task, w); selected || err != nil {
+		return err
 	}
 	if err := preparecost.ObserveCall(ctx, preparecost.VerifyApplied, func(child context.Context) error {
 		return m.verifyManagedRuntime(child, w.rt)
@@ -925,6 +1025,12 @@ func (m *PrepareService) observeExecuteNormalLiquibaseStep(ctx context.Context, 
 // disposeNormalLiquibaseSessionResources consumes an already saved disposal
 // basis. Its exact native absence probes run outside SQLite transactions.
 func (m *PrepareService) disposeNormalLiquibaseSessionResources(ctx context.Context, q normalLiquibaseJournal, runtime normalLiquibaseRuntime, w *normalLiquibaseWorking) (normalLiquibaseAbsence, error) {
+	// BC1: a completed cache disposal permits only a new observation, never
+	// another stop/removal. This witness cannot survive a worker restart.
+	if w.cacheDisposed != nil {
+		v := *w.cacheDisposed
+		return v, v.VerifyReleasedLiquibaseSession(ctx, w.session, w.clone, w.rt.instance.ID)
+	}
 	absence := normalLiquibaseAbsence{runtime: runtime, session: w.session, clone: w.clone, database: w.rt.instance.ID}
 	if err := m.access.RetireOperation(ctx, w.rt.operation); err != nil {
 		return absence, err

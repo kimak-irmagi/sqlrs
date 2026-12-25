@@ -135,6 +135,13 @@ func initializeMainPath(ctx context.Context, db *sql.DB, inventory func(context.
 			return format, startupMainPathError(ctx, err)
 		}
 	}
+	// BG1: fresh and released paths first install the frozen #89 catalog.
+	// An exact predecessor upgrades under the same rollback and COMMIT check.
+	if mode != "current" {
+		if err := queue.UpgradeLiquibaseCancellationGuards(ctx, tx); err != nil {
+			return format, startupMainPathError(ctx, err)
+		}
+	}
 	if err := verifyMainPathTransaction(ctx, tx); err != nil {
 		return format, startupMainPathError(ctx, err)
 	}
