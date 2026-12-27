@@ -403,6 +403,15 @@ func loadLiquibaseFailureOwnersTx(ctx context.Context, tx *sql.Tx, intent Finali
 	if err := validateEarlyJobFailure(ctx, tx, saved.JobID, saved.Outcome); err != nil {
 		return none, failureOwnerReadError(ctx)
 	}
+	return readLiquibaseOwnerInventory(ctx, tx, saved)
+}
+
+// readLiquibaseOwnerInventory reads the common ownership graph only after
+// the caller checks its independent failure or cancellation authority.
+func readLiquibaseOwnerInventory(ctx context.Context, tx *sql.Tx, saved FinalizationSnapshot) (LiquibaseFailureOwners, error) {
+	var none LiquibaseFailureOwners
+	var err error
+	var found bool
 	result := LiquibaseFailureOwners{Intent: saved}
 	if owner, err := readPlanningDBOwner(ctx, tx, saved.JobID); err == nil {
 		result.planningDB = &owner
@@ -1280,10 +1289,15 @@ func (s *SQLiteStore) ReadLiquibaseSessionClone(ctx context.Context, session Liq
 	if s == nil || s.db == nil {
 		return ClonePlan{}, "", "", ErrCommonAttempt
 	}
+	return readLiquibaseSessionClone(ctx, s.db, session)
+}
+
+// readLiquibaseSessionClone also supports a caller-owned consistent read.
+func readLiquibaseSessionClone(ctx context.Context, reader sessionStopProofReader, session LiquibaseSessionRecord) (ClonePlan, string, string, error) {
 	var clone ClonePlan
 	var image, state, runtimeID sql.NullString
 	var phase string
-	err := s.db.QueryRowContext(ctx, `SELECT c.clone_id,c.clone_generation,c.source_kind,c.source_image_id,
+	err := reader.QueryRowContext(ctx, `SELECT c.clone_id,c.clone_generation,c.source_kind,c.source_image_id,
 c.source_state_id,c.clone_ref,c.planned_db_runtime_name,c.phase,c.db_runtime_id
 FROM prepare_clones c WHERE c.clone_id=? AND c.job_id=?
 AND EXISTS (SELECT 1 FROM prepare_liquibase_sessions WHERE `+liquibaseSessionIdentityPredicate+`)`,

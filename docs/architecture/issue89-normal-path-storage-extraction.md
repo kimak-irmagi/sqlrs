@@ -125,3 +125,10 @@ The current target session format is 4 under the approved
 [O5 planning-DB handoff schema](issue89-planning-db-handoff-schema.md).
 PG01/OT-PG01 authorise the bounded target catalog/version update;
 historical sources and the released bridge remain unchanged.
+
+## Amendment for #171 on 25 December 2026
+
+The [cancellation amendment](issue171-b-handoff-review-2026-12-25.md)
+preserves session format 4 and the frozen #89 catalog. Startup replaces
+four triggers after verifying the exact prior catalog in the same transaction.
+A current catalog requires verification only. Mixed versions are rejected.

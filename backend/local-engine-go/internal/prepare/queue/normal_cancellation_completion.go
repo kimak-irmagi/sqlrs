@@ -114,7 +114,23 @@ AND prepare_liquibase_sessions.runner_id=? AND prepare_liquibase_sessions.runner
 AND EXISTS (SELECT 1 FROM prepare_liquibase_job_cancellations cancellation WHERE cancellation.job_id=prepare_liquibase_sessions.job_id)`, append(sessionIdentityArgs(session), session.RunnerID)...).Scan(&runner, &database); err != nil {
 		return err
 	}
-	return s.savePrivateSessionDisposalTx(ctx, tx, session, "accepted_cancel", session.JobID, runner, database, at)
+	reason, reference := "accepted_cancel", session.JobID
+	old, err := readPrivateSessionDisposal(ctx, tx, session)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if err == nil && old.reason == "cache_selected" {
+		// Cancellation freezes work, but cannot rewrite an earlier physical
+		// disposal reason. Revalidate that exact still-active selection instead
+		// of creating a second cleanup authority (issue171 delivery plan §4B).
+		owners := LiquibaseFailureOwners{Invocations: []LiquibaseFailureInvocation{{Record: i}}}
+		basis, err := failureCachePhysicalAuthorityTx(ctx, tx, session, owners, old)
+		if err != nil || old.runner != runner || old.database != database {
+			return ErrCommonAttempt
+		}
+		reason, reference = basis.reason, basis.reference
+	}
+	return s.savePrivateSessionDisposalTx(ctx, tx, session, reason, reference, runner, database, at)
 }
 
 // savePrivateSessionDisposalTx shares only persistence/readback mechanics.

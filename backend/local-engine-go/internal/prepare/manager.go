@@ -236,14 +236,35 @@ func NewPrepareService(opts Options) (*PrepareService, error) {
 }
 
 func (m *PrepareService) Recover(ctx context.Context) error {
-	if errResp := m.ensureCacheCapacity(ctx, "", "startup_recovery"); errResp != nil {
-		m.logJob("", "startup cache check failed code=%s message=%s details=%s", errResp.Code, errResp.Message, summarizeLogDetails(errResp.Details))
-	}
-	jobs, err := m.queue.ListJobsByStatus(ctx, []string{StatusQueued, StatusRunning})
+	jobs, err := m.queue.ListJobsByStatus(ctx, []string{StatusQueued, StatusRunning, "recovery_required"})
 	if err != nil {
 		return err
 	}
+	pending := make([]queue.JobRecord, 0, len(jobs))
 	for _, job := range jobs {
+		if m.getRunner(job.JobID) != nil {
+			continue
+		}
+		if job.PrepareKind == "lb" && m.containerLiquibase != nil {
+			if handled, err := m.recoverSelectedLiquibaseFailure(ctx, job.JobID); handled {
+				if err != nil && job.Status != "recovery_required" {
+					m.pauseContainerLiquibase(job.JobID, err)
+				}
+				continue
+			}
+		}
+		if job.Status != "recovery_required" {
+			pending = append(pending, job)
+		}
+	}
+	// B06 closes a selected failure without a new capacity preflight.
+	// Keep maintenance for idle startup and work yet to be admitted.
+	if len(jobs) == 0 || len(pending) > 0 {
+		if errResp := m.ensureCacheCapacity(ctx, "", "startup_recovery"); errResp != nil {
+			m.logJob("", "startup cache check failed code=%s message=%s details=%s", errResp.Code, errResp.Message, summarizeLogDetails(errResp.Details))
+		}
+	}
+	for _, job := range pending {
 		m.logJob(job.JobID, "recover status=%s", job.Status)
 		if job.PrepareKind == "lb" && m.containerLiquibase != nil {
 			// Automatic continuation belongs to #170. Never route an admitted

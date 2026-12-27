@@ -230,8 +230,13 @@ func (s *SQLiteStore) ReadLiquibaseSession(ctx context.Context, sessionID string
 	if s == nil || s.db == nil || sessionID == "" {
 		return LiquibaseSessionRecord{}, false, ErrCommonAttempt
 	}
+	return readLiquibaseSession(ctx, s.db, sessionID)
+}
+
+// readLiquibaseSession shares the decoder with readers owning one SQL snapshot.
+func readLiquibaseSession(ctx context.Context, reader sessionStopProofReader, sessionID string) (LiquibaseSessionRecord, bool, error) {
 	var record LiquibaseSessionRecord
-	err := s.db.QueryRowContext(ctx, `SELECT session_id,job_id,clone_id,session_no,worker_generation,
+	err := reader.QueryRowContext(ctx, `SELECT session_id,job_id,clone_id,session_no,worker_generation,
 execution_fingerprint,start_kind,start_id,start_position,planned_runner_name,
 runner_config_digest,capture_helper_digest,protected_config_ref,coalesce(runner_id,''),
 runner_phase,db_phase,CASE WHEN cursor_state_id IS NOT NULL THEN 'state'

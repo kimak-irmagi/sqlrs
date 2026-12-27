@@ -315,9 +315,11 @@ jobs:
           if [[ "${{ matrix.runner }}" == "windows-latest" && "${{ matrix.group }}" != "fast" ]]; then
             test_executor+=(-p=1)
             test_timeout=20m
-            if [[ "${{ matrix.group }}" == "prepare" || "${{ matrix.group }}" == "queue" ]]; then
-              # The expanded suites use the same package allowance as their
-              # complete qualified run; individual test deadlines stay intact.
+            # Windows reached the previous package limit while the SQLite
+            # fault matrix was progressing. Keep individual deadlines intact.
+            if [[ "${{ matrix.group }}" == "prepare" ]]; then
+              test_timeout=65m
+            elif [[ "${{ matrix.group }}" == "queue" ]]; then
               test_timeout=40m
             fi
           fi

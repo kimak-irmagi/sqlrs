@@ -522,7 +522,10 @@ WHERE job_id=? AND transferred_at IS NULL
 AND (released_at IS NULL OR released_at IS NOT ? OR release_outcome_digest IS NOT ?)`, saved.JobID, at, saved.Digest).Scan(&active); err != nil || active != 0 {
 		return ErrLiquibaseFinalization
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT type,ts,status,result_json,error_json FROM prepare_events WHERE job_id=? AND task_id IS NULL AND (status IN ('succeeded','failed') OR (type IN ('result','error') AND ts=?)) ORDER BY seq`, saved.JobID, at)
+	// B06: recovery diagnostics can share a timestamp with final events.
+	// Only status-less result/error rows belong to the terminal bundle
+	// alongside explicit terminal statuses.
+	rows, err := tx.QueryContext(ctx, `SELECT type,ts,status,result_json,error_json FROM prepare_events WHERE job_id=? AND task_id IS NULL AND (status IN ('succeeded','failed') OR (type IN ('result','error') AND status IS NULL AND ts=?)) ORDER BY seq`, saved.JobID, at)
 	if err != nil {
 		return ErrLiquibaseFinalization
 	}
