@@ -90,6 +90,7 @@ Startup upgrades [four SQLite triggers](architecture/issue171-b-handoff-review-2
 All 31 packages passed on Windows and Linux. Engine coverage reached 95.63%
 and 95.70% respectively. Each measured package met 95%.
 See the [checks and results](architecture/issue171-b-coverage-2026-12-25.md).
+[Seven filesystem checks](architecture/issue171-b-macos-prepare-2026-12-26.md) now run on macOS as well.
 
 Keep #171 open for continuation from recorded outcomes in part C.
 Unknown outcomes and RF02 remain in #170.
